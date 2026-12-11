@@ -10,6 +10,7 @@ const __dirname = path.dirname(__filename);
 const { Pool } = pg;
 
 let activePool = null;
+let initPromise = null;
 let dbEngine = 'postgres';
 
 export function getDbEngine() {
@@ -18,51 +19,61 @@ export function getDbEngine() {
 
 export async function initDatabase() {
   if (activePool) return activePool;
+  if (initPromise) return initPromise;
 
-  const mode = process.env.DB_MODE || 'auto';
-  const connectionString =
-    process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/financepro';
+  initPromise = (async () => {
+    const mode = process.env.DB_MODE || 'auto';
+    const connectionString =
+      process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/financepro';
 
-  if (mode !== 'memory') {
-    try {
-      const pool = new Pool({
-        connectionString,
-        connectionTimeoutMillis: 2500,
-      });
-      await pool.query('SELECT 1');
-      activePool = pool;
-      dbEngine = 'postgres';
-      console.log('[DB] Connected to PostgreSQL:', connectionString.replace(/:[^:@]+@/, ':***@'));
-    } catch (err) {
-      if (mode === 'postgres') {
-        console.error('[DB] Failed to connect to PostgreSQL and DB_MODE=postgres:', err.message);
-        throw err;
+    if (mode !== 'memory') {
+      try {
+        const pool = new Pool({
+          connectionString,
+          connectionTimeoutMillis: 2500,
+        });
+        await pool.query('SELECT 1');
+        activePool = pool;
+        dbEngine = 'postgres';
+        console.log('[DB] Connected to PostgreSQL:', connectionString.replace(/:[^:@]+@/, ':***@'));
+      } catch (err) {
+        if (mode === 'postgres') {
+          console.error('[DB] Failed to connect to PostgreSQL and DB_MODE=postgres:', err.message);
+          throw err;
+        }
+        console.warn(
+          `[DB] PostgreSQL not reachable (${err.message}). Starting embedded PostgreSQL engine (pg-mem) for seamless local operation.`
+        );
       }
-      console.warn(
-        `[DB] PostgreSQL not reachable (${err.message}). Starting embedded PostgreSQL engine (pg-mem) for seamless local operation.`
-      );
     }
+
+    if (!activePool) {
+      const { newDb } = await import('pg-mem');
+      const mem = newDb({ autoCreateForeignKeyIndices: true });
+      const pgAdapter = mem.adapters.createPg();
+      activePool = new pgAdapter.Pool();
+      dbEngine = 'pg-mem (PostgreSQL-compatible in-memory)';
+    }
+
+    // Run schema
+    const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
+    await activePool.query(schemaSql);
+
+    // Seed if users table is empty
+    const { rows } = await activePool.query('SELECT COUNT(*)::int AS cnt FROM users');
+    if (rows[0].cnt === 0) {
+      await seedDatabase(activePool);
+    }
+
+    return activePool;
+  })();
+
+  try {
+    return await initPromise;
+  } catch (err) {
+    initPromise = null;
+    throw err;
   }
-
-  if (!activePool) {
-    const { newDb } = await import('pg-mem');
-    const mem = newDb({ autoCreateForeignKeyIndices: true });
-    const pgAdapter = mem.adapters.createPg();
-    activePool = new pgAdapter.Pool();
-    dbEngine = 'pg-mem (PostgreSQL-compatible in-memory)';
-  }
-
-  // Run schema
-  const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
-  await activePool.query(schemaSql);
-
-  // Seed if users table is empty
-  const { rows } = await activePool.query('SELECT COUNT(*)::int AS cnt FROM users');
-  if (rows[0].cnt === 0) {
-    await seedDatabase(activePool);
-  }
-
-  return activePool;
 }
 
 export async function query(text, params = []) {

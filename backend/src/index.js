@@ -35,13 +35,17 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/communications', communicationRoutes);
 app.use('/api/reports', reportRoutes);
 
-initDatabase()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`[FinancePro API] Running on http://localhost:${PORT} (${getDbEngine()})`);
+if (!process.env.VERCEL) {
+  initDatabase()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`[FinancePro API] Running on http://localhost:${PORT} (${getDbEngine()})`);
+      });
+    })
+    .catch((err) => {
+      console.error('[FinancePro API] Startup failed:', err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error('[FinancePro API] Startup failed:', err);
-    process.exit(1);
-  });
+}
+
+export default app;
