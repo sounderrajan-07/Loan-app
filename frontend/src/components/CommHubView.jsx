@@ -333,16 +333,16 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             <tbody>
               {comms.map((cm) => (
                 <tr key={cm.id}>
-                  <td className="tabular nowrap">{String(cm.created_at).slice(0, 10)}</td>
-                  <td>
-                    <div className="cell-strong">{cm.customer_name}</div>
-                    {cm.customer_tamil_name && <div className="cell-sub tamil-text">{cm.customer_tamil_name}</div>}
+                  <td className="tabular table-nowrap">{String(cm.created_at).slice(0, 10)}</td>
+                  <td className="table-name-cell">
+                    <div className="cell-strong" title={cm.customer_name}>{cm.customer_name}</div>
+                    {cm.customer_tamil_name && <div className="cell-sub tamil-text" title={cm.customer_tamil_name}>{cm.customer_tamil_name}</div>}
                   </td>
-                  <td className="font-medium">{cm.loan_number || '—'}</td>
-                  <td><span className="badge badge-upcoming">{cm.channel}</span></td>
-                  <td><span className="badge badge-partially_paid">{cm.outcome}</span></td>
+                  <td className="font-medium table-nowrap">{cm.loan_number || '—'}</td>
+                  <td className="table-nowrap"><span className="badge badge-upcoming">{cm.channel}</span></td>
+                  <td className="table-nowrap"><span className="badge badge-partially_paid">{cm.outcome}</span></td>
                   <td className="tamil-text" style={{ maxWidth: 420 }}>{cm.message_text}</td>
-                  <td className="muted">{cm.staff_name}</td>
+                  <td className="muted table-nowrap">{cm.staff_name}</td>
                 </tr>
               ))}
               {comms.length === 0 && (

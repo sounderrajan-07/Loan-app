@@ -836,7 +836,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                       <th>{trText(lang, 'ui.role')}</th>
                       <th>{trText(lang, 'ui.branch')}</th>
                       <th>{trText(lang, 'ui.status')}</th>
-                      {isOwnerOrSuper && canWrite && <th>{trText(lang, 'ui.actions')}</th>}
+                      {isOwnerOrSuper && canWrite && <th className="num-right">{trText(lang, 'ui.actions')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -847,27 +847,27 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                       const active = u.is_active !== false;
                       return (
                         <tr key={u.id}>
-                          <td>
-                            <div className="cell-strong">{u.name}</div>
-                            <div className="cell-sub">{u.email}</div>
+                          <td className="table-name-cell">
+                            <div className="cell-strong" title={u.name}>{u.name}</div>
+                            <div className="cell-sub" title={u.email}>{u.email}</div>
                           </td>
-                          <td>
+                          <td className="table-nowrap">
                             <span className="pill-meta">{u.role_name || u.role}</span>
                           </td>
-                          <td className="muted">{u.branch_name || '—'}</td>
-                          <td>
+                          <td className="muted table-nowrap">{u.branch_name || '—'}</td>
+                          <td className="table-nowrap">
                             <span className={`badge badge-dot ${active ? 'badge-active' : 'badge-overdue'}`}>
                               {active ? (trText(lang, 'ui.active')) : (trText(lang, 'ui.deactivated'))}
                             </span>
                           </td>
                           {isOwnerOrSuper && canWrite && (
-                            <td>
+                            <td className="num-right">
                               {isSelf ? (
                                 <span className="pill-meta">{trText(lang, 'ui.you')}</span>
                               ) : !canManageTarget ? (
                                 <span className="pill-meta">{trText(lang, 'ui.protected')}</span>
                               ) : (
-                                <div className="row row-gap-2" style={{ whiteSpace: 'nowrap' }}>
+                                <div className="table-actions">
                                   {canUpdateUsers && (
                                     <button
                                       type="button"

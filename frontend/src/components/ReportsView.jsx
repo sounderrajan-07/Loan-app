@@ -414,20 +414,20 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                   ) : (
                     collectionsData.rows.map((r) => (
                       <tr key={r.id}>
-                        <td className="cell-strong">{r.receipt_number}</td>
-                        <td className="tabular">{String(r.payment_date).slice(0, 10)}</td>
-                        <td>{r.loan_number}</td>
-                        <td>
-                          <div className="cell-strong">{r.customer_name}</div>
-                          {r.customer_tamil_name && <div className="cell-sub tamil-text">{r.customer_tamil_name}</div>}
+                        <td className="cell-strong table-nowrap">{r.receipt_number}</td>
+                        <td className="tabular table-nowrap">{String(r.payment_date).slice(0, 10)}</td>
+                        <td className="table-nowrap">{r.loan_number}</td>
+                        <td className="table-name-cell">
+                          <div className="cell-strong" title={r.customer_name}>{r.customer_name}</div>
+                          {r.customer_tamil_name && <div className="cell-sub tamil-text" title={r.customer_tamil_name}>{r.customer_tamil_name}</div>}
                         </td>
-                        <td><span className="badge badge-soft">{r.payment_mode}</span></td>
-                        <td>
+                        <td className="table-nowrap"><span className="badge badge-soft">{r.payment_mode}</span></td>
+                        <td className="table-nowrap">
                           <span className={`badge ${r.status === 'reversed' ? 'badge-closed' : 'badge-paid'}`}>
                             {t.status[r.status] || r.status}
                           </span>
                         </td>
-                        <td>{r.agent_name || t.common.emptyCell}</td>
+                        <td className="table-nowrap">{r.agent_name || t.common.emptyCell}</td>
                         <td className="num-right cell-strong">
                           <Money amount={r.amount} tone={r.status === 'reversed' ? 'muted' : 'received'} decimals />
                         </td>
@@ -482,13 +482,13 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                   ) : (
                     overdueData.rows.map((r) => (
                       <tr key={r.loan_id}>
-                        <td className="cell-strong">{r.loan_number}</td>
-                        <td>
-                          <div className="cell-strong">{r.customer_name}</div>
-                          {r.customer_tamil_name && <div className="cell-sub tamil-text">{r.customer_tamil_name}</div>}
+                        <td className="cell-strong table-nowrap">{r.loan_number}</td>
+                        <td className="table-name-cell">
+                          <div className="cell-strong" title={r.customer_name}>{r.customer_name}</div>
+                          {r.customer_tamil_name && <div className="cell-sub tamil-text" title={r.customer_tamil_name}>{r.customer_tamil_name}</div>}
                         </td>
-                        <td className="tabular">{r.phone}</td>
-                        <td>{r.agent_name}</td>
+                        <td className="tabular table-nowrap">{r.phone}</td>
+                        <td className="table-nowrap">{r.agent_name}</td>
                         <td className="num-right tabular"><span className="badge badge-overdue">{r.days_past_due} {rt.days}</span></td>
                         <td className="num-right cell-strong">
                           <Money amount={r.overdue_amount} tone="overdue" decimals />

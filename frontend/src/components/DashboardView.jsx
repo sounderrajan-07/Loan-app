@@ -500,39 +500,41 @@ export default function DashboardView({
                 <th>{trText(lang, 'ui.due_date')}</th>
                 <th className="num-right">{trText(lang, 'ui.principal_interest')}</th>
                 <th>{trText(lang, 'ui.status')}</th>
-                <th>{trText(lang, 'ui.action_2')}</th>
+                <th className="num-right">{trText(lang, 'ui.action_2')}</th>
               </tr>
             </thead>
             <tbody>
               {upcoming_dues.map((d) => (
                 <tr key={d.id}>
-                  <td>
-                    <div className="cell-strong">{d.loan_number}</div>
-                    <div className="cell-sub tamil-text">
+                  <td className="table-name-cell">
+                    <div className="cell-strong table-nowrap">{d.loan_number}</div>
+                    <div className="cell-sub tamil-text" title={isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}>
                       {isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}
                     </div>
                   </td>
-                  <td className="tabular">{String(d.due_date).slice(0, 10)}</td>
+                  <td className="tabular table-nowrap">{String(d.due_date).slice(0, 10)}</td>
                   <td className="num-right">
                     <Money amount={d.total_due} status={d.status} className="cell-strong" />
                     <div className="cell-sub tabular">
                       {trText(lang, 'ui.dash_p_short')} {formatINR(d.principal_due)} | {trText(lang, 'ui.dash_i_short')} {formatINR(d.interest_due)}
                     </div>
                   </td>
-                  <td>
+                  <td className="table-nowrap">
                     <span className={`badge badge-dot badge-${d.status}`}>
                       {t.status[d.status] || d.status}
                     </span>
                   </td>
-                  <td>
-                    <button
-                      className="btn btn-secondary btn-sm nowrap"
-                      title={t.actions.sendReminder}
-                      onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
-                    >
-                      <MessageSquare size={14} strokeWidth={1.7} />
-                      <span>{trText(lang, 'ui.remind_2')}</span>
-                    </button>
+                  <td className="num-right">
+                    <div className="table-actions">
+                      <button
+                        className="btn btn-secondary btn-sm nowrap"
+                        title={t.actions.sendReminder}
+                        onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
+                      >
+                        <MessageSquare size={14} strokeWidth={1.7} />
+                        <span>{trText(lang, 'ui.remind_2')}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

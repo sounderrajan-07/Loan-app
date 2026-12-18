@@ -252,10 +252,10 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
               ) : (
                 handovers.map((h) => (
                   <tr key={h.id}>
-                    <td className="cell-strong">{h.agent_name}</td>
-                    <td className="tabular">{String(h.handover_date).slice(0, 10)}</td>
+                    <td className="cell-strong table-name-cell" title={h.agent_name}>{h.agent_name}</td>
+                    <td className="tabular table-nowrap">{String(h.handover_date).slice(0, 10)}</td>
                     <td className="cell-sub">{h.reference_note || t.common.emptyCell}</td>
-                    <td>
+                    <td className="table-nowrap">
                       <span
                         className={`badge ${
                           h.status === 'verified'
@@ -268,14 +268,14 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                         {ct[h.status] || h.status}
                       </span>
                     </td>
-                    <td className="cell-sub">{h.received_by_name || t.common.emptyCell}</td>
+                    <td className="cell-sub table-nowrap">{h.received_by_name || t.common.emptyCell}</td>
                     <td className="num-right cell-strong">
                       <Money amount={h.amount} tone={h.status === 'verified' ? 'outstanding' : 'muted'} decimals />
                     </td>
                     {canVerifyHandover && (
                       <td className="num-right">
                         {h.status === 'pending' && (
-                          <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'flex-end' }}>
+                          <div className="table-actions">
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"

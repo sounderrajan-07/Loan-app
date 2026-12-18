@@ -448,17 +448,18 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           ) : filteredOrgs.length === 0 ? (
             <EmptyState icon={Building2} title={trText(lang, 'ui.no_organizations_found')} />
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{trText(lang, 'ui.organization')}</th>
-                  <th>{trText(lang, 'ui.business_owner')}</th>
-                  <th>{trText(lang, 'ui.mode_2')}</th>
-                  <th>{trText(lang, 'ui.status')}</th>
-                  <th>{trText(lang, 'ui.branches_staff_customers')}</th>
-                  <th>{trText(lang, 'ui.actions')}</th>
-                </tr>
-              </thead>
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{trText(lang, 'ui.organization')}</th>
+                    <th>{trText(lang, 'ui.business_owner')}</th>
+                    <th>{trText(lang, 'ui.mode_2')}</th>
+                    <th>{trText(lang, 'ui.status')}</th>
+                    <th className="num-right">{trText(lang, 'ui.branches_staff_customers')}</th>
+                    <th className="num-right">{trText(lang, 'ui.actions')}</th>
+                  </tr>
+                </thead>
               <tbody>
                 {filteredOrgs.map((org) => {
                   const isSuspended = org.status === 'suspended';
@@ -475,29 +476,29 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         }
                       }}
                     >
-                      <td>
-                        <div className="cell-strong">{org.name}</div>
+                      <td className="table-name-cell">
+                        <div className="cell-strong" title={org.name}>{org.name}</div>
                         <div className="cell-sub">{org.slug} • {org.currency || 'INR'}</div>
                       </td>
-                      <td>
-                        <div className="text-sm font-medium">{org.owner_name || '—'}</div>
-                        <div className="cell-sub">{org.owner_email || '—'}</div>
+                      <td className="table-name-cell">
+                        <div className="text-sm font-medium" title={org.owner_name || '—'}>{org.owner_name || '—'}</div>
+                        <div className="cell-sub" title={org.owner_email || '—'}>{org.owner_email || '—'}</div>
                       </td>
-                      <td>
+                      <td className="table-nowrap">
                         <span className="pill-meta pill-meta-primary">
                           {modeLabel(lang, org.operating_mode)}
                         </span>
                       </td>
-                      <td>
+                      <td className="table-nowrap">
                         <span className={`badge badge-dot ${isSuspended ? 'badge-overdue' : 'badge-active'}`}>
                           {isSuspended ? (trText(lang, 'ui.suspended')) : (trText(lang, 'ui.active'))}
                         </span>
                       </td>
-                      <td className="tabular text-sm">
+                      <td className="num-right tabular text-sm table-nowrap">
                         {org.branches_count ?? org.branch_count ?? 0} / {org.staff_count ?? org.user_count ?? 0} / {org.customers_count ?? 0}
                       </td>
-                      <td onClick={(e) => e.stopPropagation()}>
-                        <div className="row row-gap-2" style={{ whiteSpace: 'nowrap' }}>
+                      <td className="num-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="table-actions">
                           <button
                             type="button"
                             className="btn btn-xs btn-primary"
@@ -519,8 +520,9 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       </div>

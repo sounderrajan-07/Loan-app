@@ -1292,6 +1292,59 @@ select.select, select.form-input {
   vertical-align: middle;
   color: var(--text-primary);
 }
+.table td.num-right,
+.data-table td.num-right,
+.table td.tabular,
+.data-table td.tabular {
+  white-space: nowrap;
+}
+.table .badge,
+.data-table .badge,
+.table .pill-meta,
+.data-table .pill-meta,
+.table .chip,
+.data-table .chip {
+  white-space: nowrap;
+}
+.table .btn,
+.data-table .btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (min-width: 769px) {
+  .table .btn-sm,
+  .data-table .btn-sm {
+    height: 32px;
+    min-height: 32px;
+  }
+}
+.table-nowrap {
+  white-space: nowrap;
+}
+.table-name-cell {
+  min-width: 170px;
+}
+.table-name-cell .cell-strong,
+.table-name-cell .cell-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+.table-meta-cell {
+  min-width: 140px;
+}
+.table-meta-cell > * {
+  white-space: nowrap;
+}
+.table-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
 .table tbody tr:last-child td, .data-table tbody tr:last-child td { border-bottom: none; }
 
 .table tbody tr, .data-table tbody tr {
@@ -2947,8 +3000,9 @@ html, body {
 
 /* Long Tamil names must wrap inside narrow cards/cells; never clip or overflow. */
 .tamil-text,
-.cell-sub {
-  overflow-wrap: anywhere;
+.table .cell-sub,
+.data-table .cell-sub {
+  overflow-wrap: normal;
 }
 /* Opaque bottom nav background keeps WCAG text contrast reliable over gradients/glass. */
 @media (max-width: 768px) {

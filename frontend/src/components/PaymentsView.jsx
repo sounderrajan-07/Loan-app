@@ -227,27 +227,27 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   const strikeStyle = isReversed ? { textDecoration: 'line-through' } : undefined;
                   return (
                     <tr key={p.id}>
-                      <td className="cell-strong">
-                        <span className="row row-gap-2">
+                      <td className="cell-strong table-nowrap">
+                        <span className="row row-gap-2 table-nowrap">
                           <Receipt size={14} style={{ color: isReversed ? 'var(--text-muted)' : 'var(--primary)' }} />
                           {p.receipt_number}
                         </span>
                       </td>
-                      <td className="font-medium">{p.loan_number}</td>
-                      <td>
-                        <div className="cell-strong">{p.customer_name}</div>
+                      <td className="font-medium table-nowrap">{p.loan_number}</td>
+                      <td className="table-name-cell">
+                        <div className="cell-strong" title={p.customer_name}>{p.customer_name}</div>
                         {p.customer_tamil_name && (
-                          <div className="cell-sub tamil-text">{p.customer_tamil_name}</div>
+                          <div className="cell-sub tamil-text" title={p.customer_tamil_name}>{p.customer_tamil_name}</div>
                         )}
                       </td>
-                      <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
-                      <td>
+                      <td className="tabular table-nowrap">{String(p.payment_date).slice(0, 10)}</td>
+                      <td className="table-meta-cell">
                         <span className="badge badge-soft">{p.payment_mode}</span>
                         {p.reference_no && (
-                          <div className="cell-sub mono" style={{ marginTop: 2 }}>{p.reference_no}</div>
+                          <div className="cell-sub mono" style={{ marginTop: 2 }} title={p.reference_no}>{p.reference_no}</div>
                         )}
                       </td>
-                      <td>
+                      <td className="table-nowrap">
                         {isReversed ? (
                           <span
                             className="badge badge-closed"
@@ -259,7 +259,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                           <span className="badge badge-paid">{t.status.completed}</span>
                         )}
                         {isReversed && p.reversal_reason && (
-                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2 }} title={p.reversal_reason}>
+                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2, whiteSpace: 'normal' }} title={p.reversal_reason}>
                             {p.reversal_reason}
                           </div>
                         )}
@@ -274,7 +274,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         <Money amount={p.amount} tone={tone} decimals />
                       </td>
                       <td className="num-right">
-                        <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'flex-end' }}>
+                        <div className="table-actions">
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
