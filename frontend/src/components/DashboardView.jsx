@@ -311,19 +311,24 @@ export default function DashboardView({
       {/* Role-Specific Priority Section: Branch Manager Pending Approvals */}
       {isManager && (
         <div className="col-12 card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title tamil-text">
-                <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})
+          <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+            <div className="row row-between" style={{ alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+              <h3 className="card-title tamil-text" style={{ margin: 0 }}>
+                <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
               </h3>
-              <div className="card-subtitle tabular">
-                {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
-              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+                onClick={() => onNavigate('loans')}
+              >
+                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
+              </button>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-              {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
-            </button>
+            <div className="card-subtitle tabular">
+              {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
+            </div>
           </div>
           {pendingApplications.length === 0 ? (
             <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_loan_approvals')} />

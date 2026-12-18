@@ -2474,44 +2474,60 @@ html, body {
     display: none !important;
   }
   .topbar {
+    width: 100%;
     height: auto;
     min-height: 56px;
-    padding: 4px 8px 4px 14px;
-    margin: var(--space-2) var(--space-2) 0;
-    gap: 4px;
-    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin: 0;
+    gap: 10px;
+    border-radius: 0;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    box-shadow: none;
   }
-  .topbar-left { gap: 4px; flex: 1 1 auto; min-width: 0; }
-  .topbar-right { gap: 2px; }
-  .topbar-utility-group { gap: 2px; }
-  .topbar-title { font-size: 14px; line-height: 1.2; }
+  .topbar-left { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
+  .topbar-right { gap: 8px; align-items: center; }
+  .topbar-utility-group { gap: 8px; align-items: center; }
+  .topbar-title { font-size: 16px; font-weight: 600; line-height: 1.25; }
   .topbar-control,
   .topbar-right .icon-btn,
   .topbar-right .btn-sm,
   .icon-btn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-full);
     padding: 0;
   }
-  .topbar-lang { height: 44px; }
+  .topbar-lang {
+    height: 36px;
+    border-radius: var(--radius-full);
+    padding: 2px;
+    display: inline-flex;
+    align-items: center;
+  }
   .topbar-right .lang-btn,
   .lang-btn {
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
-    padding: 0 8px;
+    min-width: 34px;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 9px;
     font-size: 12px;
+    border-radius: var(--radius-full);
   }
   .topbar-profile,
   .topbar-right .profile-chip,
   .profile-chip {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-full);
     padding: 0;
+    justify-content: center;
   }
   .btn-sm,
   .btn-xs {
