@@ -6,5 +6,7 @@ dist/
 .env.*
 !.env.example
 
-# Local UI audit artifacts (never commit screenshots/logs/credentials)
+# Local UI audit & tool caches (never commit screenshots/logs/credentials)
 /audit/
+/.impeccable/
+/graphify-out/
