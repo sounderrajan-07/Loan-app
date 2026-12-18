@@ -2479,6 +2479,8 @@ html, body {
     min-height: 56px;
     padding: 10px 14px;
     margin: 0;
+    top: 0;
+    z-index: 40;
     gap: 10px;
     border-radius: 0;
     border-top: none;
@@ -2488,46 +2490,62 @@ html, body {
     box-shadow: none;
   }
   .topbar-left { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
-  .topbar-right { gap: 6px; align-items: center; }
-  .topbar-utility-group { gap: 6px; align-items: center; }
-  .topbar-title { font-size: 16px; font-weight: 600; line-height: 1.25; }
+  .topbar-right { gap: 8px; align-items: center; }
+  .topbar-utility-group { gap: 8px; align-items: center; }
+  .topbar-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .topbar-control,
   .topbar-right .icon-btn,
   .topbar-right .btn-sm,
   .icon-btn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     border-radius: var(--radius-full);
     padding: 0;
   }
   .topbar-lang {
-    height: 44px;
+    height: 36px;
     border-radius: var(--radius-full);
-    padding: 0;
+    padding: 4px;
+    gap: 2px;
     display: inline-flex;
     align-items: center;
   }
   .topbar-right .lang-btn,
   .lang-btn {
-    min-width: 44px;
-    min-height: 44px;
-    height: 44px;
-    padding: 0 10px;
+    min-width: 32px;
+    min-height: 28px;
+    height: 28px;
+    padding: 0 9px;
     font-size: 12px;
     border-radius: var(--radius-full);
   }
   .topbar-profile,
   .topbar-right .profile-chip,
   .profile-chip {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
     border-radius: var(--radius-full);
     padding: 0;
+    border: none;
+    background: transparent;
     justify-content: center;
+  }
+  .topbar-right .profile-chip .avatar {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 13px;
   }
   .btn-sm,
   .btn-xs {
