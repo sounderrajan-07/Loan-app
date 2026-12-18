@@ -2679,9 +2679,7 @@ html, body {
 }
 
 @media (max-width: 380px) {
-  .topbar-title { font-size: 13px; }
-  .topbar { padding-left: 4px; padding-right: 4px; }
-  .topbar-right .lang-btn, .lang-btn { padding: 0 6px; }
+  .topbar-right .lang-btn, .lang-btn { padding: 0 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2744,7 +2742,12 @@ html, body {
   }
 }
 @media (max-width: 420px) {
-  .topbar-title { font-size: 12px; }
+  .topbar-title {
+    font-size: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 /* Pills must wrap long localized (Tamil) values instead of forcing page overflow. */
