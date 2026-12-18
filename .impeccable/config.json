@@ -1,0 +1,23 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-18T12:19:10.314Z",
+        "reason": "User explicitly requested Inter + Noto Sans Tamil typography"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "frontend/src/styles/designSystem.css"
+        ],
+        "createdAt": "2026-12-18T12:19:23.078Z",
+        "reason": "1px structural border-right divider on full-height fixed .sidebar, not a decorative side-tab"
+      }
+    ]
+  }
+}
