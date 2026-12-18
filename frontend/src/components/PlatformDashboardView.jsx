@@ -88,28 +88,28 @@ export default function PlatformDashboardView({
       {/* Top 4 Platform KPI Cards */}
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
-          <Building2 size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <Building2 size={12} />
           {trText(lang, 'ui.organizations')}
         </span>
         <span className="stat-tile-value">{totals.organizations_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
-          <UserCheck size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <UserCheck size={12} />
           {trText(lang, 'ui.total_staff')}
         </span>
         <span className="stat-tile-value">{totals.staff_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
-          <Users size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <Users size={12} />
           {trText(lang, 'ui.total_customers_2')}
         </span>
         <span className="stat-tile-value">{totals.customers_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
-          <FileSpreadsheet size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+          <FileSpreadsheet size={12} />
           {trText(lang, 'ui.active_loans_2')}
         </span>
         <span className="stat-tile-value">{totals.active_loans_count}</span>

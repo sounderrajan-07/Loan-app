@@ -72,7 +72,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              <FileSpreadsheet size={20} style={{ color: 'var(--primary)', verticalAlign: '-4px', marginRight: 6 }} />
+              <FileSpreadsheet size={20} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.create_new_loan')}
             </h2>
           </div>

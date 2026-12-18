@@ -1001,7 +1001,7 @@ a:hover { text-decoration: underline; }
 .dropdown-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 10px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   border: none;
@@ -1140,7 +1140,7 @@ a:hover { text-decoration: underline; }
 .pill-meta {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 3px 9px;
   border-radius: var(--radius-full);
   font-size: var(--fs-xs);
@@ -1577,6 +1577,10 @@ select.select, select.form-input {
 }
 .modal-title {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   font-size: var(--fs-xl);
   font-weight: 600;
   letter-spacing: var(--tracking-tight);
@@ -1676,7 +1680,7 @@ select.select, select.form-input {
 .delta {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   font-size: var(--fs-xs);
   font-weight: 600;
   padding: 1px 7px;
@@ -2028,6 +2032,9 @@ select.select, select.form-input {
   border: 1px solid var(--border);
 }
 .stat-tile-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: var(--fs-xs);
   color: var(--text-muted);
   text-transform: uppercase;
@@ -2325,7 +2332,7 @@ html, body {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 4px 10px;
   border-radius: var(--radius-chip);
   background: var(--bg-chip);

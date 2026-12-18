@@ -95,7 +95,7 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              <UserPlus size={20} style={{ color: 'var(--primary)', verticalAlign: '-4px', marginRight: 6 }} />
+              <UserPlus size={20} style={{ color: 'var(--primary)' }} />
               {t.actions.addCustomer}
             </h2>
           </div>

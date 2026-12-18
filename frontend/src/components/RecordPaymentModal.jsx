@@ -193,7 +193,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              <IndianRupee size={20} style={{ color: 'var(--primary)', verticalAlign: '-4px', marginRight: 6 }} />
+              <IndianRupee size={20} style={{ color: 'var(--primary)' }} />
               {receipt ? pt.receiptTitle : pt.recordTitle}
             </h2>
           </div>
