@@ -202,7 +202,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               </span>
             )}
             {can('customers', 'create') && (
-              <button className="btn btn-primary" onClick={onOpenAddCustomer}>
+              <button className="btn btn-primary desktop-only" onClick={onOpenAddCustomer}>
                 <UserPlus size={16} strokeWidth={2} />
                 {t.actions.addCustomer}
               </button>

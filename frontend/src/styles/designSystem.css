@@ -2471,15 +2471,12 @@ html, body {
 
 @media (max-width: 768px) {
   .mobile-menu-btn {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    display: none !important;
   }
   .topbar {
     height: auto;
     min-height: 56px;
-    padding: 4px 6px 4px 6px;
+    padding: 4px 8px 4px 14px;
     margin: var(--space-2) var(--space-2) 0;
     gap: 4px;
     border-radius: var(--radius-md);
@@ -2714,4 +2711,39 @@ html, body {
 }
 @media (max-width: 420px) {
   .topbar-title { font-size: 12px; }
+}
+
+/* Pills must wrap long localized (Tamil) values instead of forcing page overflow. */
+.pill-meta {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.35;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Card headers wrap their trailing action on narrow screens instead of squeezing button labels. */
+.card-header .btn,
+.card-header .btn-sm {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .card-header {
+    flex-wrap: wrap;
+  }
+}
+
+/* Long Tamil names must wrap inside narrow cards/cells; never clip or overflow. */
+.tamil-text,
+.cell-sub {
+  overflow-wrap: anywhere;
+}
+/* Opaque bottom nav background keeps WCAG text contrast reliable over gradients/glass. */
+@media (max-width: 768px) {
+  .mobile-bottom-nav {
+    background: var(--bg-card);
+  }
 }

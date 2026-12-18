@@ -137,6 +137,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   }
 
   const trimmedReverseLen = reverseReason.trim().length;
+  const hasReverseReason = trimmedReverseLen !== 0;
   const reverseBeforeBal = reverseTarget ? computeRemainingBalance(reverseTarget) : 0;
   const reverseAfterBal = reverseTarget
     ? +(
@@ -179,7 +180,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               {filtered.length} {pt.transactions}
             </span>
             {canCreatePayment && (
-              <button className="btn btn-primary" onClick={() => onOpenRecordPayment()}>
+              <button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
                 <Plus size={16} strokeWidth={2} />
                 {t.actions.recordPayment}
               </button>
@@ -379,6 +380,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             total={filtered.length}
             pageSize={PAGE_SIZE}
             onPageChange={setPage}
+            lang={lang}
           />
         )}
       </div>
@@ -388,8 +390,6 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         <div
           className="modal-backdrop"
           onClick={() => !reversing && setReverseTarget(null)}
-          role="dialog"
-          aria-modal="true"
         >
           <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
@@ -439,15 +439,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   placeholder={pt.reverseReasonPlaceholder}
                   required
                 />
-                {reverseReason.length > 0 && trimmedReverseLen < 5 && (
-                  <div className="cell-sub" style={{ color: 'var(--money-overdue)', marginTop: 4 }}>
+                {hasReverseReason && trimmedReverseLen < 5 && (
+                  <div className="cell-sub" role="alert" style={{ color: 'var(--money-overdue)', marginTop: 4 }}>
                     {pt.reverseReasonError}
                   </div>
                 )}
               </div>
 
               {reverseError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertCircle size={16} />
                   <span>{reverseError}</span>
                 </div>
