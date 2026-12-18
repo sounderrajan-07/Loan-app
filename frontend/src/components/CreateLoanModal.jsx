@@ -82,8 +82,8 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
         <form onSubmit={handleSubmit}>
           <div className="grid-12" style={{ gap: 12 }}>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.borrower_required')}</label>
-              <select className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+              <label className="form-label" htmlFor="cl-customer">{trText(lang, 'ui.borrower_required')}</label>
+              <select id="cl-customer" className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.full_name} ({c.phone})
@@ -92,45 +92,45 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
               </select>
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.loan_type')}</label>
-              <input className="input" value={loanType} onChange={(e) => setLoanType(e.target.value)} />
+              <label className="form-label" htmlFor="cl-loan-type">{trText(lang, 'ui.loan_type')}</label>
+              <input id="cl-loan-type" className="input" value={loanType} onChange={(e) => setLoanType(e.target.value)} />
             </div>
 
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.principal_amount')} *</label>
-              <input type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} required min={1000} />
+              <label className="form-label" htmlFor="cl-principal">{trText(lang, 'ui.principal_amount')} *</label>
+              <input id="cl-principal" type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} required min={1000} />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.interest_rate')}</label>
-              <input type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} required />
+              <label className="form-label" htmlFor="cl-rate">{trText(lang, 'ui.interest_rate')}</label>
+              <input id="cl-rate" type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} required />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.rate_period')}</label>
-              <select className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
+              <label className="form-label" htmlFor="cl-rate-period">{trText(lang, 'ui.rate_period')}</label>
+              <select id="cl-rate-period" className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
                 <option value="annual">{trText(lang, 'ui.per_annum')}</option>
                 <option value="monthly">{trText(lang, 'ui.rate_period_monthly')}</option>
               </select>
             </div>
 
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.interest_method')}</label>
-              <select className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
+              <label className="form-label" htmlFor="cl-method">{trText(lang, 'ui.interest_method')}</label>
+              <select id="cl-method" className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
                 <option value="reducing">{trText(lang, 'ui.reducing_balance')}</option>
                 <option value="flat">{trText(lang, 'ui.flat_rate')}</option>
               </select>
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.tenure_months')} *</label>
-              <input type="number" className="input tabular" value={tenure} onChange={(e) => setTenure(e.target.value)} required min={1} max={120} />
+              <label className="form-label" htmlFor="cl-tenure">{trText(lang, 'ui.tenure_months')} *</label>
+              <input id="cl-tenure" type="number" className="input tabular" value={tenure} onChange={(e) => setTenure(e.target.value)} required min={1} max={120} />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">{trText(lang, 'ui.disbursement_date')}</label>
-              <input type="date" className="input" value={disbursementDate} onChange={(e) => setDisbursementDate(e.target.value)} />
+              <label className="form-label" htmlFor="cl-disb-date">{trText(lang, 'ui.disbursement_date')}</label>
+              <input id="cl-disb-date" type="date" className="input" value={disbursementDate} onChange={(e) => setDisbursementDate(e.target.value)} />
             </div>
 
             <div className="col-12 form-group">
-              <label className="form-label">{trText(lang, 'ui.collateral_security_note')}</label>
-              <input className="input" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder={trText(lang, 'ui.collateral_placeholder')} />
+              <label className="form-label" htmlFor="cl-collateral">{trText(lang, 'ui.collateral_security_note')}</label>
+              <input id="cl-collateral" className="input" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder={trText(lang, 'ui.collateral_placeholder')} />
             </div>
           </div>
 

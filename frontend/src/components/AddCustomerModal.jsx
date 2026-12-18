@@ -111,8 +111,9 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
           )}
           <div className="grid-12" style={{ gap: 12 }}>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.full_name_english')}</label>
+              <label className="form-label" htmlFor="ac-full-name">{trText(lang, 'ui.full_name_english')}</label>
               <input
+                id="ac-full-name"
                 className="input"
                 required
                 value={form.full_name}
@@ -120,16 +121,18 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               />
             </div>
             <div className="col-6 form-group">
-              <label className="form-label tamil-text">{trText(lang, 'ui.name_tamil_english')}</label>
+              <label className="form-label tamil-text" htmlFor="ac-tamil-name">{trText(lang, 'ui.name_tamil_english')}</label>
               <input
+                id="ac-tamil-name"
                 className="input tamil-text"
                 value={form.tamil_name}
                 onChange={(e) => setForm({ ...form, tamil_name: e.target.value })}
               />
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.phone_number')}</label>
+              <label className="form-label" htmlFor="ac-phone">{trText(lang, 'ui.phone_number')}</label>
               <input
+                id="ac-phone"
                 className="input"
                 required
                 value={form.phone}
@@ -137,8 +140,9 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               />
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.whatsapp_number')}</label>
+              <label className="form-label" htmlFor="ac-whatsapp">{trText(lang, 'ui.whatsapp_number')}</label>
               <input
+                id="ac-whatsapp"
                 className="input"
                 value={form.whatsapp_number}
                 onChange={(e) => setForm({ ...form, whatsapp_number: e.target.value })}
@@ -146,16 +150,18 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               />
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.city')}</label>
+              <label className="form-label" htmlFor="ac-city">{trText(lang, 'ui.city')}</label>
               <input
+                id="ac-city"
                 className="input"
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
               />
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.preferred_language')}</label>
+              <label className="form-label" htmlFor="ac-pref-lang">{trText(lang, 'ui.preferred_language')}</label>
               <select
+                id="ac-pref-lang"
                 className="select"
                 value={form.preferred_language}
                 onChange={(e) => setForm({ ...form, preferred_language: e.target.value })}
@@ -166,8 +172,9 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               </select>
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.kyc_type')}</label>
+              <label className="form-label" htmlFor="ac-kyc-type">{trText(lang, 'ui.kyc_type')}</label>
               <select
+                id="ac-kyc-type"
                 className="select"
                 value={form.kyc_type}
                 onChange={(e) => setForm({ ...form, kyc_type: e.target.value })}
@@ -178,16 +185,18 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               </select>
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">{trText(lang, 'ui.kyc_number')}</label>
+              <label className="form-label" htmlFor="ac-kyc-number">{trText(lang, 'ui.kyc_number')}</label>
               <input
+                id="ac-kyc-number"
                 className="input"
                 value={form.kyc_number}
                 onChange={(e) => setForm({ ...form, kyc_number: e.target.value })}
               />
             </div>
             <div className="col-12 form-group">
-              <label className="form-label">{trText(lang, 'ui.address')}</label>
+              <label className="form-label" htmlFor="ac-address">{trText(lang, 'ui.address')}</label>
               <input
+                id="ac-address"
                 className="input"
                 value={form.address}
                 onChange={(e) => setForm({ ...form, address: e.target.value })}
