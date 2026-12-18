@@ -274,7 +274,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         <Money amount={p.amount} tone={tone} decimals />
                       </td>
                       <td className="num-right">
-                        <div className="row row-gap-1" style={{ justifyContent: 'flex-end' }}>
+                        <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'flex-end' }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"

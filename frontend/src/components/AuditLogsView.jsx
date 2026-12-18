@@ -326,7 +326,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                           {changeEntries.length === 0 ? (
                             <span className="muted text-xs">—</span>
                           ) : (
-                            <div className="row row-wrap" style={{ gap: 4 }}>
+                            <div className="row row-wrap" style={{ gap: 8 }}>
                               {changeEntries.map(([field, diff]) => (
                                 <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                                   <strong>{field}:</strong>{' '}
@@ -395,7 +395,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                       </span>
                     </div>
                     {changeEntries.length > 0 && (
-                      <div className="row row-wrap" style={{ gap: 4 }}>
+                      <div className="row row-wrap" style={{ gap: 8 }}>
                         {changeEntries.map(([field, diff]) => (
                           <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                             <strong>{field}:</strong>{' '}

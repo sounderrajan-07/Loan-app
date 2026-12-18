@@ -54,7 +54,7 @@ export default function ReasonModal({
             </div>
           )}
 
-          <div className="row row-wrap" style={{ gap: 6, marginBottom: 10 }}>
+          <div className="row row-wrap" style={{ gap: 8, marginBottom: 10 }}>
             {presets.map((preset) => (
               <button
                 key={preset}

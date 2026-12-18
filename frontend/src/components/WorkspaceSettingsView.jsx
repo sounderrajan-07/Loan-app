@@ -799,7 +799,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                         {selectedRolePreview.record_scope} {trText(lang, 'ui.scope_label')}
                       </strong>
                     </div>
-                    <div className="row row-wrap" style={{ gap: 5 }}>
+                    <div className="row row-wrap" style={{ gap: 8 }}>
                       {(selectedRolePreview.modules || []).map((m) => (
                         <span key={m} className="chip" style={{ fontSize: 11, padding: '2px 8px' }}>
                           {m}

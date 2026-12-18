@@ -275,7 +275,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                     {canVerifyHandover && (
                       <td className="num-right">
                         {h.status === 'pending' && (
-                          <div className="row row-gap-1" style={{ justifyContent: 'flex-end' }}>
+                          <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'flex-end' }}>
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"

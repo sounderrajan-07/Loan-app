@@ -735,9 +735,9 @@ a:hover { text-decoration: underline; }
 .row { display: flex; align-items: center; }
 .row-gap-2 { gap: var(--space-2); }
 .row-gap-3 { gap: var(--space-3); }
-.row-wrap { flex-wrap: wrap; }
-.row-between { justify-content: space-between; }
-.row-end { justify-content: flex-end; }
+.row-wrap { flex-wrap: wrap; gap: var(--space-2); }
+.row-between { justify-content: space-between; gap: var(--space-2); }
+.row-end { justify-content: flex-end; gap: var(--space-2); }
 .grow { flex: 1; min-width: 0; }
 
 /* ---------------------------------------------------------------------------
@@ -1414,8 +1414,9 @@ select.select, select.form-input {
 }
 .modal-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--space-2);
+  gap: 10px;
   margin-top: var(--space-4);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-inner);

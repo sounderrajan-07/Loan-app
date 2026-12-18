@@ -230,7 +230,7 @@ export default function LoansView({
                       <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                     </span>
 
-                    <span className="row row-wrap" style={{ gap: 6 }}>
+                    <span className="row row-wrap" style={{ gap: 8 }}>
                       <span className="chip">{l.loan_type}</span>
                       <span className="chip tabular">
                         {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
