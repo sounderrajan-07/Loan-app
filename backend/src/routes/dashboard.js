@@ -2,6 +2,7 @@ import express from 'express';
 import { query, getDbEngine } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission, buildScopeFilter } from '../middleware/authz.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -120,7 +121,7 @@ router.get('/summary', authenticateToken, requirePermission('dashboard', 'view')
       dbEngine: getDbEngine(),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'dashboard');
   }
 });
 

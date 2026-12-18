@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission, buildScopeFilter } from '../middleware/authz.js';
 import { generateBilingualReminder, toIsoDate } from '../utils/loanMath.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -52,7 +53,7 @@ router.get('/', authenticateToken, requirePermission('communications', 'view'), 
       promises: promisesRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'communications');
   }
 });
 
@@ -116,7 +117,7 @@ router.post('/generate', authenticateToken, requirePermission('communications', 
       breakdown: { principalDue, interestDue, totalDue, dueDate },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'communications');
   }
 });
 
@@ -209,7 +210,7 @@ router.post('/', authenticateToken, requirePermission('communications', 'create'
 
     res.status(201).json({ communication: cmRes.rows[0], promise });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'communications');
   }
 });
 
@@ -244,7 +245,7 @@ router.patch('/promises/:id', authenticateToken, requirePermission('communicatio
 
     res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'communications');
   }
 });
 

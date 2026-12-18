@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission, buildScopeFilter } from '../middleware/authz.js';
 import { calculateLoanSchedule } from '../utils/loanMath.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError, sendRouteError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -72,7 +73,7 @@ function handlePreview(req, res) {
       });
       res.json(result);
     } catch (err) {
-      res.status(err.status || 500).json({ error: err.message });
+      return sendRouteError(res, err, 'loans');
     }
   })();
 }
@@ -130,7 +131,7 @@ router.get('/', authenticateToken, requirePermission('loans', 'view'), async (re
     );
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loans');
   }
 });
 
@@ -200,7 +201,7 @@ router.get('/:id', authenticateToken, requirePermission('loans', 'view'), async 
       collateral: collateralRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loans');
   }
 });
 
@@ -323,7 +324,7 @@ router.post('/', authenticateToken, requirePermission('loans', 'create'), async 
 
     res.status(201).json({ loan, schedule: calc.schedule });
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.message });
+    return sendRouteError(res, err, 'loans');
   }
 });
 
@@ -459,7 +460,7 @@ router.patch('/:id', authenticateToken, requirePermission('loans', 'edit'), asyn
 
     res.json(updatedRes.rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loans');
   }
 });
 
@@ -667,7 +668,7 @@ router.patch('/:id/stage', authenticateToken, requirePermission('loans', 'edit')
     } catch {
       // ignore rollback error
     }
-    res.status(err.status || 500).json({ error: err.message });
+    return sendRouteError(res, err, 'loans');
   } finally {
     client.release();
   }
@@ -694,7 +695,7 @@ router.get('/:id/collateral', authenticateToken, requirePermission('loans', 'vie
     );
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loans');
   }
 });
 
@@ -741,7 +742,7 @@ router.post('/:id/collateral', authenticateToken, requirePermission('loans', 'ed
 
     res.status(201).json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loans');
   }
 });
 

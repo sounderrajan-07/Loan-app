@@ -3,6 +3,7 @@ import { query } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/authz.js';
 import { computeFieldDiffs } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -25,7 +26,7 @@ router.get('/', authenticateToken, requirePermission('audit', 'view'), async (re
     }));
     res.json(enriched);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'audit');
   }
 });
 

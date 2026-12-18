@@ -4,6 +4,16 @@ import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/authz.js';
 import { toPaise, fromPaise, toIsoDate, formatINR } from '../utils/loanMath.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
+import {
+  validateQueryKeys,
+  validateDateQuery,
+  validateDateRange,
+  validatePositiveInt,
+  validateBodyDate,
+  validatePaymentAmount,
+  sendValidationError,
+} from '../utils/validation.js';
 
 const router = express.Router();
 
@@ -71,16 +81,32 @@ async function computeAgentCashInHandPaise(organizationId, agentId, { fromDate =
 
 router.get('/', authenticateToken, requirePermission('payments', 'view'), async (req, res) => {
   try {
+    const keyErrors = validateQueryKeys(req.query, ['from_date', 'to_date', 'agent_id']);
+    if (keyErrors) return sendValidationError(res, keyErrors);
+
+    const fromRes = validateDateQuery(req.query.from_date, 'from_date');
+    const toRes = validateDateQuery(req.query.to_date, 'to_date');
+    const agentRes = validatePositiveInt(req.query.agent_id, 'agent_id');
+    const errors = {};
+    if (fromRes.error) errors.from_date = fromRes.error;
+    if (toRes.error) errors.to_date = toRes.error;
+    if (agentRes.error) errors.agent_id = agentRes.error;
+    if (!Object.keys(errors).length) {
+      const rangeErr = validateDateRange(fromRes.value, toRes.value);
+      if (rangeErr) errors[rangeErr.field] = rangeErr.error;
+    }
+    if (Object.keys(errors).length) return sendValidationError(res, errors);
+
     const roleSlug = getEffectiveRoleSlug(req.auth);
     const isSelfOnly = roleSlug === 'collection_agent';
-    const requestedAgentId = req.query.agent_id ? Number(req.query.agent_id) : null;
+    const requestedAgentId = agentRes.value;
 
     if (isSelfOnly && requestedAgentId && requestedAgentId !== req.auth.userId) {
       return res.status(403).json({ error: 'Collection agents can only view their own cashbook' });
     }
 
-    const fromDate = toIsoDate(req.query.from_date, null);
-    const toDate = toIsoDate(req.query.to_date, null);
+    const fromDate = fromRes.value;
+    const toDate = toRes.value;
     const targetAgentId = isSelfOnly ? req.auth.userId : requestedAgentId;
 
     // Fetch eligible staff list for this org (respecting branch scope for branch_manager)
@@ -247,31 +273,42 @@ router.get('/', authenticateToken, requirePermission('payments', 'view'), async 
       handovers: handoversRes.rows,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/cashbook');
   }
 });
 
 router.post('/handovers', authenticateToken, requirePermission('payments', 'create'), async (req, res) => {
   try {
-    const roleSlug = getEffectiveRoleSlug(req.auth);
-    const { agent_id, amount, reference_note = '', handover_date } = req.body || {};
+    const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    const { agent_id, amount, reference_note = '', handover_date } = body;
 
-    const targetAgentId = agent_id ? Number(agent_id) : req.auth.userId;
+    const errors = {};
+    const agentResValidation = validatePositiveInt(agent_id, 'agent_id');
+    if (agentResValidation.error) errors.agent_id = agentResValidation.error;
+    const amountRes = validatePaymentAmount(amount, 'amount');
+    if (amountRes.error) errors.amount = amountRes.error;
+    else if (amountRes.value > 1000000000000) errors.amount = 'amount exceeds the maximum allowed value';
+    const dateRes = validateBodyDate(handover_date, 'handover_date');
+    if (dateRes.error) errors.handover_date = dateRes.error;
+    if (reference_note !== null && reference_note !== undefined && typeof reference_note !== 'string') {
+      errors.reference_note = 'reference_note must be a string';
+    }
+    if (Object.keys(errors).length) return sendValidationError(res, errors);
+
+    const roleSlug = getEffectiveRoleSlug(req.auth);
+    const targetAgentId = agentResValidation.value ?? req.auth.userId;
     if (roleSlug === 'collection_agent' && targetAgentId !== req.auth.userId) {
       return res.status(403).json({ error: 'Collection agents can only submit handovers for themselves' });
     }
 
-    const handoverAmount = Number(amount);
+    const handoverAmount = amountRes.value;
     const amountP = toPaise(handoverAmount);
-    if (!Number.isFinite(handoverAmount) || amountP <= 0) {
-      return res.status(400).json({ error: 'Handover amount must be greater than zero' });
-    }
 
-    const agentRes = await query(
+    const agentLookup = await query(
       `SELECT id, name, branch_id FROM users WHERE id = $1 AND organization_id = $2`,
       [targetAgentId, req.auth.organizationId]
     );
-    const agent = agentRes.rows[0];
+    const agent = agentLookup.rows[0];
     if (!agent) {
       return res.status(404).json({ error: 'Agent not found in organization' });
     }
@@ -283,13 +320,13 @@ router.post('/handovers', authenticateToken, requirePermission('payments', 'crea
       });
     }
 
-    const dateStr = toIsoDate(handover_date, toIsoDate(new Date()));
+    const dateStr = dateRes.value || toIsoDate(new Date());
     const insRes = await query(
       `INSERT INTO cash_handovers
        (organization_id, agent_id, amount, handover_date, reference_note, status)
        VALUES ($1, $2, $3, $4, $5, 'pending')
        RETURNING *`,
-      [req.auth.organizationId, targetAgentId, fromPaise(amountP), dateStr, String(reference_note || '').trim()]
+      [req.auth.organizationId, targetAgentId, fromPaise(amountP), dateStr, String(reference_note ?? '').trim()]
     );
     const handover = insRes.rows[0];
 
@@ -305,7 +342,7 @@ router.post('/handovers', authenticateToken, requirePermission('payments', 'crea
 
     return res.status(201).json(handover);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'POST /api/cashbook/handovers');
   }
 });
 
@@ -318,15 +355,32 @@ router.post('/handovers/:id/verify', authenticateToken, requirePermission('payme
       });
     }
 
-    const handoverId = Number(req.params.id);
-    if (!Number.isInteger(handoverId) || handoverId <= 0) {
+    const idRes = validatePositiveInt(req.params.id, 'id');
+    if (idRes.error) {
       return res.status(400).json({ error: 'Invalid handover id' });
     }
+    const handoverId = idRes.value;
 
-    const nextStatus = String(req.body?.status || '').trim().toLowerCase();
-    if (!['verified', 'rejected'].includes(nextStatus)) {
-      return res.status(400).json({ error: "status must be 'verified' or 'rejected'" });
+    if (req.body !== undefined && (typeof req.body !== 'object' || req.body === null || Array.isArray(req.body))) {
+      return sendValidationError(res, { body: 'Request body must be a JSON object' });
     }
+    const statusRes = typeof req.body?.status === 'string'
+      ? { value: req.body.status.trim().toLowerCase() }
+      : { error: "status must be 'verified' or 'rejected'" };
+    if (!statusRes.error && !['verified', 'rejected'].includes(statusRes.value)) {
+      statusRes.error = "status must be 'verified' or 'rejected'";
+    }
+    const bodyErrors = {};
+    if (statusRes.error) bodyErrors.status = statusRes.error;
+    if (
+      req.body?.reference_note !== undefined &&
+      req.body?.reference_note !== null &&
+      typeof req.body.reference_note !== 'string'
+    ) {
+      bodyErrors.reference_note = 'reference_note must be a string';
+    }
+    if (Object.keys(bodyErrors).length) return sendValidationError(res, bodyErrors);
+    const nextStatus = statusRes.value;
 
     const existingRes = await query(
       `SELECT h.*, ag.branch_id AS agent_branch_id
@@ -347,7 +401,7 @@ router.post('/handovers/:id/verify', authenticateToken, requirePermission('payme
     }
 
     const note = req.body?.reference_note !== undefined
-      ? String(req.body.reference_note || '').trim()
+      ? String(req.body.reference_note ?? '').trim()
       : existing.reference_note;
 
     const updRes = await query(
@@ -375,7 +429,7 @@ router.post('/handovers/:id/verify', authenticateToken, requirePermission('payme
 
     return res.json(updated);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'POST /api/cashbook/handovers/:id/verify');
   }
 });
 

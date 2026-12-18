@@ -5,6 +5,7 @@ import { query, getPool } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission, buildScopeFilter } from '../middleware/authz.js';
 import { writeAuditLog, validateAuditReason } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -67,7 +68,7 @@ router.get('/check-duplicate', authenticateToken, requirePermission('customers',
 
     res.json({ duplicates: rows });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -152,7 +153,7 @@ router.get('/', authenticateToken, requirePermission('customers', 'view'), async
     });
     res.json(enriched);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -270,7 +271,7 @@ async function loadCustomer360(req, res) {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 }
 
@@ -381,7 +382,7 @@ router.post('/', authenticateToken, requirePermission('customers', 'create'), as
     }
     res.status(201).json(created);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -544,7 +545,7 @@ router.patch('/:id', authenticateToken, requirePermission('customers', 'edit'), 
 
     res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -569,7 +570,7 @@ router.get('/:id/relationships', authenticateToken, requirePermission('customers
     );
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -620,7 +621,7 @@ router.post('/:id/relationships', authenticateToken, requirePermission('customer
 
     res.status(201).json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -645,7 +646,7 @@ router.get('/:id/verifications', authenticateToken, requirePermission('customers
     );
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -696,7 +697,7 @@ router.post('/:id/verifications', authenticateToken, requirePermission('customer
 
     res.status(201).json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -755,7 +756,7 @@ router.patch('/:id/status', authenticateToken, requirePermission('customers', 'e
 
     res.json({ customer: rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -844,7 +845,7 @@ router.delete('/:id', authenticateToken, requirePermission('customers', 'delete'
 
     res.json({ deleted: true, id: customerId });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -940,7 +941,7 @@ router.post('/:id/portal-access', authenticateToken, requirePermission('customer
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Another customer in this organization already uses this phone for portal login' });
     }
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 
@@ -1008,7 +1009,7 @@ router.patch('/:id/portal-access/status', authenticateToken, requirePermission('
 
     res.json({ portal_account: rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customers');
   }
 });
 

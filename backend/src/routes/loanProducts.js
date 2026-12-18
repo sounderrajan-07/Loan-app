@@ -3,6 +3,7 @@ import { query } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/authz.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -15,7 +16,7 @@ router.get('/', authenticateToken, requirePermission('loan_products', 'view'), a
     const { rows } = await query(sql, [req.auth.organizationId]);
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loanProducts');
   }
 });
 
@@ -87,7 +88,7 @@ router.post('/', authenticateToken, requirePermission('loan_products', 'create')
     if (err.code === '23505') {
       return res.status(409).json({ error: 'Loan product code already exists in organization' });
     }
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loanProducts');
   }
 });
 
@@ -163,7 +164,7 @@ router.patch('/:id', authenticateToken, requirePermission('loan_products', 'edit
 
     res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'loanProducts');
   }
 });
 

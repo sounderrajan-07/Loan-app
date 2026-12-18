@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { query } from '../db/index.js';
 import { requireCustomerAuth, signCustomerToken } from '../middleware/auth.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -84,7 +85,7 @@ router.post('/customer-auth/login', async (req, res) => {
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customerPortal');
   }
 });
 
@@ -121,7 +122,7 @@ router.post('/customer-auth/change-password', requireCustomerAuth, async (req, r
     const token = signCustomerToken(updated);
     res.json({ token, mustChangePassword: false });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customerPortal');
   }
 });
 
@@ -210,7 +211,7 @@ router.get('/portal/me', requireCustomerAuth, async (req, res) => {
       payments: payRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'customerPortal');
   }
 });
 

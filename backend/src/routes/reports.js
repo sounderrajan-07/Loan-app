@@ -6,8 +6,35 @@ import { writeAuditLog } from '../utils/audit.js';
 import { toPaise, fromPaise, toIsoDate, calculateOverduePenaltyPaise } from '../utils/loanMath.js';
 import { buildLoanLedgerWorkbook, DEFAULT_XLSX_ROW_CAP, getKolkataTodayDate } from '../utils/xlsxLedger.js';
 import { renderCollectionsReportPdfBuffer } from '../utils/reportRenderer.js';
+import { sendServerError } from '../utils/httpErrors.js';
+import {
+  validateQueryKeys,
+  validateDateQuery,
+  validateDateRange,
+  validatePositiveInt,
+  validateModeQuery,
+  sendValidationError,
+} from '../utils/validation.js';
 
 const router = express.Router();
+
+function makeValidationError(errors) {
+  const err = new Error('Invalid request parameters');
+  err.status = 400;
+  err.validationErrors = errors;
+  return err;
+}
+
+function handleReportError(res, err, context) {
+  if (err && err.validationErrors) {
+    return res.status(err.status || 400).json({
+      success: false,
+      error: err.message || 'Invalid request parameters',
+      errors: err.validationErrors,
+    });
+  }
+  return sendServerError(res, err, context);
+}
 
 async function fetchCollectionsRows(req) {
   const loanScope = buildScopeFilter({
@@ -19,13 +46,30 @@ async function fetchCollectionsRows(req) {
     startIndex: 1,
   });
 
+  const keyErrors = validateQueryKeys(req.query, ['from_date', 'to_date', 'agent_id', 'mode']);
+  if (keyErrors) throw makeValidationError(keyErrors);
+  const fromRes = validateDateQuery(req.query.from_date, 'from_date');
+  const toRes = validateDateQuery(req.query.to_date, 'to_date');
+  const agentRes = validatePositiveInt(req.query.agent_id, 'agent_id');
+  const modeRes = validateModeQuery(req.query.mode);
+  const filterErrors = {};
+  if (fromRes.error) filterErrors.from_date = fromRes.error;
+  if (toRes.error) filterErrors.to_date = toRes.error;
+  if (agentRes.error) filterErrors.agent_id = agentRes.error;
+  if (modeRes.error) filterErrors.mode = modeRes.error;
+  if (!Object.keys(filterErrors).length) {
+    const rangeErr = validateDateRange(fromRes.value, toRes.value);
+    if (rangeErr) filterErrors[rangeErr.field] = rangeErr.error;
+  }
+  if (Object.keys(filterErrors).length) throw makeValidationError(filterErrors);
+
   const params = [...loanScope.params];
   let extraWhere = '';
 
-  const fromDate = toIsoDate(req.query.from_date, null);
-  const toDate = toIsoDate(req.query.to_date, null);
-  const agentId = req.query.agent_id ? Number(req.query.agent_id) : null;
-  const mode = req.query.mode ? String(req.query.mode).trim().toLowerCase() : null;
+  const fromDate = fromRes.value;
+  const toDate = toRes.value;
+  const agentId = agentRes.value;
+  const mode = modeRes.value;
 
   if (fromDate) {
     params.push(fromDate);
@@ -114,7 +158,7 @@ router.get('/collections', authenticateToken, requirePermission('reports', 'view
       rows,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return handleReportError(res, err, 'GET /api/reports/collections');
   }
 });
 
@@ -149,7 +193,7 @@ router.get('/collections.pdf', authenticateToken, requirePermission('reports', '
     res.setHeader('Content-Disposition', `attachment; filename="financepro-collections-report-${iso}.pdf"`);
     return res.send(pdfBuffer);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return handleReportError(res, err, 'GET /api/reports/collections.pdf');
   }
 });
 
@@ -164,9 +208,18 @@ router.get('/overdue', authenticateToken, requirePermission('reports', 'view'), 
       startIndex: 1,
     });
 
-    const asOfDateStr = toIsoDate(req.query.as_of_date, toIsoDate(new Date()));
+    const keyErrors = validateQueryKeys(req.query, ['as_of_date', 'agent_id']);
+    if (keyErrors) return sendValidationError(res, keyErrors);
+    const asOfRes = validateDateQuery(req.query.as_of_date, 'as_of_date');
+    const agentRes = validatePositiveInt(req.query.agent_id, 'agent_id');
+    const filterErrors = {};
+    if (asOfRes.error) filterErrors.as_of_date = asOfRes.error;
+    if (agentRes.error) filterErrors.agent_id = agentRes.error;
+    if (Object.keys(filterErrors).length) return sendValidationError(res, filterErrors);
+
+    const asOfDateStr = asOfRes.value || toIsoDate(new Date());
     const asOfMs = Date.parse(`${asOfDateStr}T00:00:00Z`);
-    const agentId = req.query.agent_id ? Number(req.query.agent_id) : null;
+    const agentId = agentRes.value;
 
     const params = [...loanScope.params];
     let agentClause = '';
@@ -268,12 +321,14 @@ router.get('/overdue', authenticateToken, requirePermission('reports', 'view'), 
       rows: overdueRows,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/reports/overdue');
   }
 });
 
 router.get('/portfolio', authenticateToken, requirePermission('reports', 'view'), async (req, res) => {
   try {
+    const keyErrors = validateQueryKeys(req.query, []);
+    if (keyErrors) return sendValidationError(res, keyErrors);
     const loanScope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -394,12 +449,18 @@ router.get('/portfolio', authenticateToken, requirePermission('reports', 'view')
       overdue_accounts: overdueDetails.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/reports/portfolio');
   }
 });
 
 router.get('/export-xlsx', authenticateToken, requirePermission('reports', 'export'), async (req, res) => {
   try {
+    const keyErrors = validateQueryKeys(req.query, ['row_cap']);
+    if (keyErrors) return sendValidationError(res, keyErrors);
+    if (req.query.row_cap !== undefined) {
+      const rowCapRes = validatePositiveInt(req.query.row_cap, 'row_cap');
+      if (rowCapRes.error) return sendValidationError(res, { row_cap: rowCapRes.error });
+    }
     const loanScope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -467,12 +528,14 @@ router.get('/export-xlsx', authenticateToken, requirePermission('reports', 'expo
     await workbook.xlsx.write(res);
     return res.end();
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/reports/export-xlsx');
   }
 });
 
 router.get('/export-csv', authenticateToken, requirePermission('reports', 'export'), async (req, res) => {
   try {
+    const keyErrors = validateQueryKeys(req.query, []);
+    if (keyErrors) return sendValidationError(res, keyErrors);
     const loanScope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -549,7 +612,7 @@ router.get('/export-csv', authenticateToken, requirePermission('reports', 'expor
     res.setHeader('Content-Disposition', 'attachment; filename="financepro-loan-ledger.csv"');
     res.send('\uFEFF' + csvLines.join('\n'));
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/reports/export-csv');
   }
 });
 

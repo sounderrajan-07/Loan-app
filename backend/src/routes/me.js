@@ -3,6 +3,7 @@ import { query } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/authz.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -110,7 +111,7 @@ router.get('/workspace', authenticateToken, async (req, res) => {
       navigation,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'me');
   }
 });
 
@@ -176,7 +177,7 @@ router.patch('/workspace/settings', authenticateToken, requirePermission('settin
       }),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'me');
   }
 });
 

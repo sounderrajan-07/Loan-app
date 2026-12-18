@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { query, getDbEngine } from '../db/index.js';
 import { authenticateToken, signToken } from '../middleware/auth.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -51,7 +52,7 @@ router.post('/login', async (req, res) => {
       dbEngine: getDbEngine(),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'auth');
   }
 });
 
@@ -84,7 +85,7 @@ router.get('/me', authenticateToken, async (req, res) => {
       dbEngine: getDbEngine(),
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'auth');
   }
 });
 

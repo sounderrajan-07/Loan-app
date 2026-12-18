@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { query, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { writeAuditLog } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -110,7 +111,7 @@ router.get('/organizations', authenticateToken, async (req, res) => {
       recent_activity: recentLogsRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -167,7 +168,7 @@ router.get('/organizations/:id', authenticateToken, async (req, res) => {
       roles: rolesRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -292,7 +293,7 @@ router.post('/organizations', authenticateToken, async (req, res) => {
     });
   } catch (err) {
     await client.query('ROLLBACK');
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   } finally {
     client.release();
   }
@@ -392,7 +393,7 @@ router.patch('/organizations/:id', authenticateToken, async (req, res) => {
 
     res.json({ organization: rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -445,7 +446,7 @@ router.patch('/roles/:id', authenticateToken, async (req, res) => {
 
     res.json({ role: rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -475,7 +476,7 @@ router.get('/organizations/:id/support-access', authenticateToken, async (req, r
     );
     res.json({ sessions: rows });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -552,7 +553,7 @@ router.post('/organizations/:id/support-access', authenticateToken, async (req, 
       expires_at: session.expires_at,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 
@@ -598,7 +599,7 @@ router.post('/organizations/:id/support-access/revoke', authenticateToken, async
 
     res.json({ revoked_count: rows.length, revoked: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'organizations');
   }
 });
 

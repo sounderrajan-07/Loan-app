@@ -13,6 +13,14 @@ import {
 } from '../utils/loanMath.js';
 import { writeAuditLog, validateAuditReason } from '../utils/audit.js';
 import { renderReceiptPdfBuffer } from '../utils/receiptRenderer.js';
+import { sendServerError, sendRouteError } from '../utils/httpErrors.js';
+import {
+  validatePositiveInt,
+  validatePaymentAmount,
+  validatePaymentMode,
+  validateBodyDate,
+  sendValidationError,
+} from '../utils/validation.js';
 
 const router = express.Router();
 
@@ -160,16 +168,17 @@ router.get('/', authenticateToken, requirePermission('payments', 'view'), async 
     );
     res.json(rows);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/payments');
   }
 });
 
 router.get('/:id/receipt.pdf', authenticateToken, requirePermission('payments', 'view'), async (req, res) => {
   try {
-    const paymentId = Number(req.params.id);
-    if (!Number.isInteger(paymentId) || paymentId <= 0) {
+    const idRes = validatePositiveInt(req.params.id, 'id');
+    if (idRes.error) {
       return res.status(400).json({ error: 'Invalid payment id' });
     }
+    const paymentId = idRes.value;
 
     const scope = buildScopeFilter({
       auth: req.auth,
@@ -240,17 +249,26 @@ router.get('/:id/receipt.pdf', authenticateToken, requirePermission('payments', 
     res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}.pdf"`);
     return res.send(pdfBuffer);
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'GET /api/payments/:id/receipt.pdf');
   }
 });
 
 router.post('/preview', authenticateToken, requirePermission('payments', 'view'), async (req, res) => {
   try {
-    const { loan_id, amount, payment_date } = req.body || {};
-    const payAmount = Number(amount);
-    if (!loan_id || !Number.isFinite(payAmount) || payAmount <= 0) {
-      return res.status(400).json({ error: 'Valid loan_id and positive amount are required' });
+    if (req.body !== undefined && (typeof req.body !== 'object' || req.body === null || Array.isArray(req.body))) {
+      return sendValidationError(res, { body: 'Request body must be a JSON object' });
     }
+    const { loan_id, amount, payment_date } = req.body || {};
+    const loanResValidation = validatePositiveInt(loan_id, 'loan_id', { required: true });
+    const amountRes = validatePaymentAmount(amount, 'amount');
+    const dateRes = validateBodyDate(payment_date, 'payment_date');
+    const errors = {};
+    if (loanResValidation.error) errors.loan_id = loanResValidation.error;
+    if (amountRes.error) errors.amount = amountRes.error;
+    if (dateRes.error) errors.payment_date = dateRes.error;
+    if (Object.keys(errors).length) return sendValidationError(res, errors);
+    const loanId = loanResValidation.value;
+    const payAmount = amountRes.value;
 
     const scope = buildScopeFilter({
       auth: req.auth,
@@ -266,7 +284,7 @@ router.post('/preview', authenticateToken, requirePermission('payments', 'view')
        FROM loans l
        LEFT JOIN loan_products lp ON lp.id = l.product_id AND lp.organization_id = l.organization_id
        WHERE l.id = $1 AND ${scope.clause}`,
-      [Number(loan_id), ...scope.params]
+      [loanId, ...scope.params]
     );
     const loan = loanRes.rows[0];
     if (!loan) {
@@ -289,7 +307,7 @@ router.post('/preview', authenticateToken, requirePermission('payments', 'view')
       amount: payAmount,
       latePenaltyRate: loan.late_penalty_rate || 0,
       gracePeriodDays: loan.grace_period_days || 0,
-      paymentDate: payment_date || new Date().toISOString().slice(0, 10),
+      paymentDate: dateRes.value || new Date().toISOString().slice(0, 10),
     });
 
     return res.json({
@@ -300,10 +318,7 @@ router.post('/preview', authenticateToken, requirePermission('payments', 'view')
       will_close: allocation.will_close,
     });
   } catch (err) {
-    if (err.status) {
-      return res.status(err.status).json({ error: err.message });
-    }
-    return res.status(500).json({ error: err.message });
+    return sendRouteError(res, err, 'POST /api/payments/preview');
   }
 });
 
@@ -314,6 +329,9 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
     return res.status(400).json({ error: 'Idempotency-Key header or idempotency_key is required' });
   }
 
+  if (req.body !== undefined && (typeof req.body !== 'object' || req.body === null || Array.isArray(req.body))) {
+    return sendValidationError(res, { body: 'Request body must be a JSON object' });
+  }
   const {
     loan_id,
     amount,
@@ -323,12 +341,30 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
     notes = '',
   } = req.body || {};
 
-  const payAmount = Number(amount);
-  if (!loan_id || !Number.isFinite(payAmount) || payAmount <= 0) {
-    return res.status(400).json({ error: 'Valid loan_id and positive amount are required' });
+  const loanIdRes = validatePositiveInt(loan_id, 'loan_id', { required: true });
+  const amountRes = validatePaymentAmount(amount, 'amount');
+  const modeRes = validatePaymentMode(payment_mode);
+  const dateRes = validateBodyDate(payment_date, 'payment_date');
+  const errors = {};
+  if (loanIdRes.error) errors.loan_id = loanIdRes.error;
+  if (amountRes.error) errors.amount = amountRes.error;
+  if (modeRes.error) errors.payment_mode = modeRes.error;
+  if (dateRes.error) errors.payment_date = dateRes.error;
+  if (reference_no !== null && reference_no !== undefined && typeof reference_no !== 'string') {
+    errors.reference_no = 'reference_no must be a string';
   }
+  if (notes !== null && notes !== undefined && typeof notes !== 'string') {
+    errors.notes = 'notes must be a string';
+  }
+  if (Object.keys(errors).length) return sendValidationError(res, errors);
 
-  const fingerprint = computeRequestFingerprint(loan_id, payAmount, payment_mode);
+  const loanId = loanIdRes.value;
+  const payAmount = amountRes.value;
+  const resolvedPaymentMode = modeRes.value;
+  const resolvedReferenceNo = reference_no ?? '';
+  const resolvedNotes = notes ?? '';
+
+  const fingerprint = computeRequestFingerprint(loanId, payAmount, resolvedPaymentMode);
 
   try {
     // Fast-path idempotency check
@@ -362,7 +398,7 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
         `SELECT l.* FROM loans l
          WHERE l.id = $1 AND ${scope.clause}
          FOR UPDATE`,
-        [Number(loan_id), ...scope.params]
+        [loanId, ...scope.params]
       );
       const loan = lockRes.rows[0];
       if (!loan) {
@@ -410,7 +446,7 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
         }
       }
 
-      const payDate = payment_date || new Date().toISOString().slice(0, 10);
+      const payDate = dateRes.value || new Date().toISOString().slice(0, 10);
 
       const schedRes = await client.query(
         `SELECT * FROM repayment_schedule
@@ -468,10 +504,10 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
           allocation.penalty,
           allocation.interest,
           allocation.principal,
-          payment_mode,
-          reference_no,
+          resolvedPaymentMode,
+          resolvedReferenceNo,
           payDate,
-          notes,
+          resolvedNotes,
           req.auth.userId,
         ]
       );
@@ -559,14 +595,14 @@ router.post('/', authenticateToken, requirePermission('payments', 'create'), asy
       }
 
       if (txErr.status) {
-        return res.status(txErr.status).json({ error: txErr.message });
+        return sendRouteError(res, txErr, 'POST /api/payments');
       }
       throw txErr;
     } finally {
       client.release();
     }
   } catch (err) {
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'POST /api/payments');
   }
 });
 
@@ -583,10 +619,11 @@ router.post('/:id/reverse', authenticateToken, requirePermission('payments', 're
     return res.status(400).json({ error: 'A reversal reason (at least 5 characters) is required' });
   }
 
-  const paymentId = Number(req.params.id);
-  if (!Number.isInteger(paymentId) || paymentId <= 0) {
+  const idRes = validatePositiveInt(req.params.id, 'id');
+  if (idRes.error) {
     return res.status(400).json({ error: 'Invalid payment id' });
   }
+  const paymentId = idRes.value;
 
   const pool = await getPool();
   const client = await pool.connect();
@@ -730,7 +767,7 @@ router.post('/:id/reverse', authenticateToken, requirePermission('payments', 're
     } catch {
       // ignore
     }
-    return res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'POST /api/payments/:id/reverse');
   } finally {
     client.release();
   }

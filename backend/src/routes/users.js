@@ -4,6 +4,7 @@ import { query, getPool } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission } from '../middleware/authz.js';
 import { writeAuditLog, validateAuditReason } from '../utils/audit.js';
+import { sendServerError } from '../utils/httpErrors.js';
 
 const router = express.Router();
 
@@ -102,7 +103,7 @@ router.get('/', authenticateToken, requirePermission('employees', 'view'), async
       branches: branchesRes.rows,
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'users');
   }
 });
 
@@ -234,7 +235,7 @@ router.post('/', authenticateToken, requirePermission('employees', 'create'), as
       },
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'users');
   }
 });
 
@@ -396,7 +397,7 @@ router.patch('/:id', authenticateToken, requirePermission('employees', 'update')
 
     res.json({ user: updatedUser });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'users');
   }
 });
 
@@ -458,7 +459,7 @@ router.patch('/:id/status', authenticateToken, requirePermission('employees', 'u
 
     res.json({ user: rows[0] });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'users');
   }
 });
 
@@ -546,7 +547,7 @@ router.delete('/:id', authenticateToken, requirePermission('employees', 'delete'
 
     res.json({ deleted: true, id: targetId });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return sendServerError(res, err, 'users');
   }
 });
 

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { initDatabase, getDbEngine } from './db/index.js';
+import { buildCorsOptions, CORS_ALLOWED_METHODS, CORS_ALLOWED_HEADERS } from './middleware/corsConfig.js';
 import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
 import organizationsRoutes from './routes/organizations.js';
@@ -16,21 +17,45 @@ import paymentRoutes from './routes/payments.js';
 import cashbookRoutes from './routes/cashbook.js';
 import communicationRoutes from './routes/communications.js';
 import reportRoutes from './routes/reports.js';
+import { sendServerError } from './utils/httpErrors.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
-app.use(express.json());
+const { allowedOrigins, options: corsOptions } = buildCorsOptions(process.env);
+const allowedHeaderSet = new Set(CORS_ALLOWED_HEADERS.map((h) => h.toLowerCase()));
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({ success: false, error: 'CORS origin not allowed' });
+  }
+  if (req.method === 'OPTIONS') {
+    const requestedMethod = req.headers['access-control-request-method'];
+    if (requestedMethod && !CORS_ALLOWED_METHODS.includes(String(requestedMethod).toUpperCase())) {
+      return res.status(403).json({ success: false, error: 'CORS method not allowed' });
+    }
+    const requestedHeaders = String(req.headers['access-control-request-headers'] || '')
+      .split(',')
+      .map((h) => h.trim().toLowerCase())
+      .filter(Boolean);
+    if (requestedHeaders.some((h) => !allowedHeaderSet.has(h))) {
+      return res.status(403).json({ success: false, error: 'CORS header not allowed' });
+    }
+  }
+  return next();
+});
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', async (req, res) => {
   try {
     await initDatabase();
     res.json({ status: 'ok', service: 'FinancePro API', database: getDbEngine() });
   } catch (err) {
-    res.status(500).json({ status: 'error', error: err.message });
+    return sendServerError(res, err, 'health');
   }
 });
 
@@ -48,6 +73,34 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/cashbook', cashbookRoutes);
 app.use('/api/communications', communicationRoutes);
 app.use('/api/reports', reportRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ success: false, error: 'Not found' });
+});
+
+// Centralized error handler: never expose stack traces or internal details.
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+
+  const isJsonParseError =
+    err?.type === 'entity.parse.failed' ||
+    (err instanceof SyntaxError && err?.status === 400 && 'body' in err);
+  if (isJsonParseError) {
+    return res.status(400).json({ success: false, error: 'Invalid JSON body' });
+  }
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, error: 'Request body too large' });
+  }
+
+  const status = err?.status || err?.statusCode || 500;
+  if (status >= 500) {
+    return sendServerError(res, err, `${req.method} ${req.originalUrl}`);
+  }
+  return res.status(status).json({
+    success: false,
+    error: err?.message || 'Request failed',
+  });
+});
 
 const isDirectRun =
   process.argv[1] && process.argv[1].endsWith('index.js');
