@@ -39,12 +39,14 @@
   --success-soft: rgba(21, 128, 61, 0.12);
   --success-border: transparent;
 
-  --warning: #A16207;
+  --warning: #7C4A03;
   --warning-tint: transparent;
   --warning-soft: rgba(161, 98, 7, 0.12);
   --warning-border: transparent;
 
   --danger: #B91C1C;
+  --on-danger: #FFFFFF;
+  --on-success: #FFFFFF;
   --danger-tint: transparent;
   --danger-soft: rgba(185, 28, 28, 0.12);
   --danger-border: transparent;
@@ -136,7 +138,7 @@
   --shadow-hover: 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-pop: 0 4px 14px rgba(15, 23, 42, 0.08);
   --shadow-modal: 0 12px 32px rgba(15, 23, 42, 0.16);
-  --ring-focus: 0 0 0 3px var(--primary-soft);
+  --ring-focus: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary);
 
   /* --- Motion --- */
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
@@ -187,6 +189,8 @@
   --warning-border: transparent;
 
   --danger: #F87171;
+  --on-danger: #2A0808;
+  --on-success: #04150C;
   --danger-tint: transparent;
   --danger-soft: rgba(248, 113, 113, 0.16);
   --danger-border: transparent;
@@ -269,7 +273,7 @@ a:hover { text-decoration: underline; }
 /* Numeric helpers */
 .tabular { font-variant-numeric: tabular-nums; }
 .num-right { text-align: right; font-variant-numeric: tabular-nums; }
-.inr-decimals { color: var(--text-muted); font-weight: 500; }
+.inr-decimals { color: var(--text-muted); font-weight: 500; white-space: nowrap; }
 .money-overdue { color: var(--money-overdue); font-variant-numeric: tabular-nums; }
 .money-outstanding { color: var(--money-outstanding); font-variant-numeric: tabular-nums; }
 .money-received { color: var(--money-received); font-variant-numeric: tabular-nums; }
@@ -878,14 +882,14 @@ a:hover { text-decoration: underline; }
 
 .btn-success {
   background: var(--success);
-  color: #061318;
+  color: var(--on-success);
   font-weight: 600;
 }
 .btn-success:hover:not(:disabled) { filter: brightness(1.06); }
 
 .btn-danger {
   background: var(--danger);
-  color: #1a0606;
+  color: var(--on-danger);
   font-weight: 600;
 }
 .btn-danger:hover:not(:disabled) { filter: brightness(1.06); }
@@ -2398,4 +2402,316 @@ html, body {
     flex: 1 1 auto;
     min-width: 0;
   }
+}
+
+/* ============================================================================
+   FINAL RESPONSIVE / ACCESSIBILITY OVERRIDES (Batch 1+ shared chrome)
+   Consolidates mobile touch targets, wrapping, bottom-sheet modals, KPI breakpoint.
+   ============================================================================ */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Long labels (including Tamil) wrap instead of clipping. */
+.brand-text { min-width: 0; flex: 1; }
+.brand-sub {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.topbar-left { overflow: visible; }
+.topbar-title {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.nav-item { min-height: 40px; }
+.nav-item-left { flex: 1; }
+.nav-item-left span {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.kpi-value {
+  font-size: clamp(20px, 1.75vw, var(--fs-3xl));
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.split-value.text-warning { color: var(--warning); }
+
+/* Scrollable data regions are keyboard focusable + visibly focused. */
+.chart-scroll:focus-visible,
+.table-wrap:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Tablet / in-between widths: KPI + stat cards use 2 columns to avoid value clipping. */
+@media (max-width: 1200px) and (min-width: 1025px) {
+  .col-3 { grid-column: span 6; }
+  .col-4 { grid-column: span 6; }
+}
+@media (max-width: 1024px) {
+  .col-3, .col-4 { grid-column: span 6; }
+}
+
+/* Mobile bottom navigation (replaces hidden sidebar on <=768px). */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-menu-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .topbar {
+    height: auto;
+    min-height: 56px;
+    padding: 4px 6px 4px 6px;
+    margin: var(--space-2) var(--space-2) 0;
+    gap: 4px;
+    border-radius: var(--radius-md);
+  }
+  .topbar-left { gap: 4px; flex: 1 1 auto; min-width: 0; }
+  .topbar-right { gap: 2px; }
+  .topbar-utility-group { gap: 2px; }
+  .topbar-title { font-size: 14px; line-height: 1.2; }
+  .topbar-control,
+  .topbar-right .icon-btn,
+  .topbar-right .btn-sm,
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .topbar-lang { height: 44px; }
+  .topbar-right .lang-btn,
+  .lang-btn {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .topbar-profile,
+  .topbar-right .profile-chip,
+  .profile-chip {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .btn-sm,
+  .btn-xs {
+    height: auto;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+  }
+  .btn-icon,
+  .btn-icon.btn-sm {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 3px;
+  }
+  .segmented-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: var(--fs-sm);
+  }
+  .theme-seg-btn {
+    min-height: 44px;
+    height: 44px;
+  }
+  .page-btn {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .dropdown-item { min-height: 44px; }
+  .sidebar-collapse-btn { width: 44px; height: 44px; }
+  .sidebar .nav-item { min-height: 44px; padding: 8px var(--space-3); }
+  .sidebar { width: min(86vw, 300px); }
+  .auth-top-controls { top: calc(12px + env(safe-area-inset-top, 0px)) !important; right: 12px !important; }
+  .auth-top-controls .btn,
+  .auth-top-controls .icon-btn { min-height: 44px; height: 44px; min-width: 44px; }
+  .auth-mode-switch { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; }
+
+  /* Bottom nav */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 46;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    background: var(--glass-bg);
+    border-top: 1px solid var(--border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+  }
+  .mobile-bottom-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 52px;
+    padding: 4px 2px;
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+  .mobile-bottom-nav-item.active { color: var(--accent-highlight); font-weight: 600; }
+  .mobile-bottom-nav-item svg { flex-shrink: 0; }
+  .mobile-bottom-nav-badge {
+    position: absolute;
+    top: 3px;
+    right: calc(50% - 20px);
+    background: var(--danger);
+    color: var(--on-primary);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 2px 4px;
+    border-radius: var(--radius-full);
+  }
+  .workspace { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .mobile-fab-wrap { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Modals become bottom sheets */
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal,
+  .modal-lg,
+  .modal-md,
+  .modal-sm {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92vh;
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-header { position: sticky; top: calc(-1 * var(--space-4)); z-index: 3; background: var(--bg-card); padding-top: var(--space-2); margin-top: calc(-1 * var(--space-2)); }
+  .modal-footer {
+    position: sticky;
+    bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom, 0px));
+    z-index: 3;
+    flex-wrap: wrap;
+    margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4) - env(safe-area-inset-bottom, 0px));
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+  }
+  .modal-footer .btn { flex: 1 1 auto; }
+  .modal-close, .modal-header .btn-icon, .modal-header .icon-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+  .table-wrap { scrollbar-width: thin; }
+}
+
+@media (max-width: 380px) {
+  .topbar-title { font-size: 13px; }
+  .topbar { padding-left: 4px; padding-right: 4px; }
+  .topbar-right .lang-btn, .lang-btn { padding: 0 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner { animation: none !important; border-top-color: var(--primary); }
+}
+
+/* Loan card: main area + outstanding are real buttons (no nested interactive controls). */
+.loan-card-main,
+.loan-card-outstanding {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  width: 100%;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.loan-card-outstanding {
+  gap: 0;
+  width: auto;
+  flex: 1 1 110px;
+}
+.loan-card-main:focus-visible,
+.loan-card-outstanding:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+/* Final mobile corrections (keep after legacy/override blocks). */
+.stat-tile-value { overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 768px) {
+  .col-3, .col-4, .col-6 { grid-column: span 12; }
+  .segmented-btn { min-width: 44px; }
+  .loan-card-outstanding {
+    min-height: 44px;
+    padding: 2px 0;
+    justify-content: center;
+  }
+}
+
+/* Mobile: allow long (Tamil) page titles to wrap fully without clamping/clipping. */
+@media (max-width: 768px) {
+  .topbar-title {
+    display: block;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+}
+@media (max-width: 420px) {
+  .topbar-title { font-size: 12px; }
 }
