@@ -673,7 +673,7 @@ export default function App() {
             aria-expanded={!sidebarCollapsed}
             title={toggleLabel}
           >
-            <PanelLeft size={16} />
+            <PanelLeft size={18} />
           </button>
         </div>
 
@@ -706,7 +706,7 @@ export default function App() {
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 <span className="nav-item-left">
-                  <Icon size={16} strokeWidth={1.7} />
+                  <Icon size={18} strokeWidth={1.7} />
                   <span className="tamil-text">{item.label}</span>
                 </span>
                 {item.badge && <span className="nav-badge">{item.badge}</span>}
@@ -740,7 +740,7 @@ export default function App() {
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
                     <span className="nav-item-left">
-                      <Icon size={16} strokeWidth={1.7} />
+                      <Icon size={18} strokeWidth={1.7} />
                       <span className="tamil-text">{item.label}</span>
                     </span>
                     {item.badge && <span className="nav-badge">{item.badge}</span>}
@@ -788,7 +788,7 @@ export default function App() {
             onBlur={hideSidebarTooltip}
             aria-label={t.actions.signOut}
           >
-            <LogOut size={14} />
+            <LogOut size={18} />
             <span className="sidebar-footer-label">{t.actions.signOut}</span>
           </button>
           <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
@@ -998,7 +998,7 @@ export default function App() {
                   )}
                   <div className="dropdown-divider" />
                   <button className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
-                    <LogOut size={14} />
+                    <LogOut size={18} />
                     {t.actions.signOut}
                   </button>
                 </div>

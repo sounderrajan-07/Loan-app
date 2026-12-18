@@ -73,6 +73,7 @@ function makeFaIcon(icon) {
     return (
       <FontAwesomeIcon
         icon={icon}
+        fixedWidth
         className={className}
         style={{ fontSize: size, width: size, height: size, flexShrink: 0, ...style }}
         {...rest}
@@ -115,7 +116,7 @@ export const Info = makeFaIcon(faCircleInfo);
 export const KeyRound = makeFaIcon(faKey);
 export const Layers = makeFaIcon(faLayerGroup);
 export const LayoutDashboard = makeFaIcon(faTableCellsLarge);
-export function PanelLeft({ size = 16, className = '', style, ...rest }) {
+export function PanelLeft({ size = 18, className = '', style, ...rest }) {
   return (
     <svg
       width={size}
@@ -123,7 +124,7 @@ export function PanelLeft({ size = 16, className = '', style, ...rest }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
