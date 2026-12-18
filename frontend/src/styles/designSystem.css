@@ -340,15 +340,17 @@ a:hover { text-decoration: underline; }
 }
 
 .sidebar.collapsed .brand-mark,
-.sidebar.collapsed .brand-text {
+.sidebar.collapsed .brand-text,
+.sidebar.collapsed .nav-badge {
   display: none;
 }
 
 .sidebar.collapsed .nav-item-left span,
-.sidebar.collapsed .nav-badge,
 .sidebar.collapsed .sidebar-footer-label {
   opacity: 0;
   max-width: 0;
+  margin: 0;
+  padding: 0;
   pointer-events: none;
 }
 
@@ -368,12 +370,13 @@ a:hover { text-decoration: underline; }
 }
 
 .sidebar.collapsed .nav-item {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   margin: 0 auto;
   padding: 0;
   gap: 0;
   justify-content: center;
+  border-radius: 12px;
 }
 
 .sidebar.collapsed .nav-item-left {
@@ -388,9 +391,10 @@ a:hover { text-decoration: underline; }
 }
 
 .sidebar.collapsed .sidebar-signout-btn {
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  margin: 0 auto;
   padding: 0;
   gap: 0;
   justify-content: center;
