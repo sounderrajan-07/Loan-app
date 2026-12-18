@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from 'lucide-react';
+import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
@@ -93,12 +93,12 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   async function handleDownloadPdf(p) {
     await generatePaymentReceiptPDF({
       payment: p,
-      organizationName: p.organization_name || workspace?.organization?.name || 'FinancePro',
+      organizationName: p.organization_name || workspace?.organization?.name || t.common.defaultOrgName,
       loanNumber: p.loan_number,
       customerName: p.customer_name,
       customerTamilName: p.customer_tamil_name,
       customerPhone: p.phone,
-      collectorName: p.collector_name || 'Staff',
+      collectorName: p.collector_name || t.common.defaultCollector,
       remainingBalance: computeRemainingBalance(p),
     });
   }
@@ -130,13 +130,14 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         setLocalRefresh((k) => k + 1);
       }
     } catch (err) {
-      setReverseError(err.message || 'Failed to reverse payment');
+      setReverseError(err.message || pt.errors.reverseFailed);
     } finally {
       setReversing(false);
     }
   }
 
   const trimmedReverseLen = reverseReason.trim().length;
+  const hasReverseReason = trimmedReverseLen !== 0;
   const reverseBeforeBal = reverseTarget ? computeRemainingBalance(reverseTarget) : 0;
   const reverseAfterBal = reverseTarget
     ? +(
@@ -179,7 +180,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               {filtered.length} {pt.transactions}
             </span>
             {canCreatePayment && (
-              <button className="btn btn-primary" onClick={() => onOpenRecordPayment()}>
+              <button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
                 <Plus size={16} strokeWidth={2} />
                 {t.actions.recordPayment}
               </button>
@@ -192,8 +193,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
           <table className="table">
             <thead>
               <tr>
-                <th>Receipt #</th>
-                <th>Loan #</th>
+                <th>{t.common.receiptNoCol}</th>
+                <th>{t.common.loanNoCol}</th>
                 <th>{pt.borrowerCol}</th>
                 <th>{pt.dateCol}</th>
                 <th>{pt.modeCol}</th>
@@ -226,27 +227,27 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   const strikeStyle = isReversed ? { textDecoration: 'line-through' } : undefined;
                   return (
                     <tr key={p.id}>
-                      <td className="cell-strong">
-                        <span className="row row-gap-2">
+                      <td className="cell-strong table-nowrap">
+                        <span className="row row-gap-2 table-nowrap">
                           <Receipt size={14} style={{ color: isReversed ? 'var(--text-muted)' : 'var(--primary)' }} />
                           {p.receipt_number}
                         </span>
                       </td>
-                      <td className="font-medium">{p.loan_number}</td>
-                      <td>
-                        <div className="cell-strong">{p.customer_name}</div>
+                      <td className="font-medium table-nowrap">{p.loan_number}</td>
+                      <td className="table-name-cell">
+                        <div className="cell-strong" title={p.customer_name}>{p.customer_name}</div>
                         {p.customer_tamil_name && (
-                          <div className="cell-sub tamil-text">{p.customer_tamil_name}</div>
+                          <div className="cell-sub tamil-text" title={p.customer_tamil_name}>{p.customer_tamil_name}</div>
                         )}
                       </td>
-                      <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
-                      <td>
+                      <td className="tabular table-nowrap">{String(p.payment_date).slice(0, 10)}</td>
+                      <td className="table-meta-cell">
                         <span className="badge badge-soft">{p.payment_mode}</span>
                         {p.reference_no && (
-                          <div className="cell-sub mono" style={{ marginTop: 2 }}>{p.reference_no}</div>
+                          <div className="cell-sub mono" style={{ marginTop: 2 }} title={p.reference_no}>{p.reference_no}</div>
                         )}
                       </td>
-                      <td>
+                      <td className="table-nowrap">
                         {isReversed ? (
                           <span
                             className="badge badge-closed"
@@ -258,7 +259,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                           <span className="badge badge-paid">{t.status.completed}</span>
                         )}
                         {isReversed && p.reversal_reason && (
-                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2 }} title={p.reversal_reason}>
+                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2, whiteSpace: 'normal' }} title={p.reversal_reason}>
                             {p.reversal_reason}
                           </div>
                         )}
@@ -273,12 +274,13 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         <Money amount={p.amount} tone={tone} decimals />
                       </td>
                       <td className="num-right">
-                        <div className="row row-gap-1" style={{ justifyContent: 'flex-end' }}>
+                        <div className="table-actions">
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
+                            className="action-icon-btn action-icon-btn--blue"
                             onClick={() => handleDownloadPdf(p)}
                             title={pt.downloadPdf}
+                            data-tooltip={pt.downloadPdf}
                             aria-label={`${pt.downloadPdf} ${p.receipt_number}`}
                           >
                             <Download size={14} />
@@ -286,13 +288,13 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                           {!isReversed && canReverse && (
                             <button
                               type="button"
-                              className="btn btn-secondary btn-sm"
+                              className="action-icon-btn action-icon-btn--danger-hover"
                               onClick={() => openReverseModal(p)}
                               title={pt.reverse}
+                              data-tooltip={pt.reverse}
                               aria-label={`${pt.reverse} ${p.receipt_number}`}
                             >
                               <RotateCcw size={14} />
-                              {pt.reverse}
                             </button>
                           )}
                         </div>
@@ -353,7 +355,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       onClick={() => handleDownloadPdf(p)}
                     >
                       <Download size={14} />
-                      PDF
+                      {pt.pdfShort}
                     </button>
                     {!isReversed && canReverse && (
                       <button
@@ -379,6 +381,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             total={filtered.length}
             pageSize={PAGE_SIZE}
             onPageChange={setPage}
+            lang={lang}
           />
         )}
       </div>
@@ -388,8 +391,6 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         <div
           className="modal-backdrop"
           onClick={() => !reversing && setReverseTarget(null)}
-          role="dialog"
-          aria-modal="true"
         >
           <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
@@ -439,15 +440,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   placeholder={pt.reverseReasonPlaceholder}
                   required
                 />
-                {reverseReason.length > 0 && trimmedReverseLen < 5 && (
-                  <div className="cell-sub" style={{ color: 'var(--money-overdue)', marginTop: 4 }}>
+                {hasReverseReason && trimmedReverseLen < 5 && (
+                  <div className="cell-sub" role="alert" style={{ color: 'var(--money-overdue)', marginTop: 4 }}>
                     {pt.reverseReasonError}
                   </div>
                 )}
               </div>
 
               {reverseError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertCircle size={16} />
                   <span>{reverseError}</span>
                 </div>

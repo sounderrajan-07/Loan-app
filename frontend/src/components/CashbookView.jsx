@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Wallet, Plus, Check, X, Inbox, AlertCircle } from 'lucide-react';
+import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
@@ -7,7 +7,7 @@ import { EmptyState, Skeleton, Money } from './ui';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
 
-export default function CashbookView({ lang, refreshKey, onDataChanged }) {
+export default function CashbookView({ lang, refreshKey, onDataChanged, openHandoverTrigger = 0 }) {
   const { workspace, activeManagedOrg, isReadOnlyMode, can } = useWorkspace();
   const t = translations[lang] || translations.en;
   const ct = t.cashbook;
@@ -50,7 +50,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           setHoAgentId(String(workspace.user.id));
         }
       })
-      .catch((err) => setError(err.message || 'Failed to load cashbook'))
+      .catch((err) => setError(err.message || ct.errors.loadFailed))
       .finally(() => setLoading(false));
   }, [agentId, fromDate, toDate, workspace?.user?.id]);
 
@@ -58,12 +58,20 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
     loadCashbook();
   }, [loadCashbook, refreshKey]);
 
+  useEffect(() => {
+    if (openHandoverTrigger > 0 && canSubmitHandover) {
+      setHoError('');
+      setHoAgentId(String(agentId || workspace?.user?.id || ''));
+      setShowModal(true);
+    }
+  }, [openHandoverTrigger, canSubmitHandover, agentId, workspace?.user?.id]);
+
   async function handleSubmitHandover(e) {
     e.preventDefault();
     setHoError('');
     const numAmt = Number(hoAmount);
     if (!Number.isFinite(numAmt) || numAmt <= 0) {
-      setHoError('Enter a valid positive amount');
+      setHoError(ct.errors.invalidAmount);
       return;
     }
     setSubmitting(true);
@@ -82,7 +90,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
       loadCashbook();
       onDataChanged?.();
     } catch (err) {
-      setHoError(err.message || 'Failed to submit handover');
+      setHoError(err.message || ct.errors.submitFailed);
     } finally {
       setSubmitting(false);
     }
@@ -99,7 +107,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
       loadCashbook();
       onDataChanged?.();
     } catch (err) {
-      setError(err.message || 'Failed to update handover');
+      setError(err.message || ct.errors.updateFailed);
     } finally {
       setVerifyingId(null);
     }
@@ -183,7 +191,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           {canSubmitHandover && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary desktop-only"
               onClick={() => {
                 setHoError('');
                 setHoAgentId(String(agentId || workspace?.user?.id || ''));
@@ -196,7 +204,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           )}
         </div>
         {error && (
-          <div className="alert alert-danger" style={{ marginTop: 12 }}>
+          <div className="alert alert-danger" role="alert" style={{ marginTop: 12 }}>
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
@@ -244,10 +252,10 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
               ) : (
                 handovers.map((h) => (
                   <tr key={h.id}>
-                    <td className="cell-strong">{h.agent_name}</td>
-                    <td className="tabular">{String(h.handover_date).slice(0, 10)}</td>
-                    <td className="cell-sub">{h.reference_note || '—'}</td>
-                    <td>
+                    <td className="cell-strong table-name-cell" title={h.agent_name}>{h.agent_name}</td>
+                    <td className="tabular table-nowrap">{String(h.handover_date).slice(0, 10)}</td>
+                    <td className="cell-sub">{h.reference_note || t.common.emptyCell}</td>
+                    <td className="table-nowrap">
                       <span
                         className={`badge ${
                           h.status === 'verified'
@@ -260,14 +268,14 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
                         {ct[h.status] || h.status}
                       </span>
                     </td>
-                    <td className="cell-sub">{h.received_by_name || '—'}</td>
+                    <td className="cell-sub table-nowrap">{h.received_by_name || t.common.emptyCell}</td>
                     <td className="num-right cell-strong">
                       <Money amount={h.amount} tone={h.status === 'verified' ? 'outstanding' : 'muted'} decimals />
                     </td>
                     {canVerifyHandover && (
                       <td className="num-right">
                         {h.status === 'pending' && (
-                          <div className="row row-gap-1" style={{ justifyContent: 'flex-end' }}>
+                          <div className="table-actions">
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
@@ -299,7 +307,17 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
 
         {/* Mobile Handover Cards */}
         <div className="mobile-only" style={{ padding: 12 }}>
-          {handovers.length === 0 ? (
+          {loading ? (
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Skeleton width="45%" height={14} />
+                  <Skeleton width={56} height={18} radius={8} />
+                </div>
+                <Skeleton width="70%" height={12} />
+              </div>
+            ))
+          ) : handovers.length === 0 ? (
             <EmptyState icon={Inbox} title={ct.noHandovers} />
           ) : (
             handovers.map((h) => (
@@ -360,8 +378,8 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           <table className="table">
             <thead>
               <tr>
-                <th>Receipt #</th>
-                <th>Loan #</th>
+                <th>{t.common.receiptNoCol}</th>
+                <th>{t.common.loanNoCol}</th>
                 <th>{t.payments.borrowerCol}</th>
                 <th>{ct.agent}</th>
                 <th>{t.payments.dateCol}</th>
@@ -384,7 +402,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
                       <div className="cell-strong">{p.customer_name}</div>
                       {p.customer_tamil_name && <div className="cell-sub tamil-text">{p.customer_tamil_name}</div>}
                     </td>
-                    <td>{p.agent_name || '—'}</td>
+                    <td>{p.agent_name || t.common.emptyCell}</td>
                     <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
                     <td className="num-right cell-strong">
                       <Money amount={p.amount} tone="received" decimals />
@@ -417,7 +435,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
 
       {/* Submit Handover Modal */}
       {showModal && (
-        <div className="modal-backdrop" onClick={() => !submitting && setShowModal(false)} role="dialog" aria-modal="true">
+        <div className="modal-backdrop" onClick={() => !submitting && setShowModal(false)}>
           <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">{ct.submitHandover}</h2>
@@ -426,6 +444,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
                 className="btn btn-secondary btn-sm btn-icon"
                 onClick={() => setShowModal(false)}
                 disabled={submitting}
+                aria-label={t.payments.cancel}
               >
                 <X size={16} />
               </button>
@@ -442,7 +461,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
                   >
                     {agents.map((a) => (
                       <option key={a.agent_id} value={a.agent_id}>
-                        {a.agent_name} (In Hand: ₹{Number(a.cash_in_hand || 0).toLocaleString('en-IN')})
+                        {a.agent_name} ({ct.inHandHint}{Number(a.cash_in_hand || 0).toLocaleString('en-IN')})
                       </option>
                     ))}
                   </select>
@@ -475,7 +494,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
               </div>
 
               {hoError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertCircle size={16} />
                   <span>{hoError}</span>
                 </div>

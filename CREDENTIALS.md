@@ -33,7 +33,24 @@
 | Role | Name | Branch | Email | Password | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `branch_manager` | Karthik Subramanian | Chennai Main (`CHN-01`) | `manager.chn@kaveri.in` | `Password@123` | |
-| `branch_manager` | Divya Bharathi | Cuddalore (`CUD-01`) | `manager.cud@kaveri.in` | `Password@123` | |
+| `branch_manager` | Divya Bharathi | Cuddalore (`CUD-01`) | `Apply the following **mobile UX cleanup** in the **FinancePro** frontend (`/home/spix/FinancePro/frontend/src`) without changing any backend files, API contracts, or business logic:
+
+### 1. Remove Duplicate Top Hamburger Menu on Mobile (`< 768px`)
+- On mobile viewports (`< 768px`), the bottom navigation bar already provides the **`More`** menu.
+- Hide/remove the top-left hamburger (`☰`) menu button on mobile (`md:hidden` reversed → show only on tablet/desktop where bottom nav is hidden, or remove if desktop already shows a persistent sidebar).
+- Keep the mobile top bar clean: **Page Title** on the left | **Notification Bell, EN/த toggle, and Profile Avatar** on the right.
+
+### 2. Deduplicate Quick Action Buttons on Mobile (`< 768px`)
+- On **Dashboard** (and any other screen that repeats primary create/add actions in both the header and the Floating Action Button `+` menu):
+  - **Mobile (`< 768px`):** Hide the top inline action buttons (e.g., `Add Customer`, `Record Payment`, `+ Create New Loan`) so they do **not** duplicate the Floating `+` Quick Action menu and push KPI cards down.
+  - Keep all primary add/create actions inside the **Floating Action Button (`+`) → Quick Action** menu on mobile (respecting RBAC permissions and hiding the FAB completely when `isReadOnlyMode === true` or for read-only roles like `auditor` / `customer`).
+  - **Desktop (`>= 768px`):** Keep the top inline action buttons visible and hide the Floating `+` button.
+
+### 3. Verify & Report
+- Inspect affected layout, header, dashboard, and shared FAB/nav components first so changes reuse existing responsive breakpoints and design tokens.
+- Verify at **`360px` (mobile)** and **`1440px` (desktop)** in both **English** and **Tamil**.
+- Run `npm run build` in `frontend/` and confirm **0 errors**.
+- Briefly summarize which files were changed.` | `Password@123` | |
 | `loan_officer` | Vignesh Raja | Chennai Main (`CHN-01`) | `officer.chn@kaveri.in` | `Password@123` | |
 | `loan_officer` | Priya Dharshini | Cuddalore (`CUD-01`) | `officer.cud@kaveri.in` | `Password@123` | |
 | `collection_agent` | Suresh Babu | Chennai Main (`CHN-01`) | `agent1.chn@kaveri.in` | `Password@123` | |

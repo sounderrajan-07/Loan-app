@@ -1,5 +1,6 @@
 import React from 'react';
-import { Building2, ShieldCheck, Database, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Building2, ShieldCheck, Database, KeyRound, CheckCircle2 } from './icons';
+import { trText, BRAND } from '../i18n/translations';
 
 export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'PostgreSQL' }) {
   return (
@@ -10,27 +11,25 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
           <div>
             <h2 className="card-title tamil-text">
               <Building2 size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'தள அடையாளம்' : 'Platform Identity'}
+              {trText(lang, 'ui.platform_identity')}
             </h2>
             <p className="card-subtitle tamil-text">
-              {lang === 'ta'
-                ? 'FinancePro தள இயக்க விவரங்கள்'
-                : 'Core product and platform operator metadata'}
+              {trText(lang, 'ui.core_product_and_platform_operator_metadata')}
             </p>
           </div>
         </div>
         <div className="grid-12" style={{ gap: 14 }}>
           <div className="col-4 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'தயாரிப்பு பெயர்' : 'Product Name'}</span>
-            <span className="stat-tile-value" style={{ fontSize: 18 }}>FinancePro</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.product_name')}</span>
+            <span className="stat-tile-value" style={{ fontSize: 18 }}>{BRAND.name}</span>
           </div>
           <div className="col-4 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'இயக்கும் நிறுவனம்' : 'Platform Operator'}</span>
-            <span className="stat-tile-value" style={{ fontSize: 18 }}>Atriowings Technologies</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.platform_operator')}</span>
+            <span className="stat-tile-value" style={{ fontSize: 18 }}>{BRAND.company}</span>
           </div>
           <div className="col-4 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'இயல்புநிலை நாணயம்' : 'Default Currency'}</span>
-            <span className="stat-tile-value" style={{ fontSize: 18 }}>INR (₹)</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.default_currency')}</span>
+            <span className="stat-tile-value" style={{ fontSize: 18 }}>{trText(lang, 'ui.inr_currency')}</span>
           </div>
         </div>
       </div>
@@ -41,31 +40,29 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
           <div>
             <h2 className="card-title tamil-text">
               <ShieldCheck size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'இயல்புநிலை நிறுவனக் கொள்கைகள்' : 'Default Tenant Policies'}
+              {trText(lang, 'ui.default_tenant_policies')}
             </h2>
             <p className="card-subtitle tamil-text">
-              {lang === 'ta'
-                ? 'புதிய நிறுவனங்களுக்கான பாதுகாப்பு மற்றும் தணிக்கை விதிகள்'
-                : 'Baseline security, password, and audit policies enforced across tenants'}
+              {trText(lang, 'ui.baseline_security_password_and_audit_policies_en')}
             </p>
           </div>
         </div>
         <div className="stack stack-gap-3">
           <div className="list-item row row-between row-wrap row-gap-2">
-            <span className="text-sm font-medium">{lang === 'ta' ? 'புதிய நிறுவன இயல்புநிலை இயக்க முறை' : 'Default Operating Mode for New Orgs'}</span>
-            <span className="pill-meta pill-meta-primary">MEDIUM</span>
+            <span className="text-sm font-medium">{trText(lang, 'ui.default_operating_mode_for_new_orgs')}</span>
+            <span className="pill-meta pill-meta-primary">{trText(lang, 'ui.platform_default_mode')}</span>
           </div>
           <div className="list-item row row-between row-wrap row-gap-2">
-            <span className="text-sm font-medium">{lang === 'ta' ? 'குறைந்தபட்ச கடவுச்சொல் நீளம்' : 'Minimum Password Length'}</span>
-            <span className="pill-meta">6 chars (Staff) • 8 chars (Customer Portal)</span>
+            <span className="text-sm font-medium">{trText(lang, 'ui.minimum_password_length')}</span>
+            <span className="pill-meta">{trText(lang, 'ui.password_policy_summary')}</span>
           </div>
           <div className="list-item row row-between row-wrap row-gap-2">
-            <span className="text-sm font-medium">{lang === 'ta' ? 'கட்டாய தணிக்கை காரணம்' : 'Mandatory Audit Reason Length'}</span>
-            <span className="pill-meta">5 characters minimum</span>
+            <span className="text-sm font-medium">{trText(lang, 'ui.mandatory_audit_reason_length')}</span>
+            <span className="pill-meta">{trText(lang, 'ui.password_min_5')}</span>
           </div>
           <div className="list-item row row-between row-wrap row-gap-2">
-            <span className="text-sm font-medium">{lang === 'ta' ? 'வாடிக்கையாளர் போர்ட்டல் முறை' : 'Customer Portal Default'}</span>
-            <span className="pill-meta">Staff-Provisioned (Phone + Temp Password)</span>
+            <span className="text-sm font-medium">{trText(lang, 'ui.customer_portal_default')}</span>
+            <span className="pill-meta">{trText(lang, 'ui.provisioning_mode')}</span>
           </div>
         </div>
       </div>
@@ -76,7 +73,7 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
           <div>
             <h2 className="card-title tamil-text">
               <Database size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'பாதுகாப்பு & ஒருங்கிணைப்பு நிலை' : 'Security & Integrations Status'}
+              {trText(lang, 'ui.security_integrations_status')}
             </h2>
           </div>
         </div>
@@ -85,21 +82,21 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
             <div className="row row-gap-2">
               <CheckCircle2 size={16} style={{ color: 'var(--success)' }} />
               <div>
-                <div className="font-semibold text-sm">Database Engine</div>
+                <div className="font-semibold text-sm">{trText(lang, 'ui.database_engine')}</div>
                 <div className="cell-sub">{dbEngine}</div>
               </div>
             </div>
-            <span className="badge badge-dot badge-active">Connected</span>
+            <span className="badge badge-dot badge-active">{trText(lang, 'ui.connected')}</span>
           </div>
           <div className="col-6 list-item row row-between">
             <div className="row row-gap-2">
               <KeyRound size={16} style={{ color: 'var(--text-muted)' }} />
               <div>
-                <div className="font-semibold text-sm">OTP / SMS Gateway</div>
-                <div className="cell-sub">Phone + OTP self-service login</div>
+                <div className="font-semibold text-sm">{trText(lang, 'ui.otp_sms_gateway')}</div>
+                <div className="cell-sub">{trText(lang, 'ui.otp_login_desc')}</div>
               </div>
             </div>
-            <span className="pill-meta">Coming Soon</span>
+            <span className="pill-meta">{trText(lang, 'ui.coming_soon')}</span>
           </div>
         </div>
       </div>

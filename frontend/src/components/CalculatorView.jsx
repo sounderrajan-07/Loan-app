@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calculator, TrendingUp, Clock } from 'lucide-react';
+import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR } from '../i18n/translations';
+import { formatINR, trText } from '../i18n/translations';
 import { SegmentedControl, DonutChart } from './ui';
+import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function CalculatorView({ lang }) {
+  const { isReadOnlyMode } = useWorkspace();
   const [principal, setPrincipal] = useState(300000);
   const [rate, setRate] = useState(18);
   const [ratePeriod, setRatePeriod] = useState('annual');
@@ -13,6 +15,10 @@ export default function CalculatorView({ lang }) {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
+    if (isReadOnlyMode) {
+      setResult(null);
+      return undefined;
+    }
     const timer = setTimeout(() => {
       apiFetch('/loans/preview', {
         method: 'POST',
@@ -28,73 +34,78 @@ export default function CalculatorView({ lang }) {
         .catch(() => {});
     }, 150);
     return () => clearTimeout(timer);
-  }, [principal, rate, ratePeriod, interestType, tenure]);
+  }, [principal, rate, ratePeriod, interestType, tenure, isReadOnlyMode]);
 
   const donut = useMemo(() => {
     if (!result) return [];
     return [
-      { label: lang === 'ta' ? 'அசல்' : 'Principal', value: Number(principal), color: 'var(--primary)' },
-      { label: lang === 'ta' ? 'வட்டி' : 'Interest', value: Number(result.total_interest), color: 'var(--warning)' },
+      { label: trText(lang, 'ui.principal'), value: Number(principal), color: 'var(--primary)' },
+      { label: trText(lang, 'ui.interest'), value: Number(result.total_interest), color: 'var(--warning)' },
     ];
   }, [result, principal, lang]);
 
   return (
     <div className="grid-12">
+      {isReadOnlyMode && (
+        <div className="col-12 alert alert-info" role="status">
+          {trText(lang, 'ui.calculator_read_only_notice')}
+        </div>
+      )}
       <div className="col-5 card">
         <div className="card-header">
           <h3 className="card-title">
             <Calculator size={18} style={{ color: 'var(--primary)' }} />
-            {lang === 'ta' ? 'கடன் அளவுருக்கள்' : 'Loan Parameters'}
+            {trText(lang, 'ui.loan_parameters')}
           </h3>
         </div>
 
         <div className="form-group">
-          <label className="form-label">{lang === 'ta' ? 'அசல் தொகை (₹)' : 'Principal Amount (₹)'}</label>
-          <input type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} min={1000} step={5000} />
+          <label className="form-label" htmlFor="calc-principal">{trText(lang, 'ui.principal_amount')}</label>
+          <input id="calc-principal" type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} min={1000} step={5000} />
         </div>
 
         <div className="grid-12" style={{ gap: 12 }}>
           <div className="col-6 form-group">
-            <label className="form-label">{lang === 'ta' ? 'வட்டி விகிதம் (%)' : 'Interest Rate (%)'}</label>
-            <input type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} />
+            <label className="form-label" htmlFor="calc-rate">{trText(lang, 'ui.interest_rate')}</label>
+            <input id="calc-rate" type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} />
           </div>
           <div className="col-6 form-group">
-            <label className="form-label">{lang === 'ta' ? 'விகித காலம்' : 'Rate Period'}</label>
-            <select className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
-              <option value="annual">% p.a. (Annual)</option>
-              <option value="monthly">% / month (Monthly)</option>
+            <label className="form-label" htmlFor="calc-rate-period">{trText(lang, 'ui.rate_period')}</label>
+            <select id="calc-rate-period" className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
+              <option value="annual">{trText(lang, 'ui.rate_period_annual')}</option>
+              <option value="monthly">{trText(lang, 'ui.rate_period_monthly')}</option>
             </select>
           </div>
           <div className="col-6 form-group">
-            <label className="form-label">{lang === 'ta' ? 'கணக்கீட்டு முறை' : 'Calculation Method'}</label>
-            <select className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
-              <option value="reducing">Reducing Balance</option>
-              <option value="flat">Flat Rate</option>
+            <label className="form-label" htmlFor="calc-interest-type">{trText(lang, 'ui.calculation_method')}</label>
+            <select id="calc-interest-type" className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
+              <option value="reducing">{trText(lang, 'ui.reducing_balance')}</option>
+              <option value="flat">{trText(lang, 'ui.flat_rate')}</option>
             </select>
           </div>
           <div className="col-6 form-group">
-            <label className="form-label">{lang === 'ta' ? 'காலம் (மாதங்கள்)' : 'Tenure (Months)'}</label>
-            <input type="number" className="input tabular" value={tenure} onChange={(e) => setTenure(e.target.value)} min={1} max={120} />
+            <label className="form-label" htmlFor="calc-tenure">{trText(lang, 'ui.tenure_months')}</label>
+            <input id="calc-tenure" type="number" className="input tabular" value={tenure} onChange={(e) => setTenure(e.target.value)} min={1} max={120} />
           </div>
         </div>
 
         {result && (
           <div className="callout" style={{ marginTop: 16 }}>
-            <div className="split-label">{lang === 'ta' ? 'மாதாந்திர தவணை (EMI)' : 'Monthly EMI'}</div>
+            <div className="split-label">{trText(lang, 'ui.monthly_emi')}</div>
             <div className="tabular text-4xl font-bold text-primary-accent" style={{ margin: '4px 0 12px' }}>
               {formatINR(result.emi_amount)}
             </div>
             <div className="split-row">
               <div className="split-item">
-                <span className="split-label">{lang === 'ta' ? 'அசல்' : 'Principal'}</span>
+                <span className="split-label">{trText(lang, 'ui.principal')}</span>
                 <span className="split-value tabular">{formatINR(principal)}</span>
               </div>
               <div className="split-item">
-                <span className="split-label">{lang === 'ta' ? 'மொத்த வட்டி' : 'Total Interest'}</span>
+                <span className="split-label">{trText(lang, 'ui.total_interest')}</span>
                 <span className="split-value tabular text-warning">{formatINR(result.total_interest)}</span>
               </div>
               <div className="split-item">
-                <span className="split-label">{lang === 'ta' ? 'மொத்த செலுத்தத்தக்கது' : 'Total Payable'}</span>
+                <span className="split-label">{trText(lang, 'ui.total_payable')}</span>
                 <span className="split-value tabular">{formatINR(result.total_payable)}</span>
               </div>
             </div>
@@ -108,13 +119,15 @@ export default function CalculatorView({ lang }) {
             <div className="card-header no-border" style={{ marginBottom: 8 }}>
               <h3 className="card-title">
                 <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'அசல் vs வட்டி பகிர்வு' : 'Principal vs Interest Split'}
+                {trText(lang, 'ui.principal_vs_interest_split')}
               </h3>
             </div>
             <DonutChart
               data={donut}
               centerValue={formatINR(result.total_payable)}
-              centerLabel={lang === 'ta' ? 'மொத்தம்' : 'Total'}
+              centerLabel={trText(lang, 'ui.total')}
+              lang={lang}
+              ariaLabel={trText(lang, 'ui.calculator_chart_split')}
             />
           </div>
         )}
@@ -123,18 +136,18 @@ export default function CalculatorView({ lang }) {
           <div className="card-header" style={{ margin: 0, padding: 'var(--space-5) var(--space-5) var(--space-3)' }}>
             <h3 className="card-title">
               <Clock size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'மாதாந்திர தவணை அட்டவணை' : 'Month-by-Month Amortization Schedule'}
+              {trText(lang, 'ui.month_by_month_amortization_schedule')}
             </h3>
           </div>
-          <div className="table-wrap" style={{ maxHeight: 360, overflowY: 'auto' }}>
+          <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ maxHeight: 360, overflowY: 'auto' }}>
             <table className="table">
               <thead>
                 <tr>
                   <th>#</th>
-                  <th>{lang === 'ta' ? 'தேதி' : 'Due Date'}</th>
-                  <th className="num-right">{lang === 'ta' ? 'அசல்' : 'Principal'}</th>
-                  <th className="num-right">{lang === 'ta' ? 'வட்டி' : 'Interest'}</th>
-                  <th className="num-right">{lang === 'ta' ? 'மொத்த தவணை' : 'Total EMI'}</th>
+                  <th>{trText(lang, 'ui.due_date')}</th>
+                  <th className="num-right">{trText(lang, 'ui.principal')}</th>
+                  <th className="num-right">{trText(lang, 'ui.interest')}</th>
+                  <th className="num-right">{trText(lang, 'ui.total_emi')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -150,7 +163,7 @@ export default function CalculatorView({ lang }) {
                 {(!result || !result.schedule || result.schedule.length === 0) && (
                   <tr>
                     <td colSpan={5} className="muted text-center" style={{ padding: 24 }}>
-                      {lang === 'ta' ? 'அட்டவணையைப் பெற மதிப்புகளை உள்ளிடவும்' : 'Enter values to see the schedule'}
+                      {trText(lang, 'ui.enter_values_to_see_the_schedule')}
                     </td>
                   </tr>
                 )}

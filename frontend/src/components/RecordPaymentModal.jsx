@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from 'lucide-react';
+import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -99,7 +99,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
         if (err.name === 'AbortError') return;
         if (seq === previewReqSeq.current) {
           setPreview(null);
-          setPreviewError(err.message || 'Unable to preview allocation');
+          setPreviewError(err.message || pt.errors.previewFailed);
         }
       } finally {
         if (seq === previewReqSeq.current) {
@@ -160,7 +160,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
       onRecorded();
     } catch (err) {
       // Keep the same idempotencyKey so retries on network/timeout errors are safe
-      setSubmitError(err.message || 'Failed to record payment');
+      setSubmitError(err.message || pt.errors.recordFailed);
     } finally {
       setSubmitting(false);
     }
@@ -174,12 +174,12 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
     try {
       await generatePaymentReceiptPDF({
         payment: receipt.payment,
-        organizationName: workspace?.organization?.name || 'FinancePro',
+        organizationName: workspace?.organization?.name || t.common.defaultOrgName,
         loanNumber: selectedLoan?.loan_number || `#${receipt.payment.loan_id}`,
         customerName: selectedLoan?.customer_name || '',
         customerTamilName: selectedLoan?.customer_tamil_name || '',
         customerPhone: selectedLoan?.phone || '',
-        collectorName: workspace?.user?.name || 'Staff',
+        collectorName: workspace?.user?.name || t.common.defaultCollector,
         remainingBalance: receipt.new_balance ?? 0,
       });
     } finally {
@@ -188,12 +188,12 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   }, [receipt, selectedLoan, workspace]);
 
   return (
-    <div className="modal-backdrop" onClick={() => !submitting && onClose()} role="dialog" aria-modal="true">
+    <div className="modal-backdrop" onClick={() => !submitting && onClose()}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
-              <IndianRupee size={20} style={{ color: 'var(--primary)', verticalAlign: '-4px', marginRight: 6 }} />
+              <IndianRupee size={20} style={{ color: 'var(--primary)' }} />
               {receipt ? pt.receiptTitle : pt.recordTitle}
             </h2>
           </div>
@@ -221,7 +221,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               >
                 {loans.map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.loan_number} — {l.customer_name} (Out: ₹{Number(l.total_outstanding || 0).toLocaleString('en-IN')})
+                    {l.loan_number} — {l.customer_name} ({pt.outstandingHint}{Number(l.total_outstanding || 0).toLocaleString('en-IN')})
                   </option>
                 ))}
               </select>
@@ -249,10 +249,10 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                   value={mode}
                   onChange={(e) => handleModeChange(e.target.value)}
                 >
-                  <option value="UPI">UPI</option>
-                  <option value="Cash">{lang === 'ta' ? 'பணம்' : 'Cash'}</option>
-                  <option value="NEFT">NEFT / IMPS</option>
-                  <option value="Cheque">{lang === 'ta' ? 'காசோலை' : 'Cheque'}</option>
+                  <option value="UPI">{pt.modes.upi}</option>
+                  <option value="Cash">{pt.modes.cash}</option>
+                  <option value="NEFT">{pt.modes.neft}</option>
+                  <option value="Cheque">{pt.modes.cheque}</option>
                 </select>
               </div>
               <div className="col-6 form-group">
@@ -272,7 +272,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                   className="input"
                   value={refNo}
                   onChange={(e) => setRefNo(e.target.value)}
-                  placeholder="e.g., UPI/6301198223"
+                  placeholder={pt.refPlaceholder}
                 />
               </div>
               <div className="col-12 form-group">
@@ -282,7 +282,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                   className="input"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder={lang === 'ta' ? 'விரும்பினால் குறிப்பு' : 'Optional collection note'}
+                  placeholder={pt.notesPlaceholder}
                 />
               </div>
             </div>
@@ -300,7 +300,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                 {previewLoading ? (
                   <div className="cell-sub">{pt.previewLoading}</div>
                 ) : previewError ? (
-                  <div className="row row-gap-2" style={{ color: 'var(--money-overdue)', fontSize: 'var(--fs-sm)' }}>
+                  <div className="row row-gap-2" role="alert" style={{ color: 'var(--money-overdue)', fontSize: 'var(--fs-sm)' }}>
                     <AlertCircle size={15} />
                     <span>{previewError}</span>
                   </div>
@@ -333,7 +333,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             )}
 
             {submitError && (
-              <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                 <AlertCircle size={18} />
                 <span>{submitError}</span>
               </div>
@@ -384,10 +384,10 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             </div>
 
             <div className="form-group">
-              <label className="form-label">
-                {lang === 'ta' ? 'பகிரக்கூடிய இருமொழி ரசீது (English + தமிழ்)' : 'Shareable Bilingual Receipt (English + தமிழ்)'}
+              <label className="form-label" htmlFor="rp-bilingual-receipt">
+                {pt.bilingualReceiptLabel}
               </label>
-              <textarea className="textarea tamil-text" readOnly rows={4} value={receipt.bilingual_receipt} />
+              <textarea id="rp-bilingual-receipt" className="textarea tamil-text" readOnly rows={4} value={receipt.bilingual_receipt} />
             </div>
 
             <div className="modal-footer">

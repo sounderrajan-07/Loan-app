@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from '../components/icons';
 import { apiFetch, getToken, setToken, getActiveManagedOrg, setActiveManagedOrg } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, trText, isTamil } from '../i18n/translations';
 
 const WorkspaceContext = createContext(null);
 
@@ -119,7 +119,9 @@ export function WorkspaceProvider({ children }) {
     function onSupportExpired(e) {
       setActiveManagedOrg(null);
       setActiveManagedOrgState(null);
-      setSupportNotice(e?.detail?.error || 'Support access session expired or was revoked.');
+      const htmlLang = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
+      const noticeLang = isTamil(htmlLang) ? 'ta' : 'en';
+      setSupportNotice(e?.detail?.error || trText(noticeLang, 'ui.support_expired_or_revoked'));
       refreshWorkspace();
     }
     window.addEventListener('fp:support-access-expired', onSupportExpired);
@@ -192,10 +194,12 @@ export function WorkspaceProvider({ children }) {
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }
 
+const WORKSPACE_PROVIDER_ERROR = 'useWorkspace must be used within a WorkspaceProvider';
+
 export function useWorkspace() {
   const ctx = useContext(WorkspaceContext);
   if (!ctx) {
-    throw new Error('useWorkspace must be used within a WorkspaceProvider');
+    throw new Error(WORKSPACE_PROVIDER_ERROR);
   }
   return ctx;
 }

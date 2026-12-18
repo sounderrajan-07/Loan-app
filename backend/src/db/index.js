@@ -37,7 +37,7 @@ export async function initDatabase() {
         );
         let pool = new Pool({
           connectionString: sanitizedConn,
-          connectionTimeoutMillis: 10000,
+          connectionTimeoutMillis: 30000,
           ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
         });
         try {
@@ -51,16 +51,29 @@ export async function initDatabase() {
               resolver.resolve4(connErr.hostname, (e, ips) => (e ? reject(e) : resolve(ips)))
             );
             const parsedUrl = new URL(sanitizedConn);
-            pool = new Pool({
-              host: addrs[0],
-              port: Number(parsedUrl.port || 5432),
-              user: decodeURIComponent(parsedUrl.username),
-              password: decodeURIComponent(parsedUrl.password),
-              database: parsedUrl.pathname.replace(/^\//, ''),
-              connectionTimeoutMillis: 10000,
-              ssl: { rejectUnauthorized: false, servername: connErr.hostname },
-            });
-            await pool.query('SELECT 1');
+            let lastErr = connErr;
+            let connectedPool = null;
+            for (const ip of addrs) {
+              const candidate = new Pool({
+                host: ip,
+                port: Number(parsedUrl.port || 5432),
+                user: decodeURIComponent(parsedUrl.username),
+                password: decodeURIComponent(parsedUrl.password),
+                database: parsedUrl.pathname.replace(/^\//, ''),
+                connectionTimeoutMillis: 30000,
+                ssl: { rejectUnauthorized: false, servername: connErr.hostname },
+              });
+              try {
+                await candidate.query('SELECT 1');
+                connectedPool = candidate;
+                break;
+              } catch (ipErr) {
+                lastErr = ipErr;
+                await candidate.end().catch(() => {});
+              }
+            }
+            if (!connectedPool) throw lastErr;
+            pool = connectedPool;
           } else {
             throw connErr;
           }

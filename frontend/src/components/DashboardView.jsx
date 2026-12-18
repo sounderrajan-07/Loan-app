@@ -11,11 +11,19 @@ import {
   UserPlus,
   ClipboardCheck,
   ShieldAlert,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, translations } from '../i18n/translations';
+import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, EmptyState, LineChart, DonutChart, Sparkline } from './ui';
+
+function hourIsBefore(hour, limit) {
+  return hour < limit;
+}
+
+function hourIsAtOrAfter(hour, start) {
+  return hour >= start;
+}
 
 export default function DashboardView({
   data,
@@ -66,14 +74,14 @@ export default function DashboardView({
   const greetingText = useMemo(() => {
     const hour = new Date().getHours();
     const displayName =
-      user?.name || user?.role || organization?.name || (lang === 'ta' ? 'பயனர்' : 'User');
-    if (hour >= 5 && hour < 12) {
-      return lang === 'ta' ? `காலை வணக்கம், ${displayName}` : `Good morning, ${displayName}`;
+      user?.name || user?.role || organization?.name || (trText(lang, 'ui.user'));
+    if (hourIsAtOrAfter(hour, 5) && hourIsBefore(hour, 12)) {
+      return trFormat(lang, 'ui.good_morning_greeting', { name: displayName });
     }
-    if (hour >= 12 && hour < 17) {
-      return lang === 'ta' ? `மதிய வணக்கம், ${displayName}` : `Good afternoon, ${displayName}`;
+    if (hourIsAtOrAfter(hour, 12) && hourIsBefore(hour, 17)) {
+      return trFormat(lang, 'ui.good_afternoon_greeting', { name: displayName });
     }
-    return lang === 'ta' ? `மாலை வணக்கம், ${displayName}` : `Good evening, ${displayName}`;
+    return trFormat(lang, 'ui.good_evening_greeting', { name: displayName });
   }, [lang, user, organization]);
 
   // Portfolio trend (synthesized from recent payments to keep logic-free & no mock schema changes)
@@ -92,7 +100,7 @@ export default function DashboardView({
         <div className="col-12 page-header">
           <div className="stack stack-gap-2">
             <Skeleton width={220} height={26} />
-            <Skeleton width={360} height={14} />
+            <Skeleton width="min(360px, 100%)" height={14} />
           </div>
           <Skeleton width={150} height={36} radius={8} />
         </div>
@@ -155,13 +163,14 @@ export default function DashboardView({
               color: 'var(--text-secondary)',
             }}
           >
-            {lang === 'ta'
-              ? 'இன்றைய கடன் மற்றும் வசூல் நிலவரம்'
-              : 'Here’s today’s lending & collection overview'}
+            {trText(lang, 'ui.here_s_today_s_lending_collection_overview')}
           </p>
         </div>
         {!isAuditor && (can('customers', 'create') || can('payments', 'create') || (can('loans', 'create') && !isAgent)) && (
-          <div className="page-actions">
+          <div
+            className="page-actions desktop-only"
+            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}
+          >
             {can('customers', 'create') && !isAgent && (
               <button className="btn btn-secondary" onClick={onOpenAddCustomer}>
                 <UserPlus size={15} strokeWidth={1.7} />
@@ -177,7 +186,7 @@ export default function DashboardView({
             {can('loans', 'create') && !isAgent && (
               <button className="btn btn-primary" onClick={onOpenCreateLoan}>
                 <span style={{ fontSize: 16, lineHeight: 0 }}>+</span>{' '}
-                {isOfficer ? (lang === 'ta' ? 'புதிய விண்ணப்பம்' : 'New Application') : t.actions.createLoan}
+                {isOfficer ? (trText(lang, 'ui.new_application')) : t.actions.createLoan}
               </button>
             )}
           </div>
@@ -191,20 +200,18 @@ export default function DashboardView({
             <div>
               <h3 className="card-title tamil-text">
                 <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'இன்றைய வசூல் வழித்தடம்' : "Today's Collection Route"}
+                {trText(lang, 'ui.today_s_collection_route')}
               </h3>
               <div className="card-subtitle tamil-text">
-                {lang === 'ta'
-                  ? 'ஒதுக்கப்பட்ட நிலுவை மற்றும் இன்றைய தவணை கணக்குகள்.'
-                  : 'Assigned overdue & upcoming accounts ready for 1-tap collection.'}
+                {trText(lang, 'ui.assigned_overdue_upcoming_accounts_ready_for_1_t')}
               </div>
             </div>
-            <span className="pill-meta pill-meta-warning">{upcoming_dues.length} {lang === 'ta' ? 'கணக்குகள்' : 'accounts'}</span>
+            <span className="pill-meta pill-meta-warning">{upcoming_dues.length} {trText(lang, 'ui.accounts')}</span>
           </div>
           {upcoming_dues.length === 0 ? (
             <EmptyState
               icon={CheckCircle2}
-              title={lang === 'ta' ? 'இன்று நிலுவைகள் இல்லை' : 'All assigned collections are up to date'}
+              title={trText(lang, 'ui.all_assigned_collections_are_up_to_date')}
             />
           ) : (
             <div className="stack stack-gap-2">
@@ -225,7 +232,7 @@ export default function DashboardView({
                         onClick={() => onOpenRecordPayment(due.loan_id)}
                       >
                         <IndianRupee size={14} />
-                        {lang === 'ta' ? 'வசூல் பதிவு' : 'Record Payment'}
+                        {trText(lang, 'ui.record_payment')}
                       </button>
                     )}
                     {can('communications', 'create') && (
@@ -235,7 +242,7 @@ export default function DashboardView({
                         onClick={() => onOpenQuickReminder(due.loan_id)}
                       >
                         <MessageSquare size={14} />
-                        {lang === 'ta' ? 'நினைவூட்டல்' : 'Remind'}
+                        {trText(lang, 'ui.remind')}
                       </button>
                     )}
                   </div>
@@ -253,21 +260,21 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'நிலுவை விண்ணப்பங்கள்' : 'Pending Applications'} ({pendingApplications.length})
+                {trText(lang, 'ui.pending_applications')} ({pendingApplications.length})
               </h3>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-                {lang === 'ta' ? 'கடன்கள்' : 'Open Loans'} <ArrowUpRight size={14} />
+                {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
               </button>
             </div>
             {pendingApplications.length === 0 ? (
-              <EmptyState icon={CheckCircle2} title={lang === 'ta' ? 'நிலுவை விண்ணப்பங்கள் இல்லை' : 'No pending applications'} />
+              <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_applications')} />
             ) : (
               <div className="stack stack-gap-2">
                 {pendingApplications.slice(0, 5).map((l) => (
                   <div key={l.id} className="list-item row row-between row-gap-2">
                     <div>
                       <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {l.pipeline_stage || l.status}</div>
+                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
                     </div>
                     <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
                   </div>
@@ -279,14 +286,14 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
-                {lang === 'ta' ? 'KYC நிலுவை வாடிக்கையாளர்கள்' : 'Pending KYC Queue'} ({pendingKycCustomers.length})
+                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCustomers.length})
               </h3>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
-                {lang === 'ta' ? 'வாடிக்கையாளர்கள்' : 'Open Customers'} <ArrowUpRight size={14} />
+                {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
               </button>
             </div>
             {pendingKycCustomers.length === 0 ? (
-              <EmptyState icon={CheckCircle2} title={lang === 'ta' ? 'அனைத்து KYC சரிபார்க்கப்பட்டது' : 'All KYC checks completed'} />
+              <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.all_kyc_checks_completed')} />
             ) : (
               <div className="stack stack-gap-2">
                 {pendingKycCustomers.slice(0, 5).map((c) => (
@@ -295,7 +302,7 @@ export default function DashboardView({
                       <div className="cell-strong">{c.full_name}</div>
                       <div className="cell-sub">{c.customer_code} • {c.phone}</div>
                     </div>
-                    <span className="badge badge-dot badge-pending">{lang === 'ta' ? 'KYC நிலுவை' : 'Pending KYC'}</span>
+                    <span className="badge badge-dot badge-pending">{trText(lang, 'ui.pending_kyc')}</span>
                   </div>
                 ))}
               </div>
@@ -307,22 +314,27 @@ export default function DashboardView({
       {/* Role-Specific Priority Section: Branch Manager Pending Approvals */}
       {isManager && (
         <div className="col-12 card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title tamil-text">
-                <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'கிளை ஒப்புதல் நிலுவைகள்' : 'Pending Branch Approvals'} ({pendingApplications.length})
+          <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
+            <div className="row row-between" style={{ alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+              <h3 className="card-title tamil-text" style={{ margin: 0 }}>
+                <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
               </h3>
-              <div className="card-subtitle tabular">
-                {lang === 'ta' ? 'உங்கள் ஒப்புதல் வரம்பு:' : 'Your approval limit:'} {formatINR(approvalLimit)}
-              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+                onClick={() => onNavigate('loans')}
+              >
+                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
+              </button>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-              {lang === 'ta' ? 'கடன்கள்' : 'Review Queue'} <ArrowUpRight size={14} />
-            </button>
+            <div className="card-subtitle tabular">
+              {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
+            </div>
           </div>
           {pendingApplications.length === 0 ? (
-            <EmptyState icon={CheckCircle2} title={lang === 'ta' ? 'ஒப்புதல் நிலுவைகள் இல்லை' : 'No pending loan approvals'} />
+            <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_loan_approvals')} />
           ) : (
             <div className="stack stack-gap-2">
               {pendingApplications.slice(0, 5).map((l) => {
@@ -331,12 +343,12 @@ export default function DashboardView({
                   <div key={l.id} className="list-item row row-between row-wrap row-gap-2">
                     <div>
                       <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {l.pipeline_stage || l.status}</div>
+                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
                     </div>
                     <div className="row row-gap-2">
                       {exceedsLimit && (
                         <span className="badge badge-pending">
-                          {lang === 'ta' ? 'வரம்புக்கு மேல் — உரிமையாளருக்கு அனுப்புக' : 'Exceeds Limit — Escalate to Owner'}
+                          {trText(lang, 'ui.exceeds_limit_escalate_to_owner')}
                         </span>
                       )}
                       <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
@@ -353,18 +365,18 @@ export default function DashboardView({
       <div className="col-3 card kpi-card">
         <div className="kpi-head">
           <div>
-            <div className="kpi-label">{lang === 'ta' ? 'வழங்கப்பட்ட அசல்' : 'Principal Disbursed'}</div>
+            <div className="kpi-label">{trText(lang, 'ui.principal_disbursed')}</div>
             <div className="kpi-value"><INR amount={kpis.total_disbursed} /></div>
           </div>
           <div className="kpi-icon"><IndianRupee size={17} strokeWidth={1.8} /></div>
         </div>
         <div className="split-row">
           <div className="split-item">
-            <span className="split-label">{lang === 'ta' ? 'அசல் நிலுவை' : 'Principal Out'}</span>
+            <span className="split-label">{trText(lang, 'ui.principal_out')}</span>
             <Money amount={kpis.principal_outstanding} tone="outstanding" className="split-value" />
           </div>
           <div className="split-item">
-            <span className="split-label">{lang === 'ta' ? 'வட்டி நிலுவை' : 'Interest Out'}</span>
+            <span className="split-label">{trText(lang, 'ui.interest_out')}</span>
             <Money amount={kpis.interest_outstanding} tone="outstanding" className="split-value" />
           </div>
         </div>
@@ -385,7 +397,7 @@ export default function DashboardView({
         </div>
         <div className="kpi-foot">
           <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}%</span>
-          <span>{kpis.closed_loans} {lang === 'ta' ? 'முடிந்தன' : 'closed'} • {kpis.active_loans} {lang === 'ta' ? 'செயலில்' : 'active'}</span>
+          <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} • {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </div>
 
@@ -405,21 +417,21 @@ export default function DashboardView({
           <div className="kpi-bar-fill" style={{ width: `${Math.min(100, overduePct)}%`, background: 'var(--text-muted)' }} />
         </div>
         <div className="kpi-foot">
-          {kpis.overdue_loans} {lang === 'ta' ? 'கணக்குகள்' : 'accounts'} • {kpis.overdue_installments} EMIs
+          {kpis.overdue_loans} {trText(lang, 'ui.accounts')} • {kpis.overdue_installments} EMIs
         </div>
       </div>
 
       <div className="col-3 card kpi-card">
         <div className="kpi-head">
           <div>
-            <div className="kpi-label">{lang === 'ta' ? 'எதிர்பார்க்கப்படும் வசூல்' : 'Expected Collections'}</div>
+            <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
             <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals /></div>
           </div>
           <div className="kpi-icon"><CalendarClock size={17} strokeWidth={1.8} /></div>
         </div>
         <Sparkline data={collectionTrend} width={220} height={36} color="var(--primary)" />
         <div className="kpi-foot">
-          {upcoming_dues.length} {lang === 'ta' ? 'தவணைகள்' : 'dues'} • {kpis.total_customers} {t.kpis.customers}
+          {upcoming_dues.length} {trText(lang, 'ui.dues')} • {kpis.total_customers} {t.kpis.customers}
         </div>
       </div>
 
@@ -429,20 +441,22 @@ export default function DashboardView({
           <div>
             <h3 className="card-title">
               <Activity size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'சமீபத்திய வசூல் போக்கு' : 'Recent Collection Trend'}
+              {trText(lang, 'ui.recent_collection_trend')}
             </h3>
             <div className="card-subtitle">
-              {lang === 'ta' ? 'கடைசி வசூல்களின் தொகை' : 'Latest recorded repayments'}
+              {trText(lang, 'ui.latest_recorded_repayments')}
             </div>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
-            {lang === 'ta' ? 'அனைத்தும்' : 'View All'} <ArrowUpRight size={14} />
+            {trText(lang, 'ui.view_all')} <ArrowUpRight size={14} />
           </button>
         </div>
         <LineChart
           labels={recent_payments.slice(0, 7).reverse().map((p) => String(p.payment_date || '').slice(5, 10))}
-          series={[{ name: lang === 'ta' ? 'வசூல்' : 'Collected', color: 'var(--primary)', data: collectionTrend }]}
+          series={[{ name: trText(lang, 'ui.collected'), color: 'var(--primary)', data: collectionTrend }]}
           height={220}
+          lang={lang}
+          ariaLabel={trText(lang, 'ui.dash_chart_collection_trend')}
           formatValue={(v) => '₹' + (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
         />
       </div>
@@ -452,83 +466,85 @@ export default function DashboardView({
         <div className="card-header">
           <h3 className="card-title">
             <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
-            {lang === 'ta' ? 'கடன் நிலை பகிர்வு' : 'Loan Status Mix'}
+            {trText(lang, 'ui.loan_status_mix')}
           </h3>
         </div>
         <div style={{ padding: '8px 0' }}>
           <DonutChart
             data={statusDonut}
             centerValue={String(kpis.total_loans || 0)}
-            centerLabel={lang === 'ta' ? 'மொத்த கடன்கள்' : 'Total Loans'}
+            centerLabel={trText(lang, 'ui.total_loans')}
+            lang={lang}
+            ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
           />
         </div>
       </div>
 
       {/* Actionable dues queue */}
       <div className="col-8 card card-flush">
-        <div className="card-header" style={{ margin: 0, padding: 'var(--space-5) var(--space-5) var(--space-3)' }}>
+        <div className="card-header" style={{ margin: 0, padding: 'var(--space-4) var(--space-4) var(--space-3)' }}>
           <div>
             <h3 className="card-title">
-              {lang === 'ta' ? 'நிலுவை & வரவிருக்கும் தவணைகள்' : 'Actionable Dues & Overdue Queue'}
+              {trText(lang, 'ui.actionable_dues_overdue_queue')}
             </h3>
             <div className="card-subtitle">
-              {lang === 'ta'
-                ? 'வாடிக்கையாளருக்கு உடனடி தமிழ்/ஆங்கில நினைவூட்டல் அனுப்பவும்'
-                : 'Send instant English/Tamil reminders directly from the queue'}
+              {trText(lang, 'ui.send_instant_english_tamil_reminders_directly_fr')}
             </div>
           </div>
           <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-            {lang === 'ta' ? 'அனைத்து கடன்கள்' : 'View All Loans'} <ArrowUpRight size={14} />
+            {trText(lang, 'ui.view_all_loans')} <ArrowUpRight size={14} />
           </button>
         </div>
-        <div className="table-wrap desktop-table-only">
+        <div className="table-wrap desktop-table-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
           <table className="table">
             <thead>
               <tr>
-                <th>{lang === 'ta' ? 'கடன் / வாடிக்கையாளர்' : 'Loan / Borrower'}</th>
-                <th>{lang === 'ta' ? 'தேதி' : 'Due Date'}</th>
-                <th className="num-right">{lang === 'ta' ? 'அசல் + வட்டி' : 'Principal + Interest'}</th>
-                <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
-                <th>{lang === 'ta' ? 'தொடர்பு' : 'Action'}</th>
+                <th>{trText(lang, 'ui.loan_borrower')}</th>
+                <th>{trText(lang, 'ui.due_date')}</th>
+                <th className="num-right">{trText(lang, 'ui.principal_interest')}</th>
+                <th>{trText(lang, 'ui.status')}</th>
+                <th className="num-right">{trText(lang, 'ui.action_2')}</th>
               </tr>
             </thead>
             <tbody>
               {upcoming_dues.map((d) => (
                 <tr key={d.id}>
-                  <td>
-                    <div className="cell-strong">{d.loan_number}</div>
-                    <div className="cell-sub tamil-text">
-                      {lang === 'ta' && d.tamil_name ? d.tamil_name : d.full_name}
+                  <td className="table-name-cell">
+                    <div className="cell-strong table-nowrap">{d.loan_number}</div>
+                    <div className="cell-sub tamil-text" title={isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}>
+                      {isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}
                     </div>
                   </td>
-                  <td className="tabular">{String(d.due_date).slice(0, 10)}</td>
+                  <td className="tabular table-nowrap">{String(d.due_date).slice(0, 10)}</td>
                   <td className="num-right">
                     <Money amount={d.total_due} status={d.status} className="cell-strong" />
                     <div className="cell-sub tabular">
-                      P: {formatINR(d.principal_due)} | I: {formatINR(d.interest_due)}
+                      {trText(lang, 'ui.dash_p_short')} {formatINR(d.principal_due)} | {trText(lang, 'ui.dash_i_short')} {formatINR(d.interest_due)}
                     </div>
                   </td>
-                  <td>
+                  <td className="table-nowrap">
                     <span className={`badge badge-dot badge-${d.status}`}>
                       {t.status[d.status] || d.status}
                     </span>
                   </td>
-                  <td>
-                    <button
-                      className="btn btn-secondary btn-sm nowrap"
-                      title={t.actions.sendReminder}
-                      onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
-                    >
-                      <MessageSquare size={14} strokeWidth={1.7} />
-                      <span>{lang === 'ta' ? 'நினைவூட்டு' : 'Remind'}</span>
-                    </button>
+                  <td className="num-right">
+                    <div className="table-actions">
+                      <button
+                        className="btn btn-secondary btn-sm nowrap"
+                        title={t.actions.sendReminder}
+                        onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
+                      >
+                        <MessageSquare size={14} strokeWidth={1.7} />
+                        <span>{trText(lang, 'ui.remind_2')}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
               {upcoming_dues.length === 0 && (
                 <tr>
                   <td colSpan={5}>
-                    <EmptyState title={lang === 'ta' ? 'அனைத்து தவணைகளும் சரியாக உள்ளன!' : 'All installments are up to date!'} />
+                    <EmptyState title={trText(lang, 'ui.all_installments_are_up_to_date')} />
                   </td>
                 </tr>
               )}
@@ -538,14 +554,14 @@ export default function DashboardView({
 
         <div className="mobile-card-list" style={{ padding: '0 var(--space-4) var(--space-4)' }}>
           {upcoming_dues.length === 0 ? (
-            <EmptyState title={lang === 'ta' ? 'அனைத்து தவணைகளும் சரியாக உள்ளன!' : 'All installments are up to date!'} />
+            <EmptyState title={trText(lang, 'ui.all_installments_are_up_to_date')} />
           ) : (
             upcoming_dues.map((d) => (
               <div key={`m-due-${d.id}`} className="list-item">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 6 }}>
                   <div style={{ minWidth: 0 }}>
                     <div className="cell-strong">{d.loan_number}</div>
-                    <div className="cell-sub tamil-text">{lang === 'ta' && d.tamil_name ? d.tamil_name : d.full_name}</div>
+                    <div className="cell-sub tamil-text">{isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}</div>
                   </div>
                   <span className={`badge badge-dot badge-${d.status}`}>{t.status[d.status] || d.status}</span>
                 </div>
@@ -559,7 +575,7 @@ export default function DashboardView({
                     onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
                   >
                     <MessageSquare size={14} strokeWidth={1.7} />
-                    <span>{lang === 'ta' ? 'நினைவூட்டு' : 'Remind'}</span>
+                    <span>{trText(lang, 'ui.remind_2')}</span>
                   </button>
                 </div>
               </div>
@@ -574,27 +590,27 @@ export default function DashboardView({
           <div className="card-header">
             <h3 className="card-title">
               <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
-              {lang === 'ta' ? 'பணம் செலுத்தும் வாக்குறுதிகள்' : 'Promise-to-Pay Follow-ups'}
+              {trText(lang, 'ui.promise_to_pay_follow_ups_2')}
             </h3>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('communications')}>
-              {lang === 'ta' ? 'மையம்' : 'Hub'}
+              {trText(lang, 'ui.hub')}
             </button>
           </div>
           {pending_promises.length === 0 ? (
-            <p className="muted text-sm">{lang === 'ta' ? 'நிலுவை வாக்குறுதிகள் இல்லை.' : 'No pending payment promises.'}</p>
+            <p className="muted text-sm">{trText(lang, 'ui.no_pending_payment_promises')}</p>
           ) : (
             <div className="stack stack-gap-3">
               {pending_promises.map((p) => (
                 <div key={p.id} className={`list-item ${p.status === 'pending' ? 'warning' : ''}`}>
                   <div className="row row-between">
                     <span className="font-semibold text-md tamil-text">
-                      {lang === 'ta' && p.tamil_name ? p.tamil_name : p.full_name}
+                      {isTamil(lang) && p.tamil_name ? p.tamil_name : p.full_name}
                     </span>
                     <Money amount={p.promised_amount} status={p.status || 'pending'} className="font-semibold" />
                   </div>
                   <div className="row row-between" style={{ marginTop: 6 }}>
                     <span className="muted text-sm">{p.loan_number}</span>
-                    <span className="badge badge-pending">{lang === 'ta' ? 'தேதி' : 'Due'} {String(p.promised_date).slice(0, 10)}</span>
+                    <span className="badge badge-pending">{trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}</span>
                   </div>
                   {p.notes && <div className="muted text-sm" style={{ marginTop: 4 }}>{p.notes}</div>}
                 </div>
@@ -605,9 +621,9 @@ export default function DashboardView({
 
         <div className="card">
           <div className="card-header">
-            <h3 className="card-title">{lang === 'ta' ? 'சமீபத்திய வசூல்' : 'Recent Collections'}</h3>
+            <h3 className="card-title">{trText(lang, 'ui.recent_collections')}</h3>
             <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
-              {lang === 'ta' ? 'அனைத்தும்' : 'All'}
+              {trText(lang, 'ui.all')}
             </button>
           </div>
           <div className="stack stack-gap-3">

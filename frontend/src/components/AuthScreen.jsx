@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from './icons';
 import { apiFetch, setToken } from '../api/client';
 import { ThemeToggle } from '../context/ThemeContext';
+import { trText, isTamil, BRAND } from '../i18n/translations';
 
 export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, lang, setLang }) {
   const [loginMode, setLoginMode] = useState('staff'); // 'staff' | 'customer'
@@ -10,6 +11,10 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  React.useEffect(() => {
+    document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
+  }, [lang]);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -23,7 +28,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
           body: JSON.stringify({ phone, password }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Login failed');
+        if (!res.ok) throw new Error(data.error || trText(lang, 'ui.login_failed'));
         onCustomerAuthenticated?.(data);
         return;
       }
@@ -55,6 +60,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
     >
       {/* Top-right floating Language & Theme controls */}
       <div
+        className="auth-top-controls"
         style={{
           position: 'fixed',
           top: 20,
@@ -68,12 +74,13 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
         <button
           type="button"
           className="btn btn-secondary btn-sm tamil-text"
-          style={{ borderRadius: 'var(--radius-full)', padding: '0 14px', height: 34 }}
-          onClick={() => setLang(lang === 'en' ? 'ta' : 'en')}
+          style={{ borderRadius: 'var(--radius-full)', padding: '0 14px' }}
+          onClick={() => setLang(isTamil(lang) ? 'en' : 'ta')}
+          aria-label={isTamil(lang) ? trText(lang, 'ui.switch_to_english') : trText(lang, 'ui.switch_to_tamil')}
         >
-          {lang === 'en' ? 'EN / தமிழ்' : 'தமிழ் / EN'}
+          {isTamil(lang) ? 'தமிழ் / EN' : 'EN / தமிழ்'}
         </button>
-        <ThemeToggle className="theme-toggle-round" />
+        <ThemeToggle lang={lang} className="theme-toggle-round" />
       </div>
 
       {/* Centered Login Card */}
@@ -104,7 +111,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             marginBottom: 20,
           }}
         >
-          FP
+          {BRAND.short}
         </div>
 
         <h1
@@ -118,8 +125,8 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
           }}
         >
           {loginMode === 'customer'
-            ? (lang === 'ta' ? 'வாடிக்கையாளர் போர்டல்' : 'Customer Portal')
-            : (lang === 'ta' ? 'நிர்வாகம் & குழு உள்நுழைவு' : 'Admin & Team Login')}
+            ? (trText(lang, 'ui.customer_portal'))
+            : (trText(lang, 'ui.admin_team_login'))}
         </h1>
         <p
           className="tamil-text"
@@ -130,12 +137,12 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
           }}
         >
           {loginMode === 'customer'
-            ? (lang === 'ta' ? 'உங்கள் பதிவு செய்யப்பட்ட மொபைல் எண்ணுடன் உள்நுழையவும்' : 'Sign in with your registered mobile number')
-            : (lang === 'ta' ? 'FinancePro-வில் உள்நுழையவும்' : 'Sign in to FinancePro')}
+            ? (trText(lang, 'ui.sign_in_with_your_registered_mobile_number'))
+            : (trText(lang, 'ui.sign_in_to_financepro'))}
         </p>
 
         {error && (
-          <div className="alert alert-danger" style={{ marginBottom: 16 }}>
+          <div className="alert alert-danger" role="alert" style={{ marginBottom: 16 }}>
             <ShieldAlert size={16} />
             <span>{error}</span>
           </div>
@@ -144,14 +151,15 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
         <form onSubmit={handleSubmit}>
           {loginMode === 'staff' ? (
             <div className="form-group">
-              <label className="form-label tamil-text">
-                {lang === 'ta' ? 'மின்னஞ்சல்' : 'Email'}
+              <label className="form-label tamil-text" htmlFor="auth-email">
+                {trText(lang, 'ui.email')}
               </label>
               <input
+                id="auth-email"
                 type="email"
                 className="input"
-                style={{ borderRadius: 10, height: 42 }}
-                placeholder="you@company.in"
+                style={{ borderRadius: 10 }}
+                placeholder={trText(lang, 'ui.email_placeholder')}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -159,13 +167,14 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             </div>
           ) : (
             <div className="form-group">
-              <label className="form-label tamil-text">
-                {lang === 'ta' ? 'மொபைல் எண் (10 இலக்கங்கள்)' : 'Mobile Number (10 digits)'}
+              <label className="form-label tamil-text" htmlFor="auth-phone">
+                {trText(lang, 'ui.mobile_number_10_digits')}
               </label>
               <input
+                id="auth-phone"
                 type="tel"
                 className="input"
-                style={{ borderRadius: 10, height: 42 }}
+                style={{ borderRadius: 10 }}
                 placeholder="98400 12345"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -175,14 +184,15 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
           )}
 
           <div className="form-group" style={{ marginBottom: 20 }}>
-            <label className="form-label tamil-text">
-              {lang === 'ta' ? 'கடவுச்சொல்' : 'Password'}
+            <label className="form-label tamil-text" htmlFor="auth-password">
+              {trText(lang, 'ui.password')}
             </label>
             <input
+              id="auth-password"
               type="password"
               className="input"
-              style={{ borderRadius: 10, height: 42 }}
-              placeholder={lang === 'ta' ? 'கடவுச்சொல்லை உள்ளிடவும்' : 'Enter password'}
+              style={{ borderRadius: 10 }}
+              placeholder={trText(lang, 'ui.enter_password')}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -201,8 +211,8 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             disabled={loading}
           >
             {loading
-              ? lang === 'ta' ? 'உள்நுழைகிறது...' : 'Signing in...'
-              : lang === 'ta' ? 'உள்நுழை' : 'Sign in'}
+              ? trText(lang, 'ui.signing_in')
+              : trText(lang, 'ui.sign_in')}
           </button>
         </form>
 
@@ -216,7 +226,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
         >
           <button
             type="button"
-            className="tamil-text"
+            className="tamil-text auth-mode-switch"
             onClick={() => {
               setLoginMode(loginMode === 'customer' ? 'staff' : 'customer');
               setError('');
@@ -225,7 +235,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             style={{
               background: 'none',
               border: 'none',
-              padding: '4px 6px',
+              padding: '8px 10px',
               cursor: 'pointer',
               fontSize: 13,
               fontWeight: 500,
@@ -233,8 +243,8 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             }}
           >
             {loginMode === 'customer'
-              ? (lang === 'ta' ? '← நிர்வாகம் & குழு உள்நுழைவுக்குத் திரும்பு' : '← Back to Admin & Team Login')
-              : (lang === 'ta' ? 'நீங்கள் வாடிக்கையாளராக இருந்தால், இங்கே கிளிக் செய்யவும்' : "If you're a customer, click here")}
+              ? (trText(lang, 'ui.back_to_admin_team_login'))
+              : (trText(lang, 'ui.if_you_re_a_customer_click_here'))}
           </button>
         </div>
 
@@ -248,12 +258,8 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
           }}
         >
           {loginMode === 'customer'
-            ? (lang === 'ta'
-                ? 'தற்காலிக கடவுச்சொல் இல்லையா? உங்கள் கிளை அதிகாரியைத் தொடர்பு கொள்ளவும்.'
-                : 'Need portal credentials? Ask your branch officer to enable Customer Portal access.')
-            : (lang === 'ta'
-                ? 'அணுகல் வேண்டுமா? உங்கள் நிர்வாகியைத் தொடர்பு கொள்ளவும்.'
-                : 'Need access? Contact your administrator.')}
+            ? (trText(lang, 'ui.need_portal_credentials_ask_your_branch_officer'))
+            : (trText(lang, 'ui.need_access_contact_your_administrator'))}
         </p>
         <div
           style={{
@@ -265,9 +271,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             color: 'var(--text-muted)',
           }}
         >
-          {lang === 'ta'
-            ? 'Atriowings Technologies வழங்கும் சேவை'
-            : 'Powered by Atriowings Technologies'}
+          {trText(lang, 'ui.powered_by_atriowings_technologies')}
         </div>
       </div>
     </div>

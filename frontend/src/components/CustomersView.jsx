@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from 'lucide-react';
+import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, translations } from '../i18n/translations';
+import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState, ProgressBar, Money } from './ui';
 import ReasonModal from './ReasonModal';
@@ -89,9 +89,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
       const trimmedName = String(editForm.full_name || '').trim().replace(/\s+/g, ' ');
       if (trimmedName.length < 3 || !/^[A-Za-z][A-Za-z\s.]{2,}$/.test(trimmedName)) {
         setEditError(
-          lang === 'ta'
-            ? 'முழுப் பெயர் குறைந்தது 3 எழுத்துகள் (ஆங்கில எழுத்துகள் மட்டுமே) இருக்க வேண்டும்.'
-            : 'Full name must be at least 3 characters (letters, spaces, or dots only).'
+          trText(lang, 'ui.full_name_must_be_at_least_3_characters_letters')
         );
         return;
       }
@@ -101,9 +99,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
       else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);
       if (!/^[6-9]\d{9}$/.test(digits)) {
         setEditError(
-          lang === 'ta'
-            ? '6-9 இல் தொடங்கும் சரியான 10 இலக்க இந்திய மொபைல் எண்ணை உள்ளிடவும்.'
-            : 'Enter a valid 10-digit Indian mobile number starting with 6-9.'
+          trText(lang, 'ui.enter_a_valid_10_digit_indian_mobile_number_star')
         );
         return;
       }
@@ -190,23 +186,23 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               <Search size={15} />
               <input
                 className="input"
-                placeholder={lang === 'ta' ? 'பெயர், தமிழ் பெயர், நகரம், தொலைபேசி...' : 'Search name, Tamil name, city, phone...'}
+                placeholder={trText(lang, 'ui.search_name_tamil_name_city_phone')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <button className="btn btn-secondary" type="submit">
-              {lang === 'ta' ? 'தேடு' : 'Search'}
+              {trText(lang, 'ui.search')}
             </button>
           </form>
           <div className="row row-gap-2 row-wrap">
             {!loading && (
               <span className="pill-meta">
-                {customers.length} {lang === 'ta' ? 'வாடிக்கையாளர்கள்' : 'customers'}
+                {customers.length} {trText(lang, 'ui.customers')}
               </span>
             )}
             {can('customers', 'create') && (
-              <button className="btn btn-primary" onClick={onOpenAddCustomer}>
+              <button className="btn btn-primary desktop-only" onClick={onOpenAddCustomer}>
                 <UserPlus size={16} strokeWidth={2} />
                 {t.actions.addCustomer}
               </button>
@@ -216,20 +212,38 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
       </div>
 
       {loading ? (
-        <div className="col-12 grid-12" style={{ gap: 0, display: 'grid' }}>
-          <div className="grid-12">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="col-4 card"><Skeleton height={140} radius={10} /></div>
-            ))}
+        Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="col-4 card">
+            <div className="row row-gap-2" style={{ marginBottom: 14 }}>
+              <Skeleton width={40} height={40} radius={20} />
+              <div style={{ flex: 1 }}>
+                <Skeleton width="65%" height={16} />
+                <div style={{ marginTop: 6 }}><Skeleton width="45%" height={12} /></div>
+              </div>
+            </div>
+            <Skeleton width="100%" height={14} />
+            <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
           </div>
-        </div>
+        ))
       ) : customers.length === 0 ? (
         <div className="col-12 card">
-          <EmptyState icon={Inbox} title={lang === 'ta' ? 'வாடிக்கையாளர்கள் இல்லை' : 'No customers found'} />
+          <EmptyState icon={Inbox} title={trText(lang, 'ui.no_customers_found')} />
         </div>
       ) : (
         customers.map((c) => (
-          <div key={c.id} className="col-4 card card-interactive" onClick={() => openDetail(c.id)}>
+          <div
+            key={c.id}
+            className="col-4 card card-interactive"
+            role="button"
+            tabIndex={0}
+            onClick={() => openDetail(c.id)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                openDetail(c.id);
+              }
+            }}
+          >
             <div className="row row-between" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
               <div>
                 <div className="text-lg font-semibold">{c.full_name}</div>
@@ -243,7 +257,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   return (
                     <span className="badge badge-paid">
                       <ShieldCheck size={12} />
-                      {lang === 'ta' ? 'KYC சரி' : 'KYC Verified'}
+                      {trText(lang, 'ui.kyc_verified_2')}
                     </span>
                   );
                 }
@@ -251,14 +265,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   return (
                     <span className="badge badge-overdue">
                       <ShieldAlert size={12} />
-                      {lang === 'ta' ? 'KYC நிராகரிப்பு' : 'KYC Rejected'}
+                      {trText(lang, 'ui.kyc_rejected_2')}
                     </span>
                   );
                 }
                 return (
                   <span className="badge badge-warning">
                     <ShieldAlert size={12} />
-                    {lang === 'ta' ? 'KYC நிலுவை' : 'KYC Pending'}
+                    {trText(lang, 'ui.kyc_pending')}
                   </span>
                 );
               })()}
@@ -271,18 +285,18 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
 
             <div className="row row-between" style={{ paddingTop: 12, borderTop: '1px solid var(--border-inner)' }}>
               <div className="stack" style={{ gap: 2 }}>
-                <div className="split-label">{lang === 'ta' ? 'அசல்' : 'Principal'}</div>
+                <div className="split-label">{trText(lang, 'ui.principal')}</div>
                 <Money amount={c.principal_outstanding} tone="outstanding" className="font-semibold" />
               </div>
               <div className="stack" style={{ gap: 2 }}>
-                <div className="split-label">{lang === 'ta' ? 'வட்டி' : 'Interest'}</div>
+                <div className="split-label">{trText(lang, 'ui.interest')}</div>
                 <Money amount={c.interest_outstanding} tone="outstanding" className="font-semibold" />
               </div>
               <div className="stack" style={{ gap: 2, textAlign: 'right' }}>
-                <div className="split-label">{lang === 'ta' ? 'நம்பகம்' : 'Trust'}</div>
+                <div className="split-label">{trText(lang, 'ui.trust')}</div>
                 <div className="tabular font-semibold" style={{ color: 'var(--text-secondary)' }}>
                   {c.trust_score === null || c.trust_score === undefined
-                    ? (lang === 'ta' ? 'புதியது' : 'New')
+                    ? (trText(lang, 'ui.new'))
                     : `${c.trust_score}/100`}
                 </div>
               </div>
@@ -310,21 +324,21 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   {(() => {
                     const kycStatus = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
                     if (kycStatus === 'verified') {
-                      return <span className="badge badge-dot badge-active">{lang === 'ta' ? 'KYC சரி' : 'KYC Verified'}</span>;
+                      return <span className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</span>;
                     }
                     if (kycStatus === 'rejected') {
-                      return <span className="badge badge-dot badge-overdue">{lang === 'ta' ? 'KYC நிராகரிப்பு' : 'KYC Rejected'}</span>;
+                      return <span className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</span>;
                     }
-                    return <span className="badge badge-dot badge-pending">{lang === 'ta' ? 'KYC நிலுவை' : 'KYC Pending'}</span>;
+                    return <span className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</span>;
                   })()}
                 </h2>
                 <div className="modal-subtitle tamil-text">
                   {detail.customer.tamil_name ? `${detail.customer.tamil_name} • ` : ''}
                   {detail.customer.customer_code} • {detail.customer.phone}
                   {' • '}
-                  {lang === 'ta' ? 'நம்பகம்:' : 'Trust:'}{' '}
+                  {trText(lang, 'ui.trust_2')}{' '}
                   {detail.customer.trust_score === null || detail.customer.trust_score === undefined
-                    ? (lang === 'ta' ? 'புதியது' : 'New')
+                    ? (trText(lang, 'ui.new'))
                     : `${detail.customer.trust_score}/100`}
                 </div>
               </div>
@@ -347,7 +361,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     }}
                   >
                     <Pencil size={14} />
-                    {lang === 'ta' ? 'திருத்து' : 'Edit'}
+                    {trText(lang, 'ui.edit')}
                   </button>
                 )}
                 {canDeleteCustomer && detail.customer.can_hard_delete === true && (
@@ -361,7 +375,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     }}
                   >
                     <Trash2 size={14} />
-                    {lang === 'ta' ? 'நீக்கு' : 'Delete'}
+                    {trText(lang, 'ui.delete')}
                   </button>
                 )}
                 {canDeleteCustomer && detail.customer.can_hard_delete === false && (
@@ -369,9 +383,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     type="button"
                     className="btn btn-secondary btn-sm"
                     title={
-                      lang === 'ta'
-                        ? 'கடன்/வசூல் வரலாறு உள்ளதால் முடக்க மட்டுமே முடியும்'
-                        : 'Has loan/payment history — deactivate instead of deleting'
+                      trText(lang, 'ui.has_loan_payment_history_deactivate_instead_of_d')
                     }
                     onClick={() => {
                       const active = detail.customer.is_active !== false;
@@ -384,26 +396,26 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   >
                     {detail.customer.is_active !== false ? <UserX size={14} /> : <UserCheck size={14} />}
                     {detail.customer.is_active !== false
-                      ? (lang === 'ta' ? 'முடக்கு' : 'Deactivate')
-                      : (lang === 'ta' ? 'செயல்படுத்து' : 'Reactivate')}
+                      ? (trText(lang, 'ui.deactivate'))
+                      : (trText(lang, 'ui.reactivate'))}
                   </button>
                 )}
-                <button className="btn btn-secondary btn-sm btn-icon" onClick={() => setDetail(null)}><X size={16} /></button>
+                <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setDetail(null)} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
               </div>
             </div>
 
             <h3 className="text-lg" style={{ margin: '12px 0 8px' }}>
-              {lang === 'ta' ? 'கடன்கள்' : 'Loans'} ({detail.loans.length})
+              {trText(lang, 'ui.loans')} ({detail.loans.length})
             </h3>
-            <div className="table-wrap" style={{ marginBottom: 18, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+            <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ marginBottom: 18, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Loan #</th>
-                    <th>{lang === 'ta' ? 'அசல்' : 'Principal'}</th>
-                    <th>{lang === 'ta' ? 'அசல் செலுத்தப்பட்டது' : 'Principal Paid'}</th>
-                    <th>{lang === 'ta' ? 'வட்டி செலுத்தப்பட்டது' : 'Interest Paid'}</th>
-                    <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
+                    <th>{trText(lang, 'ui.loan_number_short')}</th>
+                    <th>{trText(lang, 'ui.principal')}</th>
+                    <th>{trText(lang, 'ui.principal_paid')}</th>
+                    <th>{trText(lang, 'ui.interest_paid')}</th>
+                    <th>{trText(lang, 'ui.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -421,7 +433,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             </div>
 
             <h3 className="text-lg" style={{ margin: '12px 0 8px' }}>
-              {lang === 'ta' ? 'தொடர்பு வரலாறு' : 'Communication History'} ({detail.communications.length})
+              {trText(lang, 'ui.communication_history')} ({detail.communications.length})
             </h3>
             <div className="stack stack-gap-2">
               {detail.communications.map((cm) => (
@@ -433,7 +445,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   <div className="tamil-text text-sm">{cm.message_text}</div>
                 </div>
               ))}
-              {detail.communications.length === 0 && <div className="muted text-sm">{lang === 'ta' ? 'தொடர்புகள் இல்லை.' : 'No communications logged yet.'}</div>}
+              {detail.communications.length === 0 && <div className="muted text-sm">{trText(lang, 'ui.no_communications_logged_yet')}</div>}
             </div>
 
             {/* Customer Portal Access Section */}
@@ -451,16 +463,16 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   <div className="row row-gap-2">
                     <KeyRound size={16} style={{ color: 'var(--primary)' }} />
                     <strong className="text-md tamil-text">
-                      {lang === 'ta' ? 'வாடிக்கையாளர் போர்ட்டல் அணுகல்' : 'Customer Portal Access'}
+                      {trText(lang, 'ui.customer_portal_access')}
                     </strong>
                     {detail.portal_account ? (
                       <span className={`badge badge-dot ${detail.portal_account.is_active ? 'badge-active' : 'badge-overdue'}`}>
                         {detail.portal_account.is_active
-                          ? (lang === 'ta' ? 'செயலில்' : 'Active')
-                          : (lang === 'ta' ? 'முடக்கப்பட்டது' : 'Disabled')}
+                          ? (trText(lang, 'ui.active'))
+                          : (trText(lang, 'ui.disabled'))}
                       </span>
                     ) : (
-                      <span className="pill-meta">{lang === 'ta' ? 'செயல்படுத்தப்படவில்லை' : 'Not Enabled'}</span>
+                      <span className="pill-meta">{trText(lang, 'ui.not_enabled')}</span>
                     )}
                   </div>
                   <div className="row row-gap-2 row-wrap">
@@ -472,8 +484,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     >
                       <KeyRound size={13} />
                       {detail.portal_account
-                        ? (lang === 'ta' ? 'தற்காலிக கடவுச்சொல் மீட்டமை' : 'Reset Temp Password')
-                        : (lang === 'ta' ? 'போர்ட்டல் உள்நுழைவு இயக்கு' : 'Enable Portal Login')}
+                        ? (trText(lang, 'ui.reset_temp_password'))
+                        : (trText(lang, 'ui.enable_portal_login'))}
                     </button>
                     {detail.portal_account && (
                       <button
@@ -489,8 +501,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                         }}
                       >
                         {detail.portal_account.is_active
-                          ? (lang === 'ta' ? 'அணுகலை முடக்கு' : 'Disable Access')
-                          : (lang === 'ta' ? 'அணுகலை இயக்கு' : 'Re-enable Access')}
+                          ? (trText(lang, 'ui.disable_access'))
+                          : (trText(lang, 'ui.re_enable_access'))}
                       </button>
                     )}
                   </div>
@@ -503,9 +515,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 )}
                 {detail.portal_account && (
                   <div className="text-xs muted">
-                    {lang === 'ta' ? 'உள்நுழைவு எண்:' : 'Login Phone:'} <strong>{detail.portal_account.login_phone}</strong>
+                    {trText(lang, 'ui.login_phone')} <strong>{detail.portal_account.login_phone}</strong>
                     {detail.portal_account.must_change_password && (
-                      <> • {lang === 'ta' ? 'முதல் உள்நுழைவில் கடவுச்சொல் மாற்ற வேண்டும்' : 'Pending first-login password change'}</>
+                      <> • {trText(lang, 'ui.pending_first_login_password_change')}</>
                     )}
                   </div>
                 )}
@@ -523,25 +535,25 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               <div>
                 <h2 className="modal-title tamil-text">
                   {isAgentOnly
-                    ? (lang === 'ta' ? 'பின்தொடர்தல் குறிப்பு திருத்து' : 'Update Follow-up Notes')
-                    : (lang === 'ta' ? 'வாடிக்கையாளர் விவரம் திருத்து' : 'Edit Customer')}
+                    ? (trText(lang, 'ui.update_follow_up_notes'))
+                    : (trText(lang, 'ui.edit_customer'))}
                 </h2>
                 <div className="modal-subtitle">{editTarget.customer_code}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveEditCustomer}>
               {editError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{editError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12, marginBottom: 12 }}>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'பெயர் (ஆங்கிலம்)' : 'Full Name (English)'}</label>
+                  <label className="form-label">{trText(lang, 'ui.full_name_english_2')}</label>
                   <input
                     className="input"
                     disabled={isAgentOnly}
@@ -551,7 +563,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label tamil-text">பெயர் (Tamil Name)</label>
+                  <label className="form-label tamil-text">{trText(lang, 'ui.name_tamil_english')}</label>
                   <input
                     className="input tamil-text"
                     disabled={isAgentOnly}
@@ -560,7 +572,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'தொலைபேசி எண்' : 'Phone Number'}</label>
+                  <label className="form-label">{trText(lang, 'ui.phone_number_2')}</label>
                   <input
                     className="input"
                     disabled={isAgentOnly}
@@ -570,7 +582,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நகரம்' : 'City'}</label>
+                  <label className="form-label">{trText(lang, 'ui.city')}</label>
                   <input
                     className="input"
                     disabled={isAgentOnly}
@@ -579,7 +591,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   />
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'முகவரி' : 'Address'}</label>
+                  <label className="form-label">{trText(lang, 'ui.address')}</label>
                   <input
                     className="input"
                     disabled={isAgentOnly}
@@ -588,7 +600,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   />
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'குறிப்புகள் / பின்தொடர்தல்' : 'Notes / Follow-up'}</label>
+                  <label className="form-label">{trText(lang, 'ui.notes_follow_up')}</label>
                   <input
                     className="input"
                     value={editForm.notes}
@@ -597,16 +609,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 </div>
               </div>
               <div className="text-xs muted" style={{ marginBottom: 14 }}>
-                {lang === 'ta'
-                  ? 'KYC நிலை மற்றும் நம்பக மதிப்பெண் சரிபார்ப்பு மற்றும் வசூல் வரலாற்றிலிருந்து தானாக கணக்கிடப்படும்.'
-                  : 'KYC Status and Trust Score are derived automatically from Verifications and Payment History.'}
+                {trText(lang, 'ui.kyc_status_and_trust_score_are_derived_automatic')}
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setEditTarget(null)} disabled={savingEdit}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={savingEdit}>
-                  {savingEdit ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Saving...') : (lang === 'ta' ? 'சேமி' : 'Save Changes')}
+                  {savingEdit ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
                 </button>
               </div>
             </form>
@@ -621,30 +631,28 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
-                  {lang === 'ta' ? 'வாடிக்கையாளர் போர்ட்டல் விவரங்கள்' : 'Customer Portal Credentials'}
+                  {trText(lang, 'ui.customer_portal_credentials')}
                 </h2>
                 <div className="modal-subtitle">
-                  {lang === 'ta' ? 'ஒரு முறை மட்டும் காட்டப்படும்' : 'Shown once — share securely with the customer'}
+                  {trText(lang, 'ui.shown_once_share_securely_with_the_customer')}
                 </div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setPortalCreds(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setPortalCreds(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <div className="stack stack-gap-2" style={{ marginBottom: 16 }}>
               <div className="list-item row row-between">
-                <span className="muted text-sm">{lang === 'ta' ? 'மொபைல் எண்' : 'Login Phone'}</span>
+                <span className="muted text-sm">{trText(lang, 'ui.login_phone_2')}</span>
                 <strong className="tabular">{portalCreds.loginPhone}</strong>
               </div>
               <div className="list-item row row-between">
-                <span className="muted text-sm">{lang === 'ta' ? 'தற்காலிக கடவுச்சொல்' : 'Temporary Password'}</span>
+                <span className="muted text-sm">{trText(lang, 'ui.temporary_password')}</span>
                 <strong className="mono">{portalCreds.temporaryPassword}</strong>
               </div>
             </div>
             <p className="text-xs muted tamil-text" style={{ marginBottom: 14 }}>
-              {lang === 'ta'
-                ? 'முதல் உள்நுழைவின் போது வாடிக்கையாளர் புதிய கடவுச்சொல்லை அமைக்க வேண்டும்.'
-                : 'The customer will be required to set a new password on their first login.'}
+              {trText(lang, 'ui.the_customer_will_be_required_to_set_a_new_passw')}
             </p>
             <div className="modal-footer">
               <button
@@ -658,10 +666,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 }}
               >
                 {copiedPortalCreds ? <Check size={14} /> : <Copy size={14} />}
-                {copiedPortalCreds ? (lang === 'ta' ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (lang === 'ta' ? 'விவரங்களை நகலெடு' : 'Copy Credentials')}
+                {copiedPortalCreds ? (trText(lang, 'ui.copied_2')) : (trText(lang, 'ui.copy_credentials'))}
               </button>
               <button type="button" className="btn btn-primary" onClick={() => setPortalCreds(null)}>
-                {lang === 'ta' ? 'முடிந்தது' : 'Done'}
+                {trText(lang, 'ui.done')}
               </button>
             </div>
           </div>
@@ -674,47 +682,37 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
           lang={lang}
           title={
             reasonAction.mode === 'delete'
-              ? (lang === 'ta' ? 'வாடிக்கையாளரை நீக்கவா?' : 'Delete Customer?')
+              ? (trText(lang, 'ui.delete_customer'))
               : reasonAction.mode === 'portal_disable'
-                ? (lang === 'ta' ? 'போர்ட்டல் அணுகலை முடக்கவா?' : 'Disable Portal Access?')
+                ? (trText(lang, 'ui.disable_portal_access'))
                 : reasonAction.mode === 'portal_enable'
-                  ? (lang === 'ta' ? 'போர்ட்டல் அணுகலை இயக்கவா?' : 'Re-enable Portal Access?')
+                  ? (trText(lang, 'ui.re_enable_portal_access'))
               : reasonAction.mode === 'deactivate'
-                ? (lang === 'ta' ? 'வாடிக்கையாளரை முடக்கவா?' : 'Deactivate Customer?')
-                : (lang === 'ta' ? 'வாடிக்கையாளரை செயல்படுத்தவா?' : 'Reactivate Customer?')
+                ? (trText(lang, 'ui.deactivate_customer'))
+                : (trText(lang, 'ui.reactivate_customer'))
           }
           subtitle={`${reasonAction.customer.full_name} (${reasonAction.customer.customer_code})`}
           description={
             reasonAction.mode === 'delete'
-              ? (lang === 'ta'
-                  ? 'கடன் மற்றும் வசூல் வரலாறு இல்லாததால் இந்த வாடிக்கையாளரை நிரந்தரமாக நீக்கலாம்.'
-                  : 'This customer has zero loan/payment history and will be permanently deleted.')
+              ? (trText(lang, 'ui.this_customer_has_zero_loan_payment_history_and'))
               : reasonAction.mode === 'portal_disable'
-                ? (lang === 'ta'
-                    ? 'வாடிக்கையாளர் போர்ட்டலில் உள்நுழைவது உடனடியாக நிறுத்தப்படும்.'
-                    : 'Customer will immediately be blocked from signing in to the Customer Portal.')
+                ? (trText(lang, 'ui.customer_will_immediately_be_blocked_from_signin'))
                 : reasonAction.mode === 'portal_enable'
-                  ? (lang === 'ta'
-                      ? 'வாடிக்கையாளர் போர்ட்டல் உள்நுழைவு மீண்டும் அனுமதிக்கப்படும்.'
-                      : 'Customer will be able to sign in to the Customer Portal again.')
+                  ? (trText(lang, 'ui.customer_will_be_able_to_sign_in_to_the_customer'))
               : reasonAction.mode === 'deactivate'
-                ? (lang === 'ta'
-                    ? 'வாடிக்கையாளர் முடக்கப்படுவார், ஆனால் அனைத்து கடன் & வசூல் வரலாறும் பாதுகாக்கப்படும்.'
-                    : 'Customer will be marked inactive while preserving all loan and payment history.')
-                : (lang === 'ta'
-                    ? 'இந்த வாடிக்கையாளர் மீண்டும் செயல்படுத்தப்படுவார்.'
-                    : 'This will restore active status for this customer.')
+                ? (trText(lang, 'ui.customer_will_be_marked_inactive_while_preservin'))
+                : (trText(lang, 'ui.this_will_restore_active_status_for_this_custome'))
           }
           confirmLabel={
             reasonAction.mode === 'delete'
-              ? (lang === 'ta' ? 'நிரந்தரமாக நீக்கு' : 'Delete Customer')
+              ? (trText(lang, 'ui.delete_customer_2'))
               : reasonAction.mode === 'portal_disable'
-                ? (lang === 'ta' ? 'அணுகலை முடக்கு' : 'Disable Access')
+                ? (trText(lang, 'ui.disable_access'))
                 : reasonAction.mode === 'portal_enable'
-                  ? (lang === 'ta' ? 'அணுகலை இயக்கு' : 'Re-enable Access')
+                  ? (trText(lang, 'ui.re_enable_access'))
               : reasonAction.mode === 'deactivate'
-                ? (lang === 'ta' ? 'முடக்கு' : 'Deactivate Customer')
-                : (lang === 'ta' ? 'செயல்படுத்து' : 'Reactivate Customer')
+                ? (trText(lang, 'ui.deactivate_customer_2'))
+                : (trText(lang, 'ui.reactivate_customer_2'))
           }
           confirmTone={reasonAction.mode === 'reactivate' || reasonAction.mode === 'portal_enable' ? 'btn-primary' : 'btn-danger'}
           busy={deleting}
