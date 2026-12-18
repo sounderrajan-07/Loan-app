@@ -191,6 +191,8 @@ export default function App() {
   const [paymentModalLoanId, setPaymentModalLoanId] = useState(null);
   const [showRecordPayment, setShowRecordPayment] = useState(false);
   const [openCreateOrgTick, setOpenCreateOrgTick] = useState(0);
+  const [openHandoverTick, setOpenHandoverTick] = useState(0);
+  const [reportExportReq, setReportExportReq] = useState(null);
 
   const [commLoanId, setCommLoanId] = useState(null);
   const [commTone, setCommTone] = useState('polite');
@@ -312,51 +314,128 @@ export default function App() {
     return { core, ops };
   }, [navItems, navRole]);
 
-  const fabActions = useMemo(() => {
-    const operationalTabs = new Set(['dashboard', 'customers', 'loans', 'payments']);
-    if (!user || isReadOnlyMode || navRole === 'super_admin' || navRole === 'auditor' || !operationalTabs.has(activeTab)) {
-      return [];
+  const fabConfig = useMemo(() => {
+    if (!user || isReadOnlyMode || navRole === 'super_admin' || navRole === 'auditor' || navRole === 'customer') {
+      return null;
     }
+
     const allowCustomer = ['business_owner', 'branch_manager', 'loan_officer'].includes(navRole) && can('customers', 'create');
     const allowLoan = ['business_owner', 'branch_manager', 'loan_officer'].includes(navRole) && can('loans', 'create');
     const allowPayment = ['business_owner', 'branch_manager', 'collection_agent'].includes(navRole) && can('payments', 'create');
+    const allowHandover = ['business_owner', 'branch_manager', 'collection_agent'].includes(navRole) && can('payments', 'create');
+    const allowReportExport = can('reports', 'export');
 
-    const actions = [];
-    if (allowCustomer) {
-      actions.push({
-        id: 'add_customer',
+    if (activeTab === 'dashboard') {
+      const actions = [];
+      if (allowCustomer) {
+        actions.push({
+          id: 'add_customer',
+          label: t.actions.addCustomer,
+          icon: UserPlus,
+          onClick: () => {
+            setFabOpen(false);
+            setShowAddCustomer(true);
+          },
+        });
+      }
+      if (allowLoan) {
+        actions.push({
+          id: 'create_loan',
+          label: t.actions.createLoan,
+          icon: FileSpreadsheet,
+          onClick: () => {
+            setFabOpen(false);
+            setShowCreateLoan(true);
+          },
+        });
+      }
+      if (allowPayment) {
+        actions.push({
+          id: 'record_payment',
+          label: t.actions.recordPayment,
+          icon: IndianRupee,
+          onClick: () => {
+            setFabOpen(false);
+            handleOpenRecordPayment(null);
+          },
+        });
+      }
+      return actions.length > 0 ? { mode: 'menu', actions } : null;
+    }
+
+    if (activeTab === 'customers' && allowCustomer) {
+      return {
+        mode: 'direct',
         label: t.actions.addCustomer,
         icon: UserPlus,
-        onClick: () => {
-          setFabOpen(false);
-          setShowAddCustomer(true);
-        },
-      });
+        onClick: () => setShowAddCustomer(true),
+      };
     }
-    if (allowLoan) {
-      actions.push({
-        id: 'create_loan',
+
+    if (activeTab === 'loans' && allowLoan) {
+      return {
+        mode: 'direct',
         label: t.actions.createLoan,
         icon: FileSpreadsheet,
-        onClick: () => {
-          setFabOpen(false);
-          setShowCreateLoan(true);
-        },
-      });
+        onClick: () => setShowCreateLoan(true),
+      };
     }
-    if (allowPayment) {
-      actions.push({
-        id: 'record_payment',
+
+    if (activeTab === 'payments' && allowPayment) {
+      return {
+        mode: 'direct',
         label: t.actions.recordPayment,
         icon: IndianRupee,
-        onClick: () => {
-          setFabOpen(false);
-          handleOpenRecordPayment(null);
-        },
-      });
+        onClick: () => handleOpenRecordPayment(null),
+      };
     }
-    return actions;
-  }, [user, isReadOnlyMode, navRole, activeTab, can, t.actions]);
+
+    if (activeTab === 'cashbook' && allowHandover) {
+      return {
+        mode: 'direct',
+        label: t.cashbook.submitHandover,
+        icon: Wallet,
+        onClick: () => setOpenHandoverTick((n) => n + 1),
+      };
+    }
+
+    if (activeTab === 'reports' && allowReportExport) {
+      return {
+        mode: 'menu',
+        actions: [
+          {
+            id: 'export_xlsx',
+            label: t.reports.exportXlsx,
+            icon: FileSpreadsheet,
+            onClick: () => {
+              setFabOpen(false);
+              setReportExportReq({ type: 'xlsx', tick: Date.now() });
+            },
+          },
+          {
+            id: 'export_pdf',
+            label: t.reports.exportPdf,
+            icon: FileSpreadsheet,
+            onClick: () => {
+              setFabOpen(false);
+              setReportExportReq({ type: 'pdf', tick: Date.now() });
+            },
+          },
+          {
+            id: 'export_csv',
+            label: t.reports.exportCsv,
+            icon: FileSpreadsheet,
+            onClick: () => {
+              setFabOpen(false);
+              setReportExportReq({ type: 'csv', tick: Date.now() });
+            },
+          },
+        ],
+      };
+    }
+
+    return null;
+  }, [user, isReadOnlyMode, navRole, activeTab, can, t]);
 
   useEffect(() => {
     setFabOpen(false);
@@ -917,6 +996,7 @@ export default function App() {
                 lang={lang}
                 refreshKey={refreshKey}
                 onDataChanged={triggerRefresh}
+                openHandoverTrigger={openHandoverTick}
               />
             </RequirePermission>
           )}
@@ -938,7 +1018,7 @@ export default function App() {
           )}
           {activeTab === 'reports' && (
             <RequirePermission module="reports" action="view" lang={lang}>
-              <ReportsView lang={lang} refreshKey={refreshKey} />
+              <ReportsView lang={lang} refreshKey={refreshKey} exportRequest={reportExportReq} />
             </RequirePermission>
           )}
           {activeTab === 'platform_dashboard' && effectiveRole === 'super_admin' && !isManagingTenant && (
@@ -1042,13 +1122,13 @@ export default function App() {
         </nav>
       )}
 
-      {/* Mobile Floating Quick Action Button (FAB) */}
-      {fabActions.length > 0 && (
+      {/* Mobile Context-Aware Floating Action Button (FAB) */}
+      {fabConfig && (
         <div className="mobile-fab-wrap" ref={fabRef}>
-          {fabOpen && (
+          {fabConfig.mode === 'menu' && fabOpen && (
             <div className="fab-menu" role="menu">
               <div className="dropdown-header">{trText(lang, 'ui.quick_action')}</div>
-              {fabActions.map((act) => {
+              {fabConfig.actions.map((act) => {
                 const Icon = act.icon;
                 return (
                   <button
@@ -1066,12 +1146,23 @@ export default function App() {
           )}
           <button
             type="button"
-            className={`fab-btn ${fabOpen ? 'open' : ''}`}
-            onClick={() => setFabOpen((o) => !o)}
-            aria-label={trText(lang, 'ui.quick_action')}
-            aria-expanded={fabOpen}
+            className={`fab-btn ${fabConfig.mode === 'menu' && fabOpen ? 'open' : ''}`}
+            onClick={() => {
+              if (fabConfig.mode === 'direct') {
+                fabConfig.onClick();
+              } else {
+                setFabOpen((o) => !o);
+              }
+            }}
+            aria-label={fabConfig.mode === 'direct' ? fabConfig.label : trText(lang, 'ui.quick_action')}
+            title={fabConfig.mode === 'direct' ? fabConfig.label : trText(lang, 'ui.quick_action')}
+            aria-expanded={fabConfig.mode === 'menu' ? fabOpen : undefined}
           >
-            {fabOpen ? <X size={22} strokeWidth={2} /> : <Plus size={22} strokeWidth={2.2} />}
+            {fabConfig.mode === 'menu' && fabOpen ? (
+              <X size={22} strokeWidth={2} />
+            ) : (
+              <Plus size={22} strokeWidth={2.2} />
+            )}
           </button>
         </div>
       )}

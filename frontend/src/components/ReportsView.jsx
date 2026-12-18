@@ -96,6 +96,13 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   const canExport = can('reports', 'export');
   const orgName = workspace?.organization?.name || t.common.defaultOrgName;
 
+  useEffect(() => {
+    if (!exportRequest?.tick || !canExport || loading) return;
+    if (exportRequest.type === 'xlsx') handleExportXlsx();
+    else if (exportRequest.type === 'pdf') handleExportPdf();
+    else if (exportRequest.type === 'csv') handleExportCsv();
+  }, [exportRequest?.tick]);
+
   async function handleExportCsv() {
     setExporting(true);
     try {
