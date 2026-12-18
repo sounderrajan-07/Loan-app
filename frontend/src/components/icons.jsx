@@ -61,7 +61,7 @@ import {
   faUser,
   faUserCheck,
   faUserPlus,
-  faUserXmark,
+  faUserSlash,
   faUsers,
   faWallet,
   faXmark,
@@ -141,7 +141,7 @@ export const TrendingUp = makeFaIcon(faArrowTrendUp);
 export const User = makeFaIcon(faUser);
 export const UserCheck = makeFaIcon(faUserCheck);
 export const UserPlus = makeFaIcon(faUserPlus);
-export const UserX = makeFaIcon(faUserXmark);
+export const UserX = makeFaIcon(faUserSlash);
 export const Users = makeFaIcon(faUsers);
 export const Wallet = makeFaIcon(faWallet);
 export const X = makeFaIcon(faXmark);

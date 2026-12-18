@@ -507,13 +507,25 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                             <ArrowRightCircle size={13} />
                             {trText(lang, 'ui.manage_workspace')}
                           </button>
-                          <button type="button" className="btn btn-xs btn-secondary" onClick={() => openOrgDetail(org.id)}>
+                          <button
+                            type="button"
+                            className="action-icon-btn action-icon-btn--blue"
+                            title={trText(lang, 'ui.inspect')}
+                            data-tooltip={trText(lang, 'ui.inspect')}
+                            aria-label={`${trText(lang, 'ui.inspect')} ${org.name}`}
+                            onClick={() => openOrgDetail(org.id)}
+                          >
                             <Eye size={13} />
-                            {trText(lang, 'ui.inspect')}
                           </button>
-                          <button type="button" className="btn btn-xs btn-secondary" onClick={() => startEditOrg(org)}>
+                          <button
+                            type="button"
+                            className="action-icon-btn action-icon-btn--blue"
+                            title={trText(lang, 'ui.edit')}
+                            data-tooltip={trText(lang, 'ui.edit')}
+                            aria-label={`${trText(lang, 'ui.edit')} ${org.name}`}
+                            onClick={() => startEditOrg(org)}
+                          >
                             <Pencil size={13} />
-                            {trText(lang, 'ui.edit')}
                           </button>
                         </div>
                       </td>

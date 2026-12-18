@@ -1345,6 +1345,86 @@ select.select, select.form-input {
   flex-wrap: nowrap;
   white-space: nowrap;
 }
+.action-icon-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+.action-icon-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.action-icon-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.action-icon-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.action-icon-btn--blue:hover:not(:disabled) {
+  background: rgba(29, 78, 216, 0.10);
+  color: var(--primary);
+  border-color: rgba(29, 78, 216, 0.30);
+}
+.action-icon-btn--amber:hover:not(:disabled) {
+  background: rgba(217, 119, 6, 0.12);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+}
+[data-theme="dark"] .action-icon-btn--amber:hover:not(:disabled) {
+  color: #fbbf24;
+}
+.action-icon-btn--green:hover:not(:disabled) {
+  background: rgba(21, 128, 61, 0.12);
+  color: var(--success);
+  border-color: rgba(21, 128, 61, 0.32);
+}
+.action-icon-btn--danger {
+  color: var(--danger);
+}
+.action-icon-btn--danger-hover:hover:not(:disabled),
+.action-icon-btn--danger:hover:not(:disabled) {
+  background: rgba(185, 28, 28, 0.10);
+  color: var(--danger);
+  border-color: rgba(185, 28, 28, 0.32);
+}
+.action-icon-btn[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: var(--bg-card);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 120ms ease, transform 120ms ease;
+  z-index: 30;
+}
+.action-icon-btn[data-tooltip]:hover::after,
+.action-icon-btn[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  transform: translateY(0);
+}
 .table tbody tr:last-child td, .data-table tbody tr:last-child td { border-bottom: none; }
 
 .table tbody tr, .data-table tbody tr {

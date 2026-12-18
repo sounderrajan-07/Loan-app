@@ -277,9 +277,10 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         <div className="table-actions">
                           <button
                             type="button"
-                            className="btn btn-secondary btn-sm"
+                            className="action-icon-btn action-icon-btn--blue"
                             onClick={() => handleDownloadPdf(p)}
                             title={pt.downloadPdf}
+                            data-tooltip={pt.downloadPdf}
                             aria-label={`${pt.downloadPdf} ${p.receipt_number}`}
                           >
                             <Download size={14} />
@@ -287,13 +288,13 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                           {!isReversed && canReverse && (
                             <button
                               type="button"
-                              className="btn btn-secondary btn-sm"
+                              className="action-icon-btn action-icon-btn--danger-hover"
                               onClick={() => openReverseModal(p)}
                               title={pt.reverse}
+                              data-tooltip={pt.reverse}
                               aria-label={`${pt.reverse} ${p.receipt_number}`}
                             >
                               <RotateCcw size={14} />
-                              {pt.reverse}
                             </button>
                           )}
                         </div>

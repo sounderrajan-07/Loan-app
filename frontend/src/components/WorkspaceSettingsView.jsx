@@ -871,8 +871,11 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                   {canUpdateUsers && (
                                     <button
                                       type="button"
-                                      className="btn btn-xs btn-secondary"
+                                      className="action-icon-btn action-icon-btn--blue"
                                       disabled={userActionBusy}
+                                      title={trText(lang, 'ui.edit')}
+                                      data-tooltip={trText(lang, 'ui.edit')}
+                                      aria-label={`${trText(lang, 'ui.edit')} ${u.name}`}
                                       onClick={() => {
                                         setEditTargetUser(u);
                                         setEditForm({
@@ -885,19 +888,20 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                       }}
                                     >
                                       <Pencil size={13} />
-                                      {trText(lang, 'ui.edit')}
                                     </button>
                                   )}
                                   {canUpdateUsers && (
                                     <button
                                       type="button"
-                                      className="btn btn-xs btn-secondary"
+                                      className={`action-icon-btn ${active ? 'action-icon-btn--amber' : 'action-icon-btn--green'}`}
                                       disabled={userActionBusy}
                                       title={
                                         u.can_hard_delete === false
-                                          ? (trText(lang, 'ui.has_operational_history_deactivate_instead_of_de'))
-                                          : undefined
+                                          ? trText(lang, 'ui.has_operational_history_deactivate_instead_of_de')
+                                          : (active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate'))
                                       }
+                                      data-tooltip={active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
+                                      aria-label={`${active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')} ${u.name}`}
                                       onClick={() => {
                                         setReasonModalState({
                                           mode: active ? 'deactivate' : 'reactivate',
@@ -907,24 +911,22 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                       }}
                                     >
                                       {active ? <UserX size={13} /> : <UserCheck size={13} />}
-                                      {active
-                                        ? (trText(lang, 'ui.deactivate'))
-                                        : (trText(lang, 'ui.reactivate'))}
                                     </button>
                                   )}
                                   {canDeleteUsers && u.can_hard_delete === true && (
                                     <button
                                       type="button"
-                                      className="btn btn-xs btn-secondary"
-                                      style={{ color: 'var(--danger)' }}
+                                      className="action-icon-btn action-icon-btn--danger"
                                       disabled={userActionBusy}
+                                      title={trText(lang, 'ui.delete')}
+                                      data-tooltip={trText(lang, 'ui.delete')}
+                                      aria-label={`${trText(lang, 'ui.delete')} ${u.name}`}
                                       onClick={() => {
                                         setReasonModalState({ mode: 'delete', user: u });
                                         setReasonModalError('');
                                       }}
                                     >
                                       <Trash2 size={13} />
-                                      {trText(lang, 'ui.delete')}
                                     </button>
                                   )}
                                 </div>
