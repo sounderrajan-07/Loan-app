@@ -5,3 +5,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Local UI audit artifacts (never commit screenshots/logs/credentials)
+/audit/
