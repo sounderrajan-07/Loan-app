@@ -22,6 +22,7 @@ import {
   Moon,
   Monitor,
   Wallet,
+  PanelLeft,
 } from './components/icons';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
@@ -130,8 +131,29 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('financepro_sidebar_collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [sidebarTooltip, setSidebarTooltip] = useState(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarTooltip(null);
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('financepro_sidebar_collapsed', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const onScroll = () => {
@@ -598,12 +620,34 @@ export default function App() {
     );
   }
 
+  const isDesktopCollapsed = !isMobile && sidebarCollapsed;
+  const showSidebarTooltip = (e, label) => {
+    if (!isDesktopCollapsed || !label) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setSidebarTooltip({
+      label,
+      top: rect.top + rect.height / 2,
+      left: rect.right + 10,
+    });
+  };
+  const hideSidebarTooltip = () => {
+    if (sidebarTooltip) setSidebarTooltip(null);
+  };
+  const toggleLabel = sidebarCollapsed
+    ? trText(lang, 'ui.expand_sidebar')
+    : trText(lang, 'ui.collapse_sidebar');
+
   return (
     <div className="app-shell">
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
-      <aside id="app-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
+      <aside
+        id="app-sidebar"
+        className={`sidebar ${sidebarOpen ? 'open' : ''} ${isDesktopCollapsed ? 'collapsed' : ''}`}
+        inert={isMobile && !sidebarOpen ? '' : undefined}
+        aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
+      >
         <div className="sidebar-brand">
           <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
           <div className="brand-text">
@@ -621,6 +665,16 @@ export default function App() {
                 : (organization?.name || t.brandSub)}
             </div>
           </div>
+          <button
+            type="button"
+            className="sidebar-collapse-btn hide-mobile"
+            onClick={toggleSidebarCollapsed}
+            aria-label={toggleLabel}
+            aria-expanded={!sidebarCollapsed}
+            title={toggleLabel}
+          >
+            <PanelLeft size={16} />
+          </button>
         </div>
 
         <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
@@ -638,11 +692,17 @@ export default function App() {
             return (
               <button
                 key={item.id}
+                type="button"
                 className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
                 onClick={() => {
                   setActiveTab(item.id);
                   setSidebarOpen(false);
                 }}
+                onMouseEnter={(e) => showSidebarTooltip(e, item.label)}
+                onMouseLeave={hideSidebarTooltip}
+                onFocus={(e) => showSidebarTooltip(e, item.label)}
+                onBlur={hideSidebarTooltip}
+                aria-label={item.label}
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 <span className="nav-item-left">
@@ -666,11 +726,17 @@ export default function App() {
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
                     onClick={() => {
                       setActiveTab(item.id);
                       setSidebarOpen(false);
                     }}
+                    onMouseEnter={(e) => showSidebarTooltip(e, item.label)}
+                    onMouseLeave={hideSidebarTooltip}
+                    onFocus={(e) => showSidebarTooltip(e, item.label)}
+                    onBlur={hideSidebarTooltip}
+                    aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
                     <span className="nav-item-left">
@@ -686,42 +752,63 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          {effectiveRole !== 'super_admin' && (
-            <div className="sidebar-footer-row">
-              <span className="pill-meta pill-meta-primary" style={{ fontSize: 10 }}>
-                {trText(lang, MODE_LABEL_KEYS[operatingMode] || 'ui.mode_medium_business')}
-              </span>
-            </div>
-          )}
-          {effectiveRole === 'super_admin' ? (
-            <>
-              <div className="sidebar-user-name">{trText(lang, 'ui.platform_super_admin')}</div>
-              <div className="sidebar-user-meta">{BRAND.company}</div>
-            </>
-          ) : (
-            <>
-              <div className="sidebar-user-name">{user.name}</div>
-              <div className="sidebar-user-meta">
-                {effectiveRole === 'business_owner'
-                  ? `${user.name} • ${trText(lang, 'ui.business_owner_role')}`
-                  : effectiveRole === 'auditor'
-                    ? `${user.name} • ${trText(lang, 'ui.internal_auditor_role')}`
-                    : `${user.name}${user.branch_name ? ` • ${user.branch_name}` : ''}`}
+          <div className="sidebar-user-info">
+            {effectiveRole !== 'super_admin' && (
+              <div className="sidebar-footer-row">
+                <span className="pill-meta pill-meta-primary" style={{ fontSize: 10 }}>
+                  {trText(lang, MODE_LABEL_KEYS[operatingMode] || 'ui.mode_medium_business')}
+                </span>
               </div>
-            </>
-          )}
-          <button className="btn btn-sm btn-secondary btn-block" onClick={handleSignOut}>
+            )}
+            {effectiveRole === 'super_admin' ? (
+              <>
+                <div className="sidebar-user-name">{trText(lang, 'ui.platform_super_admin')}</div>
+                <div className="sidebar-user-meta">{BRAND.company}</div>
+              </>
+            ) : (
+              <>
+                <div className="sidebar-user-name">{user.name}</div>
+                <div className="sidebar-user-meta">
+                  {effectiveRole === 'business_owner'
+                    ? `${user.name} • ${trText(lang, 'ui.business_owner_role')}`
+                    : effectiveRole === 'auditor'
+                      ? `${user.name} • ${trText(lang, 'ui.internal_auditor_role')}`
+                      : `${user.name}${user.branch_name ? ` • ${user.branch_name}` : ''}`}
+                </div>
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-secondary btn-block sidebar-signout-btn"
+            onClick={handleSignOut}
+            onMouseEnter={(e) => showSidebarTooltip(e, t.actions.signOut)}
+            onMouseLeave={hideSidebarTooltip}
+            onFocus={(e) => showSidebarTooltip(e, t.actions.signOut)}
+            onBlur={hideSidebarTooltip}
+            aria-label={t.actions.signOut}
+          >
             <LogOut size={14} />
-            {t.actions.signOut}
+            <span className="sidebar-footer-label">{t.actions.signOut}</span>
           </button>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
+          <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
             {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
         </div>
       </aside>
 
+      {isDesktopCollapsed && sidebarTooltip && (
+        <div
+          role="tooltip"
+          className="sidebar-collapsed-tooltip tamil-text"
+          style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
+        >
+          {sidebarTooltip.label}
+        </div>
+      )}
+
       {/* Main Content */}
-      <div className="main-area">
+      <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''}`}>
         <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
           <div className="topbar-left">
             <button

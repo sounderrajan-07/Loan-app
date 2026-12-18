@@ -35,6 +35,7 @@ import {
   faKey,
   faLayerGroup,
   faTableCellsLarge,
+  faTableColumns,
   faLock,
   faRightFromBracket,
   faLocationDot,
@@ -115,6 +116,7 @@ export const Info = makeFaIcon(faCircleInfo);
 export const KeyRound = makeFaIcon(faKey);
 export const Layers = makeFaIcon(faLayerGroup);
 export const LayoutDashboard = makeFaIcon(faTableCellsLarge);
+export const PanelLeft = makeFaIcon(faTableColumns);
 export const Lock = makeFaIcon(faLock);
 export const LogOut = makeFaIcon(faRightFromBracket);
 export const MapPin = makeFaIcon(faLocationDot);
