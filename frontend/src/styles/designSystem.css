@@ -1287,8 +1287,16 @@ select.select, select.form-input {
   display: block;
 }
 
-.mobile-only {
+.mobile-only,
+.audit-mobile-list.mobile-only {
   display: none;
+}
+
+@media (min-width: 769px) {
+  .mobile-only,
+  .audit-mobile-list.mobile-only {
+    display: none !important;
+  }
 }
 
 .audit-mobile-list {

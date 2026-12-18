@@ -142,18 +142,23 @@ export default function AuditLogsView({ lang = 'en' }) {
 
   const filtered = useMemo(() => {
     const q = actionFilter.trim().toLowerCase();
-    return logs.filter((l) => {
-      if (resourceFilter !== 'all' && l.resource_type !== resourceFilter) return false;
-      if (
-        q &&
-        !`${l.action} ${l.actor_name || ''} ${l.actor_email || ''} ${l.actor_role || ''} ${l.reason || ''} ${l.resource_type || ''}`
-          .toLowerCase()
-          .includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
+    return logs
+      .filter((l) => {
+        if (resourceFilter !== 'all' && l.resource_type !== resourceFilter) return false;
+        if (
+          q &&
+          !`${l.action} ${l.actor_name || ''} ${l.actor_email || ''} ${l.actor_role || ''} ${l.reason || ''} ${l.resource_type || ''}`
+            .toLowerCase()
+            .includes(q)
+        ) {
+          return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        return diff !== 0 ? diff : Number(b.id || 0) - Number(a.id || 0);
+      });
   }, [logs, actionFilter, resourceFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
