@@ -2488,43 +2488,43 @@ html, body {
     box-shadow: none;
   }
   .topbar-left { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
-  .topbar-right { gap: 8px; align-items: center; }
-  .topbar-utility-group { gap: 8px; align-items: center; }
+  .topbar-right { gap: 6px; align-items: center; }
+  .topbar-utility-group { gap: 6px; align-items: center; }
   .topbar-title { font-size: 16px; font-weight: 600; line-height: 1.25; }
   .topbar-control,
   .topbar-right .icon-btn,
   .topbar-right .btn-sm,
   .icon-btn {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: var(--radius-full);
     padding: 0;
   }
   .topbar-lang {
-    height: 36px;
+    height: 44px;
     border-radius: var(--radius-full);
-    padding: 2px;
+    padding: 0;
     display: inline-flex;
     align-items: center;
   }
   .topbar-right .lang-btn,
   .lang-btn {
-    min-width: 34px;
-    min-height: 30px;
-    height: 30px;
-    padding: 0 9px;
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 10px;
     font-size: 12px;
     border-radius: var(--radius-full);
   }
   .topbar-profile,
   .topbar-right .profile-chip,
   .profile-chip {
-    width: 36px;
-    height: 36px;
-    min-width: 36px;
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border-radius: var(--radius-full);
     padding: 0;
     justify-content: center;
