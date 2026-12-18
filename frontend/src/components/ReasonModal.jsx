@@ -48,7 +48,7 @@ export default function ReasonModal({
           )}
 
           {error && (
-            <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+            <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
               <AlertTriangle size={16} />
               <span>{error}</span>
             </div>
@@ -72,10 +72,11 @@ export default function ReasonModal({
           </div>
 
           <div className="form-group" style={{ marginBottom: 14 }}>
-            <label className="form-label tamil-text">
+            <label className="form-label tamil-text" htmlFor="reason-modal-input">
               {t.modals.reason.label}
             </label>
             <input
+              id="reason-modal-input"
               className="input"
               required
               minLength={5}

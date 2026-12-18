@@ -7,7 +7,7 @@ import { EmptyState, Skeleton, Money } from './ui';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
 
-export default function CashbookView({ lang, refreshKey, onDataChanged }) {
+export default function CashbookView({ lang, refreshKey, onDataChanged, openHandoverTrigger = 0 }) {
   const { workspace, activeManagedOrg, isReadOnlyMode, can } = useWorkspace();
   const t = translations[lang] || translations.en;
   const ct = t.cashbook;
@@ -57,6 +57,14 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
   useEffect(() => {
     loadCashbook();
   }, [loadCashbook, refreshKey]);
+
+  useEffect(() => {
+    if (openHandoverTrigger > 0 && canSubmitHandover) {
+      setHoError('');
+      setHoAgentId(String(agentId || workspace?.user?.id || ''));
+      setShowModal(true);
+    }
+  }, [openHandoverTrigger, canSubmitHandover, agentId, workspace?.user?.id]);
 
   async function handleSubmitHandover(e) {
     e.preventDefault();
@@ -183,7 +191,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           {canSubmitHandover && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary desktop-only"
               onClick={() => {
                 setHoError('');
                 setHoAgentId(String(agentId || workspace?.user?.id || ''));
@@ -196,7 +204,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
           )}
         </div>
         {error && (
-          <div className="alert alert-danger" style={{ marginTop: 12 }}>
+          <div className="alert alert-danger" role="alert" style={{ marginTop: 12 }}>
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
@@ -427,7 +435,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
 
       {/* Submit Handover Modal */}
       {showModal && (
-        <div className="modal-backdrop" onClick={() => !submitting && setShowModal(false)} role="dialog" aria-modal="true">
+        <div className="modal-backdrop" onClick={() => !submitting && setShowModal(false)}>
           <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">{ct.submitHandover}</h2>
@@ -486,7 +494,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged }) {
               </div>
 
               {hoError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertCircle size={16} />
                   <span>{hoError}</span>
                 </div>

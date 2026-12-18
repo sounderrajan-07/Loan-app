@@ -188,7 +188,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   }, [receipt, selectedLoan, workspace]);
 
   return (
-    <div className="modal-backdrop" onClick={() => !submitting && onClose()} role="dialog" aria-modal="true">
+    <div className="modal-backdrop" onClick={() => !submitting && onClose()}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <div>
@@ -300,7 +300,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                 {previewLoading ? (
                   <div className="cell-sub">{pt.previewLoading}</div>
                 ) : previewError ? (
-                  <div className="row row-gap-2" style={{ color: 'var(--money-overdue)', fontSize: 'var(--fs-sm)' }}>
+                  <div className="row row-gap-2" role="alert" style={{ color: 'var(--money-overdue)', fontSize: 'var(--fs-sm)' }}>
                     <AlertCircle size={15} />
                     <span>{previewError}</span>
                   </div>
@@ -333,7 +333,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             )}
 
             {submitError && (
-              <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                 <AlertCircle size={18} />
                 <span>{submitError}</span>
               </div>
@@ -384,10 +384,10 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             </div>
 
             <div className="form-group">
-              <label className="form-label">
+              <label className="form-label" htmlFor="rp-bilingual-receipt">
                 {pt.bilingualReceiptLabel}
               </label>
-              <textarea className="textarea tamil-text" readOnly rows={4} value={receipt.bilingual_receipt} />
+              <textarea id="rp-bilingual-receipt" className="textarea tamil-text" readOnly rows={4} value={receipt.bilingual_receipt} />
             </div>
 
             <div className="modal-footer">

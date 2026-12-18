@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from 'lucide-react';
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
-import { formatINR, translations } from '../i18n/translations';
+import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { DonutChart, BarChart, EmptyState, Skeleton, SegmentedControl, Money } from './ui';
 import { generateReportPDF } from '../utils/pdfReport';
@@ -25,7 +25,7 @@ function downloadCsvWithBom(filename, headers, rows) {
   URL.revokeObjectURL(url);
 }
 
-export default function ReportsView({ lang, refreshKey }) {
+export default function ReportsView({ lang, refreshKey, exportRequest = null }) {
   const { workspace, can } = useWorkspace();
   const t = translations[lang] || translations.en;
   const rt = t.reports;
@@ -46,6 +46,10 @@ export default function ReportsView({ lang, refreshKey }) {
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
+    if (!can('employees', 'view')) {
+      setAgents([]);
+      return;
+    }
     apiFetch('/users')
       .then((res) => {
         const list = Array.isArray(res) ? res : res?.users || [];
@@ -54,7 +58,7 @@ export default function ReportsView({ lang, refreshKey }) {
       .catch(() => {
         // Optional agent filter list
       });
-  }, []);
+  }, [can]);
 
   const loadTab = useCallback(() => {
     setLoading(true);
@@ -293,7 +297,7 @@ export default function ReportsView({ lang, refreshKey }) {
         <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
           {canExport && (
-            <div className="row row-gap-2 row-wrap">
+            <div className="row row-gap-2 row-wrap desktop-only">
               <button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
                 <FileSpreadsheet size={16} />
                 {rt.exportXlsx}
@@ -357,7 +361,7 @@ export default function ReportsView({ lang, refreshKey }) {
 
       {error && (
         <div className="col-12 card">
-          <div className="alert alert-danger"><AlertTriangle size={18} />{error}</div>
+          <div className="alert alert-danger" role="alert"><AlertTriangle size={18} />{error}</div>
         </div>
       )}
 
@@ -383,7 +387,7 @@ export default function ReportsView({ lang, refreshKey }) {
           </div>
 
           <div className="col-12 card card-flush">
-            <div className="table-wrap desktop-only">
+            <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
                   <tr>
@@ -453,7 +457,7 @@ export default function ReportsView({ lang, refreshKey }) {
           </div>
 
           <div className="col-12 card card-flush">
-            <div className="table-wrap desktop-only">
+            <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
                   <tr>
@@ -557,6 +561,8 @@ export default function ReportsView({ lang, refreshKey }) {
               }))}
               centerValue={portfolioData.by_status.reduce((s, r) => s + r.count, 0)}
               centerLabel={rt.pdf.loansCol}
+              lang={lang}
+              ariaLabel={rt.portfolioByStatus}
             />
           </div>
 
@@ -571,6 +577,8 @@ export default function ReportsView({ lang, refreshKey }) {
                 color: MODE_COLORS[i % MODE_COLORS.length],
               }))}
               formatValue={formatINR}
+              lang={lang}
+              ariaLabel={rt.collectionsByMode}
             />
           </div>
         </>
