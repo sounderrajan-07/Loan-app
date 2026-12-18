@@ -855,9 +855,10 @@ a:hover { text-decoration: underline; }
   max-width: 70ch;
 }
 
-.page-actions {
+.page-actions,
+.page-actions.desktop-only {
   display: flex;
-  gap: var(--space-2);
+  gap: 12px;
   flex-wrap: wrap;
   align-items: center;
 }
