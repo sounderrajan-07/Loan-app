@@ -131,6 +131,26 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [topbarScrolled, setTopbarScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = Math.max(
+        window.scrollY || 0,
+        document.documentElement ? document.documentElement.scrollTop : 0,
+        document.body ? document.body.scrollTop : 0
+      );
+      const next = y > 8;
+      setTopbarScrolled((prev) => (prev === next ? prev : next));
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, []);
 
   // Lock background scroll and close the drawer on Escape (mobile navigation).
   useEffect(() => {
@@ -702,7 +722,7 @@ export default function App() {
 
       {/* Main Content */}
       <div className="main-area">
-        <header className="topbar">
+        <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
           <div className="topbar-left">
             <button
               className="mobile-menu-btn"
@@ -714,7 +734,7 @@ export default function App() {
             >
               <Menu size={19} strokeWidth={1.8} />
             </button>
-            <div className="topbar-title tamil-text">{activeNavLabel}</div>
+            <div key={activeTab} className="topbar-title tamil-text">{activeNavLabel}</div>
           </div>
 
           <div className="topbar-right">
@@ -781,7 +801,8 @@ export default function App() {
               <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
 
               {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
-              <div className="lang-toggle topbar-lang">
+              <div className="lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+                <span className="lang-toggle-indicator" aria-hidden="true" />
                 <button
                   type="button"
                   className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
