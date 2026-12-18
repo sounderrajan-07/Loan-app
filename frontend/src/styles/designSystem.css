@@ -323,28 +323,61 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   transform: translateZ(0);
-  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+  transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar.collapsed {
   width: var(--sidebar-collapsed);
 }
 
+.sidebar .brand-mark {
+  overflow: hidden;
+  transition: opacity 180ms ease-out, width 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .sidebar .brand-text,
 .sidebar .nav-item-left span,
-.sidebar .nav-badge,
 .sidebar .sidebar-footer-label {
+  max-width: 180px;
+  opacity: 1;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity 150ms ease, max-width 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 200ms ease-out, max-width 200ms ease-out;
 }
 
-.sidebar.collapsed .brand-mark,
+.sidebar .nav-badge {
+  max-width: 56px;
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 150ms ease-out, max-width 200ms ease-out, padding 200ms ease-out;
+}
+
+.sidebar .nav-group-label {
+  max-height: 40px;
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 150ms ease-out, max-height 220ms cubic-bezier(0.22, 1, 0.36, 1), padding 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar .sidebar-user-info,
+.sidebar .sidebar-footer-powered {
+  max-height: 120px;
+  opacity: 1;
+  overflow: hidden;
+  transition: opacity 160ms ease-out, max-height 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar.collapsed .brand-mark {
+  opacity: 0;
+  width: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
 .sidebar.collapsed .brand-text,
-.sidebar.collapsed .nav-badge {
-  display: none;
-}
-
 .sidebar.collapsed .nav-item-left span,
 .sidebar.collapsed .sidebar-footer-label {
   opacity: 0;
@@ -354,51 +387,73 @@ a:hover { text-decoration: underline; }
   pointer-events: none;
 }
 
-.sidebar.collapsed .nav-group-label,
+.sidebar.collapsed .nav-badge {
+  opacity: 0;
+  max-width: 0;
+  padding: 1px 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.sidebar.collapsed .nav-group-label {
+  opacity: 0;
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-top: 0 !important;
+  pointer-events: none;
+}
+
 .sidebar.collapsed .sidebar-user-info,
 .sidebar.collapsed .sidebar-footer-powered {
-  display: none;
+  opacity: 0;
+  max-height: 0;
+  margin: 0;
+  pointer-events: none;
 }
 
 .sidebar.collapsed .sidebar-brand {
-  justify-content: center;
-  padding: 0;
+  gap: 0;
+  padding: 0 15px;
 }
 
 .sidebar.collapsed .sidebar-collapse-btn {
-  margin-left: 0;
+  margin-left: auto;
+}
+
+.sidebar-nav {
+  padding: var(--space-3) 12px;
+}
+
+.sidebar .nav-item {
+  padding: 0 11px;
+  transition: background-color 150ms ease, color 150ms ease, gap 200ms ease-out;
 }
 
 .sidebar.collapsed .nav-item {
-  width: 40px;
-  height: 40px;
-  margin: 0 auto;
-  padding: 0;
   gap: 0;
-  justify-content: center;
-  border-radius: 12px;
+}
+
+.sidebar .nav-item-left {
+  transition: gap 200ms ease-out;
 }
 
 .sidebar.collapsed .nav-item-left {
   gap: 0;
-  flex: 0 0 auto;
-  justify-content: center;
 }
 
 .sidebar.collapsed .sidebar-footer {
-  padding: var(--space-3) 0;
-  align-items: center;
+  padding: var(--space-3) 12px;
+  gap: 0;
 }
 
 .sidebar.collapsed .sidebar-signout-btn {
-  width: 40px;
+  width: 100%;
   height: 40px;
-  min-width: 40px;
-  margin: 0 auto;
-  padding: 0;
+  padding: 0 11px;
   gap: 0;
-  justify-content: center;
   border-radius: 12px;
+  transition: background-color 150ms ease, color 150ms ease, gap 200ms ease-out;
 }
 
 .sidebar-collapse-btn {
@@ -627,11 +682,13 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   min-width: 0;
+  overflow-x: hidden;
   min-height: 100vh;
   background-color: var(--bg-main);
   background-image: var(--bg-top-gradient);
   background-repeat: no-repeat;
-  transition: margin-left 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: margin-left;
+  transition: margin-left 250ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .main-area.sidebar-collapsed {
