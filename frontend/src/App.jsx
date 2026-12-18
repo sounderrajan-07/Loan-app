@@ -12,7 +12,6 @@ import {
   Settings,
   Menu,
   LogOut,
-  Database,
   ShieldAlert,
   Plus,
   UserPlus,
@@ -25,7 +24,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { apiFetch } from './api/client';
-import { translations } from './i18n/translations';
+import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
 import { ThemeToggle, useTheme } from './context/ThemeContext';
 import AuthScreen from './components/AuthScreen';
@@ -47,6 +46,7 @@ import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
 import { Avatar, Breadcrumb } from './components/ui';
+import { useModalA11y } from './components/ModalA11y';
 
 const NAV_ICON_MAP = {
   dashboard: LayoutDashboard,
@@ -74,14 +74,21 @@ const ROLE_NAV_ALLOWLIST = {
 
 function getRoleNavLabel(itemId, role, lang, tNav, fallbackLabel) {
   if (role === 'branch_manager' && itemId === 'branches') {
-    return lang === 'ta' ? 'கிளை குழு' : 'Branch Team';
+    return trText(lang, 'ui.branch_team');
   }
   if (role === 'collection_agent') {
-    if (itemId === 'customers') return lang === 'ta' ? 'என் வாடிக்கையாளர்கள்' : 'My Customers';
-    if (itemId === 'loans') return lang === 'ta' ? 'என் கடன்கள்' : 'My Loans';
+    if (itemId === 'customers') return trText(lang, 'ui.my_customers');
+    if (itemId === 'loans') return trText(lang, 'ui.my_loans');
   }
   return tNav[itemId] || fallbackLabel;
 }
+
+const MODE_LABEL_KEYS = {
+  solo: 'ui.mode_solo_lender',
+  small: 'ui.mode_small_business',
+  medium: 'ui.mode_medium_business',
+  enterprise: 'ui.mode_enterprise_full',
+};
 
 function getEffectiveRole(user) {
   if (!user) return '';
@@ -139,13 +146,45 @@ export default function App() {
     };
   }, [sidebarOpen]);
 
+  useEffect(() => {
+    document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
+  }, [lang]);
+
+
+
   const [dashboardData, setDashboardData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e) => setIsMobile(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!notifOpen && !profileOpen && !fabOpen) return undefined;
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setFabOpen(false);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [notifOpen, profileOpen, fabOpen]);
   const { theme, setTheme } = useTheme();
+  useModalA11y(lang);
 
   const [showCreateLoan, setShowCreateLoan] = useState(false);
   const [showAddCustomer, setShowAddCustomer] = useState(false);
@@ -156,6 +195,7 @@ export default function App() {
   const [commLoanId, setCommLoanId] = useState(null);
   const [commTone, setCommTone] = useState('polite');
   const [supportRemainingSec, setSupportRemainingSec] = useState(null);
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
 
   const quickRef = useRef(null);
   const fabRef = useRef(null);
@@ -204,9 +244,7 @@ export default function App() {
       setSupportRemainingSec(diffSec);
       if (diffSec === 0) {
         exitManagedOrg(
-          lang === 'ta'
-            ? 'ஆதரவு அணுகல் நேரம் முடிந்துவிட்டது.'
-            : 'Support access session expired.'
+          trText(lang, 'ui.support_access_session_expired')
         ).then(() => setActiveTab('organizations'));
       }
     };
@@ -221,25 +259,25 @@ export default function App() {
       return [
         {
           id: 'platform_dashboard',
-          label: lang === 'ta' ? 'டாஷ்போர்டு' : 'Dashboard',
+          label: trText(lang, 'ui.dashboard'),
           icon: LayoutDashboard,
           badge: null,
         },
         {
           id: 'organizations',
-          label: lang === 'ta' ? 'நிறுவனங்கள்' : 'Organizations',
+          label: trText(lang, 'ui.organizations'),
           icon: Building2,
           badge: null,
         },
         {
           id: 'audit',
-          label: lang === 'ta' ? 'தள தணிக்கை பதிவுகள்' : 'Platform Audit Logs',
+          label: trText(lang, 'ui.platform_audit_logs'),
           icon: Shield,
           badge: null,
         },
         {
           id: 'settings',
-          label: lang === 'ta' ? 'கணினி அமைப்புகள்' : 'System Settings',
+          label: trText(lang, 'ui.system_settings'),
           icon: Settings,
           badge: null,
         },
@@ -363,11 +401,10 @@ export default function App() {
       list.push({
         id: 'overdue',
         tone: 'danger',
-        title: lang === 'ta' ? `${overdueCount} கடன்கள் நிலுவையில்` : `${overdueCount} overdue loans`,
-        desc:
-          lang === 'ta'
-            ? `₹${Math.round(dashboardData.kpis.overdue_amount || 0).toLocaleString('en-IN')} தவணைத் தவறியது`
-            : `₹${Math.round(dashboardData.kpis.overdue_amount || 0).toLocaleString('en-IN')} overdue exposure`,
+        title: trFormat(lang, 'ui.overdue_loans_notice', { count: overdueCount }),
+        desc: trFormat(lang, 'ui.overdue_exposure_notice', {
+          amount: Math.round(dashboardData.kpis.overdue_amount || 0).toLocaleString('en-IN'),
+        }),
       });
     }
     const upcoming = dashboardData.upcoming_dues?.length || 0;
@@ -375,8 +412,8 @@ export default function App() {
       list.push({
         id: 'dues',
         tone: 'warning',
-        title: lang === 'ta' ? `${upcoming} வரவிருக்கும் தவணைகள்` : `${upcoming} upcoming dues`,
-        desc: lang === 'ta' ? 'நினைவூட்டல்களை அனுப்பவும்' : 'Send reminders to stay on track',
+        title: trFormat(lang, 'ui.upcoming_dues_notice', { count: upcoming }),
+        desc: trText(lang, 'ui.send_reminders_to_stay_on_track'),
       });
     }
     const promises = dashboardData.pending_promises?.length || 0;
@@ -384,8 +421,8 @@ export default function App() {
       list.push({
         id: 'promises',
         tone: 'info',
-        title: lang === 'ta' ? `${promises} வாக்குறுதிகள் நிலுவையில்` : `${promises} pending promises`,
-        desc: lang === 'ta' ? 'பணம் செலுத்தும் வாக்குறுதி கண்காணிப்பு' : 'Promise-to-pay follow-ups',
+        title: trFormat(lang, 'ui.pending_promises_notice', { count: promises }),
+        desc: trText(lang, 'ui.promise_to_pay_follow_ups'),
       });
     }
     return list;
@@ -395,7 +432,7 @@ export default function App() {
     return (
       <div className="loading-screen">
         <div className="loading-spinner" />
-        <div className="text-sm">{lang === 'ta' ? 'FinancePro ஏற்றுகிறது...' : 'Loading FinancePro...'}</div>
+        <div className="text-sm">{trText(lang, 'ui.loading_financepro')}</div>
       </div>
     );
   }
@@ -456,35 +493,35 @@ export default function App() {
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside id="app-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
         <div className="sidebar-brand">
-          <div className="brand-mark">FP</div>
+          <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
           <div className="brand-text">
             <div className="row row-gap-2" style={{ alignItems: 'center' }}>
-              <div className="brand-name">FinancePro</div>
+              <div className="brand-name">{BRAND.name}</div>
               {effectiveRole === 'auditor' && (
                 <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
-                  {lang === 'ta' ? 'படிக்க மட்டும்' : 'Read-Only'}
+                  {trText(lang, 'ui.read_only')}
                 </span>
               )}
             </div>
             <div className="brand-sub tamil-text">
               {navRole === 'super_admin'
-                ? 'Platform Console • Atriowings Technologies'
+                ? `${trText(lang, 'ui.platform_console')} • ${BRAND.company}`
                 : (organization?.name || t.brandSub)}
             </div>
           </div>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Primary">
+        <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
           <div className="nav-group-label">
             {navRole === 'super_admin'
-              ? (lang === 'ta' ? 'தளம்' : 'Platform')
+              ? (trText(lang, 'ui.platform'))
               : navRole === 'auditor'
-                ? (lang === 'ta' ? 'தணிக்கை பார்வை' : 'Audit View')
+                ? (trText(lang, 'ui.audit_view'))
                 : operatingMode === 'solo'
-                  ? (lang === 'ta' ? 'கடன் செயல்பாடு' : 'Lending')
-                  : (lang === 'ta' ? 'செயல்பாடுகள்' : 'Operations')}
+                  ? (trText(lang, 'ui.lending'))
+                  : (trText(lang, 'ui.operations'))}
           </div>
           {groupedNav.core.map((item) => {
             const Icon = item.icon;
@@ -511,8 +548,8 @@ export default function App() {
             <>
               <div className="nav-group-label" style={{ marginTop: 8 }}>
                 {operatingMode === 'solo'
-                  ? lang === 'ta' ? 'அமைப்புகள்' : 'System'
-                  : lang === 'ta' ? 'நிர்வாகம் & அறிக்கை' : 'Governance'}
+                  ? trText(lang, 'ui.system')
+                  : trText(lang, 'ui.governance')}
               </div>
               {groupedNav.ops.map((item) => {
                 const Icon = item.icon;
@@ -539,30 +576,26 @@ export default function App() {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-footer-row">
-            <span className="sidebar-footer-meta">
-              <Database size={13} />
-              <span>{dbEngine.includes('pg-mem') ? 'PostgreSQL (Mem)' : 'PostgreSQL'}</span>
-            </span>
-            {effectiveRole !== 'super_admin' && (
-              <span className="pill-meta pill-meta-primary" style={{ textTransform: 'uppercase', fontSize: 10 }}>
-                {operatingMode}
+          {effectiveRole !== 'super_admin' && (
+            <div className="sidebar-footer-row">
+              <span className="pill-meta pill-meta-primary" style={{ fontSize: 10 }}>
+                {trText(lang, MODE_LABEL_KEYS[operatingMode] || 'ui.mode_medium_business')}
               </span>
-            )}
-          </div>
+            </div>
+          )}
           {effectiveRole === 'super_admin' ? (
             <>
-              <div className="sidebar-user-name">Platform Super Admin</div>
-              <div className="sidebar-user-meta">Atriowings Technologies</div>
+              <div className="sidebar-user-name">{trText(lang, 'ui.platform_super_admin')}</div>
+              <div className="sidebar-user-meta">{BRAND.company}</div>
             </>
           ) : (
             <>
               <div className="sidebar-user-name">{user.name}</div>
               <div className="sidebar-user-meta">
                 {effectiveRole === 'business_owner'
-                  ? `${user.name} • Business Owner`
+                  ? `${user.name} • ${trText(lang, 'ui.business_owner_role')}`
                   : effectiveRole === 'auditor'
-                    ? `${user.name} • Internal Auditor`
+                    ? `${user.name} • ${trText(lang, 'ui.internal_auditor_role')}`
                     : `${user.name}${user.branch_name ? ` • ${user.branch_name}` : ''}`}
               </div>
             </>
@@ -571,8 +604,8 @@ export default function App() {
             <LogOut size={14} />
             {t.actions.signOut}
           </button>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
-            Powered by Atriowings Technologies
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
+            {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
         </div>
       </aside>
@@ -583,8 +616,11 @@ export default function App() {
           <div className="topbar-left">
             <button
               className="mobile-menu-btn"
+              type="button"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label="Toggle navigation"
+              aria-label={trText(lang, 'ui.toggle_navigation')}
+              aria-expanded={sidebarOpen}
+              aria-controls="app-sidebar"
             >
               <Menu size={19} strokeWidth={1.8} />
             </button>
@@ -595,7 +631,7 @@ export default function App() {
             {effectiveRole === 'auditor' && (
               <span className="pill-meta hide-mobile" style={{ fontSize: 11 }}>
                 <Shield size={12} />
-                {lang === 'ta' ? 'படிக்க மட்டும் தணிக்கை' : 'Read-Only Audit Mode'}
+                {trText(lang, 'ui.read_only_audit_mode')}
               </span>
             )}
             <div className="topbar-utility-group">
@@ -605,7 +641,9 @@ export default function App() {
                   type="button"
                   className="icon-btn topbar-control"
                   onClick={() => setNotifOpen((o) => !o)}
-                  aria-label="Notifications"
+                  aria-label={trText(lang, 'ui.notifications')}
+                  aria-haspopup="true"
+                  aria-expanded={notifOpen}
                 >
                   <Bell size={16} strokeWidth={1.75} />
                   {notifications.length > 0 && <span className="icon-btn-dot" />}
@@ -613,11 +651,11 @@ export default function App() {
                 {notifOpen && (
                   <div className="dropdown-menu" style={{ minWidth: 280 }}>
                     <div className="dropdown-header">
-                      {lang === 'ta' ? 'அறிவிப்புகள்' : 'Notifications'}
+                      {trText(lang, 'ui.notifications')}
                     </div>
                     {notifications.length === 0 && (
                       <div className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                        {lang === 'ta' ? 'புதிய அறிவிப்புகள் இல்லை' : 'All clear — no alerts'}
+                        {trText(lang, 'ui.all_clear_no_alerts')}
                       </div>
                     )}
                     {notifications.map((n) => (
@@ -650,20 +688,25 @@ export default function App() {
               </div>
 
               {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
-              <ThemeToggle className="hide-mobile topbar-control" />
+              <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
 
               {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
               <div className="lang-toggle topbar-lang">
                 <button
+                  type="button"
                   className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => setLang('en')}
+                  aria-label={trText(lang, 'ui.switch_to_english')}
+                  aria-pressed={lang === 'en'}
                 >
                   EN
                 </button>
                 <button
-                  className={`lang-btn tamil-text ${lang === 'ta' ? 'active' : ''}`}
+                  type="button"
+                  className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
                   onClick={() => setLang('ta')}
-                  aria-label="தமிழ்"
+                  aria-label={trText(lang, 'ui.switch_to_tamil')}
+                  aria-pressed={isTamil(lang)}
                 >
                   <span className="hide-mobile">தமிழ்</span>
                   <span className="show-mobile">த</span>
@@ -679,46 +722,48 @@ export default function App() {
                 type="button"
                 className="profile-chip topbar-profile"
                 onClick={() => setProfileOpen((o) => !o)}
-                aria-label="Account menu"
+                aria-label={trText(lang, 'ui.account_menu')}
+                aria-haspopup="true"
+                aria-expanded={profileOpen}
                 title={user.name}
               >
                 <Avatar name={user.name} />
               </button>
               {profileOpen && (
                 <div className="dropdown-menu" style={{ minWidth: 240 }}>
-                  <div className="dropdown-header">{lang === 'ta' ? 'கணக்கு' : 'Account'}</div>
+                  <div className="dropdown-header">{trText(lang, 'ui.account')}</div>
                   <div className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span className="font-semibold text-md">{user.name}</span>
                     <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
                   </div>
                   <div className="dropdown-divider" />
                   <div className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{lang === 'ta' ? 'பங்கு' : 'Role'}</span>
+                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
                     <span className="grow" />
                     <span className="pill-meta pill-meta-primary">{user.role}</span>
                   </div>
                   {operatingMode !== 'solo' && user.branch_name && (
                     <div className="dropdown-item" style={{ cursor: 'default' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'ta' ? 'கிளை' : 'Branch'}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
                       <span className="grow" />
                       <span className="pill-meta">{user.branch_name}</span>
                     </div>
                   )}
                   <div className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{lang === 'ta' ? 'வரம்பு' : 'Scope'}</span>
+                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
                     <span className="grow" />
                     <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
                   </div>
                   <div className="dropdown-divider" />
-                  <div className="menu-label">{lang === 'ta' ? 'தீம்' : 'Theme'}</div>
-                  <div className="theme-segmented" role="group" aria-label="Theme selection">
+                  <div className="menu-label">{trText(lang, 'ui.theme')}</div>
+                  <div className="theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
                     <button
                       type="button"
                       className={`theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
                       onClick={() => setTheme('light')}
                     >
                       <Sun size={13} />
-                      <span>{lang === 'ta' ? 'ஒளி' : 'Light'}</span>
+                      <span>{trText(lang, 'ui.light')}</span>
                     </button>
                     <button
                       type="button"
@@ -726,7 +771,7 @@ export default function App() {
                       onClick={() => setTheme('dark')}
                     >
                       <Moon size={13} />
-                      <span>{lang === 'ta' ? 'இருள்' : 'Dark'}</span>
+                      <span>{trText(lang, 'ui.dark')}</span>
                     </button>
                     <button
                       type="button"
@@ -734,7 +779,7 @@ export default function App() {
                       onClick={() => setTheme('system')}
                     >
                       <Monitor size={13} />
-                      <span>{lang === 'ta' ? 'கணினி' : 'System'}</span>
+                      <span>{trText(lang, 'ui.system_2')}</span>
                     </button>
                   </div>
                   {can('settings', 'view') && (
@@ -749,7 +794,7 @@ export default function App() {
                         }}
                       >
                         <Settings size={14} />
-                        {lang === 'ta' ? 'கணக்கு அமைப்புகள்' : 'Account Settings'}
+                        {trText(lang, 'ui.account_settings')}
                       </button>
                     </>
                   )}
@@ -768,13 +813,14 @@ export default function App() {
           {supportNotice && !isManagingTenant && (
             <div
               className="alert alert-danger row row-between row-gap-2"
+              role="alert"
               style={{ marginBottom: 14 }}
             >
               <div className="row row-gap-2">
                 <ShieldAlert size={16} />
                 <span>{supportNotice}</span>
               </div>
-              <button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice}>
+              <button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice} aria-label={trText(lang, 'ui.close')}>
                 <X size={13} />
               </button>
             </div>
@@ -793,15 +839,15 @@ export default function App() {
               <div className="row row-gap-2 text-sm row-wrap">
                 <Building2 size={15} style={{ color: 'var(--primary)' }} />
                 <strong style={{ color: 'var(--accent-highlight)' }}>
-                  Support Access: {activeManagedOrg.name} (
+                  {trText(lang, 'ui.support_access_label')}: {activeManagedOrg.name} (
                   {activeManagedOrg.scope === 'full_support'
-                    ? (lang === 'ta' ? 'முழு ஆதரவு' : 'Full Support')
-                    : (lang === 'ta' ? 'படிக்க மட்டும்' : 'Read-Only')}
+                    ? (trText(lang, 'ui.full_support'))
+                    : (trText(lang, 'ui.read_only'))}
                   )
                   {supportRemainingSec !== null && (
                     <>
                       {' • '}
-                      {lang === 'ta' ? 'முடியும் நேரம்' : 'Expires in'}{' '}
+                      {trText(lang, 'ui.expires_in')}{' '}
                       <span className="tabular">
                         {String(Math.floor(supportRemainingSec / 60)).padStart(2, '0')}:
                         {String(supportRemainingSec % 60).padStart(2, '0')}
@@ -818,7 +864,7 @@ export default function App() {
                   setActiveTab('organizations');
                 }}
               >
-                {lang === 'ta' ? 'ரத்து செய் & வெளியேறு' : 'Revoke & Exit'}
+                {trText(lang, 'ui.revoke_exit')}
               </button>
             </div>
           )}
@@ -959,12 +1005,49 @@ export default function App() {
         />
       )}
 
+      {/* Mobile bottom navigation: primary tabs + More opens the sidebar drawer */}
+      {navItems.length > 0 && (
+        <nav className="mobile-bottom-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
+          {navItems.slice(0, 4).map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={`bn-${item.id}`}
+                type="button"
+                className={`mobile-bottom-nav-item ${active ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                <span className="tamil-text">{item.label}</span>
+                {item.badge && <span className="mobile-bottom-nav-badge">{item.badge}</span>}
+              </button>
+            );
+          })}
+          {navItems.length > 4 && (
+            <button
+              type="button"
+              className={`mobile-bottom-nav-item ${sidebarOpen ? 'active' : ''}`}
+              onClick={() => setSidebarOpen(true)}
+              aria-label={trText(lang, 'ui.nav_more')}
+            >
+              <Menu size={18} strokeWidth={1.8} aria-hidden="true" />
+              <span className="tamil-text">{trText(lang, 'ui.nav_more')}</span>
+            </button>
+          )}
+        </nav>
+      )}
+
       {/* Mobile Floating Quick Action Button (FAB) */}
       {fabActions.length > 0 && (
         <div className="mobile-fab-wrap" ref={fabRef}>
           {fabOpen && (
             <div className="fab-menu" role="menu">
-              <div className="dropdown-header">{lang === 'ta' ? 'விரைவு செயல்' : 'Quick Action'}</div>
+              <div className="dropdown-header">{trText(lang, 'ui.quick_action')}</div>
               {fabActions.map((act) => {
                 const Icon = act.icon;
                 return (
@@ -985,7 +1068,7 @@ export default function App() {
             type="button"
             className={`fab-btn ${fabOpen ? 'open' : ''}`}
             onClick={() => setFabOpen((o) => !o)}
-            aria-label={lang === 'ta' ? 'விரைவு செயல்' : 'Quick Action'}
+            aria-label={trText(lang, 'ui.quick_action')}
             aria-expanded={fabOpen}
           >
             {fabOpen ? <X size={22} strokeWidth={2} /> : <Plus size={22} strokeWidth={2.2} />}
