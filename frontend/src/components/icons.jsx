@@ -35,7 +35,6 @@ import {
   faKey,
   faLayerGroup,
   faTableCellsLarge,
-  faTableColumns,
   faLock,
   faRightFromBracket,
   faLocationDot,
@@ -116,7 +115,27 @@ export const Info = makeFaIcon(faCircleInfo);
 export const KeyRound = makeFaIcon(faKey);
 export const Layers = makeFaIcon(faLayerGroup);
 export const LayoutDashboard = makeFaIcon(faTableCellsLarge);
-export const PanelLeft = makeFaIcon(faTableColumns);
+export function PanelLeft({ size = 16, className = '', style, ...rest }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      style={{ flexShrink: 0, ...style }}
+      aria-hidden="true"
+      {...rest}
+    >
+      <rect width="18" height="18" x="3" y="3" rx="2" />
+      <path d="M9 3v18" />
+    </svg>
+  );
+}
 export const Lock = makeFaIcon(faLock);
 export const LogOut = makeFaIcon(faRightFromBracket);
 export const MapPin = makeFaIcon(faLocationDot);

@@ -323,20 +323,37 @@ a:hover { text-decoration: underline; }
   display: flex;
   flex-direction: column;
   transform: translateZ(0);
-  transition: width 200ms ease-out, transform 200ms ease-out;
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .sidebar.collapsed {
   width: var(--sidebar-collapsed);
 }
 
-.sidebar.collapsed .brand-mark,
+.sidebar .brand-text,
+.sidebar .nav-item-left span,
+.sidebar .nav-badge,
+.sidebar .sidebar-footer-label {
+  white-space: nowrap;
+  overflow: hidden;
+  transition: opacity 150ms ease, max-width 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sidebar.collapsed .brand-mark {
+  display: none;
+}
+
 .sidebar.collapsed .brand-text,
-.sidebar.collapsed .nav-group-label,
 .sidebar.collapsed .nav-item-left span,
 .sidebar.collapsed .nav-badge,
+.sidebar.collapsed .sidebar-footer-label {
+  opacity: 0;
+  max-width: 0;
+  pointer-events: none;
+}
+
+.sidebar.collapsed .nav-group-label,
 .sidebar.collapsed .sidebar-user-info,
-.sidebar.collapsed .sidebar-footer-label,
 .sidebar.collapsed .sidebar-footer-powered {
   display: none;
 }
@@ -347,16 +364,14 @@ a:hover { text-decoration: underline; }
 }
 
 .sidebar.collapsed .nav-item {
-  justify-content: center;
   width: 44px;
-  height: 44px;
-  margin: 0 auto;
-  padding: 0;
+  height: 40px;
+  padding: 0 12px;
+  gap: 0;
 }
 
 .sidebar.collapsed .nav-item-left {
   gap: 0;
-  justify-content: center;
 }
 
 .sidebar.collapsed .sidebar-footer {
@@ -369,6 +384,7 @@ a:hover { text-decoration: underline; }
   height: 40px;
   min-width: 40px;
   padding: 0;
+  gap: 0;
   border-radius: 12px;
 }
 
@@ -378,19 +394,18 @@ a:hover { text-decoration: underline; }
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  border-radius: 8px;
+  border: none;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   cursor: pointer;
   flex-shrink: 0;
   margin-left: auto;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .sidebar-collapse-btn:hover {
-  background: var(--bg-elevated);
-  border-color: var(--border);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
   color: var(--text-primary);
 }
 
@@ -414,6 +429,17 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  animation: sidebarTooltipIn 120ms ease-out;
+}
+@keyframes sidebarTooltipIn {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) translateX(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) translateX(0);
+  }
 }
 
 .sidebar.collapsed .sidebar-collapse-btn {
@@ -465,7 +491,7 @@ a:hover { text-decoration: underline; }
 
 .sidebar-nav {
   flex: 1;
-  padding: var(--space-3) var(--space-2);
+  padding: var(--space-3) 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -487,8 +513,10 @@ a:hover { text-decoration: underline; }
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: 8px var(--space-3);
+  height: 40px;
+  padding: 0 12px;
   border-radius: 12px;
+  overflow: hidden;
   color: var(--text-secondary);
   background: transparent;
   border: none;
@@ -521,6 +549,12 @@ a:hover { text-decoration: underline; }
   align-items: center;
   gap: 10px;
   min-width: 0;
+  flex: 1;
+}
+.nav-item-left svg {
+  flex-shrink: 0;
+  width: 18px !important;
+  height: 18px !important;
 }
 .nav-item-left span {
   overflow: hidden;
@@ -584,7 +618,7 @@ a:hover { text-decoration: underline; }
   background-color: var(--bg-main);
   background-image: var(--bg-top-gradient);
   background-repeat: no-repeat;
-  transition: margin-left 200ms ease-out;
+  transition: margin-left 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .main-area.sidebar-collapsed {
@@ -3050,14 +3084,19 @@ html, body {
   .loading-spinner { animation: none !important; border-top-color: var(--primary); }
   .more-sheet,
   .topbar-title,
-  .topbar-right .icon-btn-dot { animation: none !important; }
+  .topbar-right .icon-btn-dot,
+  .sidebar-collapsed-tooltip { animation: none !important; }
   .topbar,
   .topbar-control,
   .topbar-profile,
   .topbar-lang .lang-toggle-indicator,
   .sidebar,
   .main-area,
-  .sidebar-collapse-btn { transition: none !important; }
+  .sidebar-collapse-btn,
+  .sidebar .brand-text,
+  .sidebar .nav-item-left span,
+  .sidebar .nav-badge,
+  .sidebar .sidebar-footer-label { transition: none !important; }
 }
 
 /* Loan card: main area + outstanding are real buttons (no nested interactive controls). */
