@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Sun, Moon } from 'lucide-react';
+import { trText } from '../i18n/translations';
 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'fp_theme';
@@ -65,21 +66,24 @@ export function ThemeProvider({ children }) {
   );
 }
 
+const THEME_PROVIDER_ERROR = 'useTheme must be used within ThemeProvider';
+
 export function useTheme() {
   const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
+  if (!ctx) throw new Error(THEME_PROVIDER_ERROR);
   return ctx;
 }
 
-export function ThemeToggle({ className = '' }) {
+export function ThemeToggle({ className = '', lang = 'en' }) {
   const { isDark, toggleTheme } = useTheme();
+  const label = isDark ? trText(lang, 'ui.switch_to_light_mode') : trText(lang, 'ui.switch_to_dark_mode');
   return (
     <button
       type="button"
       className={`icon-btn theme-toggle-btn ${className}`.trim()}
       onClick={toggleTheme}
-      title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      aria-label={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      title={label}
+      aria-label={label}
     >
       {isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
     </button>

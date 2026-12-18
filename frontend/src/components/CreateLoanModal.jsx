@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, FileSpreadsheet } from 'lucide-react';
 import { apiFetch } from '../api/client';
-import { formatINR } from '../i18n/translations';
+import { formatINR, trText } from '../i18n/translations';
 
 export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   const [customers, setCustomers] = useState([]);
@@ -73,16 +73,16 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           <div>
             <h2 className="modal-title">
               <FileSpreadsheet size={20} style={{ color: 'var(--primary)', verticalAlign: '-4px', marginRight: 6 }} />
-              {lang === 'ta' ? 'புதிய கடன் உருவாக்கு' : 'Create New Loan'}
+              {trText(lang, 'ui.create_new_loan')}
             </h2>
           </div>
-          <button className="btn btn-secondary btn-sm btn-icon" onClick={onClose}><X size={16} /></button>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={onClose} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="grid-12" style={{ gap: 12 }}>
             <div className="col-6 form-group">
-              <label className="form-label">Borrower *</label>
+              <label className="form-label">{trText(lang, 'ui.borrower_required')}</label>
               <select className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -92,45 +92,45 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
               </select>
             </div>
             <div className="col-6 form-group">
-              <label className="form-label">Loan Type</label>
+              <label className="form-label">{trText(lang, 'ui.loan_type')}</label>
               <input className="input" value={loanType} onChange={(e) => setLoanType(e.target.value)} />
             </div>
 
             <div className="col-4 form-group">
-              <label className="form-label">Principal Amount (₹) *</label>
+              <label className="form-label">{trText(lang, 'ui.principal_amount')} *</label>
               <input type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} required min={1000} />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">Interest Rate (%)</label>
+              <label className="form-label">{trText(lang, 'ui.interest_rate')}</label>
               <input type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} required />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">Rate Period</label>
+              <label className="form-label">{trText(lang, 'ui.rate_period')}</label>
               <select className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
-                <option value="annual">% p.a.</option>
-                <option value="monthly">% / month</option>
+                <option value="annual">{trText(lang, 'ui.per_annum')}</option>
+                <option value="monthly">{trText(lang, 'ui.rate_period_monthly')}</option>
               </select>
             </div>
 
             <div className="col-4 form-group">
-              <label className="form-label">Interest Method</label>
+              <label className="form-label">{trText(lang, 'ui.interest_method')}</label>
               <select className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
-                <option value="reducing">Reducing Balance</option>
-                <option value="flat">Flat Rate</option>
+                <option value="reducing">{trText(lang, 'ui.reducing_balance')}</option>
+                <option value="flat">{trText(lang, 'ui.flat_rate')}</option>
               </select>
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">Tenure (Months) *</label>
+              <label className="form-label">{trText(lang, 'ui.tenure_months')} *</label>
               <input type="number" className="input tabular" value={tenure} onChange={(e) => setTenure(e.target.value)} required min={1} max={120} />
             </div>
             <div className="col-4 form-group">
-              <label className="form-label">Disbursement Date</label>
+              <label className="form-label">{trText(lang, 'ui.disbursement_date')}</label>
               <input type="date" className="input" value={disbursementDate} onChange={(e) => setDisbursementDate(e.target.value)} />
             </div>
 
             <div className="col-12 form-group">
-              <label className="form-label">Collateral / Security Note</label>
-              <input className="input" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder="e.g., Shop lease, gold pledge, PDCs" />
+              <label className="form-label">{trText(lang, 'ui.collateral_security_note')}</label>
+              <input className="input" value={collateral} onChange={(e) => setCollateral(e.target.value)} placeholder={trText(lang, 'ui.collateral_placeholder')} />
             </div>
           </div>
 
@@ -138,15 +138,15 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
             <div className="callout" style={{ marginBottom: 16 }}>
               <div className="split-row">
                 <div className="split-item">
-                  <span className="split-label">Calculated EMI</span>
-                  <span className="split-value tabular text-primary-accent text-lg">{formatINR(preview.emi_amount)}/mo</span>
+                  <span className="split-label">{trText(lang, 'ui.calculated_emi')}</span>
+                  <span className="split-value tabular text-primary-accent text-lg">{formatINR(preview.emi_amount)}{trText(lang, 'ui.per_month')}</span>
                 </div>
                 <div className="split-item">
-                  <span className="split-label">Total Interest</span>
+                  <span className="split-label">{trText(lang, 'ui.total_interest')}</span>
                   <span className="split-value tabular text-warning">{formatINR(preview.total_interest)}</span>
                 </div>
                 <div className="split-item">
-                  <span className="split-label">Total Payable</span>
+                  <span className="split-label">{trText(lang, 'ui.total_payable')}</span>
                   <span className="split-value tabular">{formatINR(preview.total_payable)}</span>
                 </div>
               </div>
@@ -154,9 +154,9 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           )}
 
           <div className="modal-footer">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button type="button" className="btn btn-secondary" onClick={onClose}>{trText(lang, 'ui.cancel')}</button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Creating Loan...' : 'Disburse & Generate Schedule'}
+              {submitting ? trText(lang, 'ui.creating_loan') : trText(lang, 'ui.disburse_generate_schedule')}
             </button>
           </div>
         </form>

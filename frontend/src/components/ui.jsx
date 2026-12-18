@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
+import { trText } from '../i18n/translations';
 
 /* ============================================================================
    FinancePro — Shared UI primitives
@@ -147,7 +148,7 @@ export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit
 }
 
 /* ---------- Pagination ---------- */
-export function Pagination({ page, totalPages, total, pageSize, onPageChange }) {
+export function Pagination({ page, totalPages, total, pageSize, onPageChange, lang = 'en' }) {
   if (totalPages <= 1) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(page * pageSize, total);
@@ -177,7 +178,7 @@ export function Pagination({ page, totalPages, total, pageSize, onPageChange }) 
           className="page-btn"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          aria-label="Previous page"
+          aria-label={trText(lang, 'ui.previous_page')}
         >
           <ChevronLeft size={15} />
         </button>
@@ -200,7 +201,7 @@ export function Pagination({ page, totalPages, total, pageSize, onPageChange }) 
           className="page-btn"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          aria-label="Next page"
+          aria-label={trText(lang, 'ui.next_page')}
         >
           <ChevronRight size={15} />
         </button>
@@ -210,9 +211,9 @@ export function Pagination({ page, totalPages, total, pageSize, onPageChange }) 
 }
 
 /* ---------- Breadcrumb ---------- */
-export function Breadcrumb({ items = [] }) {
+export function Breadcrumb({ items = [], lang = 'en' }) {
   return (
-    <nav className="breadcrumb" aria-label="Breadcrumb">
+    <nav className="breadcrumb" aria-label={trText(lang, 'ui.breadcrumb')}>
       {items.map((it, i) => {
         const last = i === items.length - 1;
         return (
@@ -280,6 +281,8 @@ export function LineChart({
   height = 220,
   formatValue = (v) => v,
   formatX = (l) => l,
+  ariaLabel,
+  lang = 'en',
 }) {
   // series: [{ name, color, data: [numbers] }]
   const width = 720;
@@ -304,9 +307,10 @@ export function LineChart({
   // Y grid lines (4 ticks)
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => min + range * t);
 
+  const chartLabel = ariaLabel || trText(lang, 'ui.chart');
   return (
-    <div className="chart-scroll">
-      <svg viewBox={`0 0 ${width} ${height}`} className="chart-area" preserveAspectRatio="none" role="img">
+    <div className="chart-scroll" tabIndex={0} role="region" aria-label={ariaLabel || trText(lang, 'ui.chart_scroll_hint')}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="chart-area" preserveAspectRatio="none" role="img" aria-label={chartLabel}>
         <defs>
           <linearGradient id="chart-gradient" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.32" />
@@ -371,6 +375,8 @@ export function BarChart({
   height = 220,
   color = 'var(--primary)',
   formatValue = (v) => v,
+  ariaLabel,
+  lang = 'en',
 }) {
   // data: [{ label, value, color? }]
   const width = 720;
@@ -387,9 +393,10 @@ export function BarChart({
   const barW = (innerW / data.length) * 0.55;
   const gap = (innerW / data.length) * 0.45;
 
+  const chartLabel = ariaLabel || trText(lang, 'ui.chart');
   return (
-    <div className="chart-scroll">
-      <svg viewBox={`0 0 ${width} ${height}`} className="chart-area" preserveAspectRatio="none" role="img">
+    <div className="chart-scroll" tabIndex={0} role="region" aria-label={ariaLabel || trText(lang, 'ui.chart_scroll_hint')}>
+      <svg viewBox={`0 0 ${width} ${height}`} className="chart-area" preserveAspectRatio="none" role="img" aria-label={chartLabel}>
         {ticks.map((t, i) => {
           const y = padT + innerH - (t / max) * innerH;
           return (
@@ -420,7 +427,7 @@ export function BarChart({
 }
 
 /* ---------- Donut chart ---------- */
-export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel, centerValue }) {
+export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel, centerValue, ariaLabel, lang = 'en' }) {
   // data: [{ label, value, color }]
   const total = data.reduce((s, d) => s + (d.value || 0), 0);
   const radius = (size - thickness) / 2;
@@ -432,7 +439,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', justifyContent: 'center' }}>
       <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-        <svg width={size} height={size} role="img">
+        <svg width={size} height={size} role="img" aria-label={ariaLabel || centerLabel || trText(lang, 'ui.chart')}>
           <circle cx={cx} cy={cy} r={radius} className="donut-track" strokeWidth={thickness} />
           {total > 0 &&
             data.map((d, i) => {
