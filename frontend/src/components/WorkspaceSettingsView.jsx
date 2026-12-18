@@ -19,15 +19,26 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { formatINR } from '../i18n/translations';
+import { formatINR, trText, trFormat } from '../i18n/translations';
 import ReasonModal from './ReasonModal';
 
 const OPERATING_MODES = [
-  { id: 'solo', enTitle: 'Solo Lender', taTitle: 'தனிநபர் கடன் வழங்குநர்' },
-  { id: 'small', enTitle: 'Small Business', taTitle: 'சிறு வணிகம்' },
-  { id: 'medium', enTitle: 'Medium Business', taTitle: 'நடுத்தர வணிகம்' },
-  { id: 'enterprise', enTitle: 'Enterprise', taTitle: 'பெருநிறுவனம்' },
+  { id: 'solo', labelKey: 'ui.mode_solo_lender' },
+  { id: 'small', labelKey: 'ui.mode_small_business' },
+  { id: 'medium', labelKey: 'ui.mode_medium_business' },
+  { id: 'enterprise', labelKey: 'ui.mode_enterprise_full' },
 ];
+
+const MODE_LABEL_KEYS = {
+  solo: 'ui.mode_solo_lender',
+  small: 'ui.mode_small_business',
+  medium: 'ui.mode_medium_business',
+  enterprise: 'ui.mode_enterprise_full',
+};
+
+function modeLabel(lang, mode) {
+  return trText(lang, MODE_LABEL_KEYS[mode] || 'ui.mode_medium_business');
+}
 
 const MODE_DEFAULT_MODULES = {
   solo: ['dashboard', 'customers', 'loans', 'payments', 'calculator', 'communications', 'reports', 'settings'],
@@ -37,16 +48,16 @@ const MODE_DEFAULT_MODULES = {
 };
 
 const ALL_MODULES = [
-  { id: 'dashboard', en: 'Dashboard', ta: 'முகப்பு' },
-  { id: 'customers', en: 'Customers', ta: 'வாடிக்கையாளர்கள்' },
-  { id: 'loans', en: 'Loans', ta: 'கடன்கள்' },
-  { id: 'payments', en: 'Payments & Receipts', ta: 'வசூல் & ரசீது' },
-  { id: 'calculator', en: 'EMI Calculator', ta: 'EMI கணிப்பான்' },
-  { id: 'communications', en: 'Communications', ta: 'தொடர்பு மையம்' },
-  { id: 'reports', en: 'Reports & Analytics', ta: 'அறிக்கைகள்' },
-  { id: 'branches', en: 'Branches & Teams', ta: 'கிளைகள் & குழுக்கள்' },
-  { id: 'audit', en: 'Audit Logs', ta: 'தணிக்கை பதிவுகள்' },
-  { id: 'settings', en: 'Settings', ta: 'அமைப்புகள்' },
+  { id: 'dashboard', labelKey: 'ui.module_dashboard' },
+  { id: 'customers', labelKey: 'ui.module_customers' },
+  { id: 'loans', labelKey: 'ui.module_loans' },
+  { id: 'payments', labelKey: 'ui.module_payments' },
+  { id: 'calculator', labelKey: 'ui.module_calculator' },
+  { id: 'communications', labelKey: 'ui.module_communications' },
+  { id: 'reports', labelKey: 'ui.module_reports' },
+  { id: 'branches', labelKey: 'ui.module_branches' },
+  { id: 'audit', labelKey: 'ui.module_audit' },
+  { id: 'settings', labelKey: 'ui.module_settings' },
 ];
 
 export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) {
@@ -198,7 +209,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
         }),
       });
       await refreshWorkspace();
-      setMessage(lang === 'ta' ? 'நிறுவன விவரம் சேமிக்கப்பட்டது.' : 'Organization profile updated.');
+      setMessage(trText(lang, 'ui.organization_profile_updated'));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -216,11 +227,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
         body: JSON.stringify({ approval_limit: Number(limitDrafts[role.id] || 0) }),
       });
       await loadStaffDirectory();
-      setMessage(
-        lang === 'ta'
-          ? `${role.name} ஒப்புதல் வரம்பு புதுப்பிக்கப்பட்டது.`
-          : `Updated approval limit for ${role.name}.`
-      );
+      setMessage(trFormat(lang, 'ui.role_limit_updated', { role: role.name }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -277,7 +284,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
       if (editOrgTarget.id === organization?.id) {
         await refreshWorkspace();
       }
-      setMessage(lang === 'ta' ? 'நிறுவன இயக்க முறை புதுப்பிக்கப்பட்டது.' : 'Organization mode and modules updated.');
+      setMessage(trText(lang, 'ui.organization_mode_and_modules_updated'));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -378,7 +385,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
       {!isOwnerOrSuper && (
         <div className="row row-end">
           <span className="pill-meta">
-            <Lock size={12} /> {lang === 'ta' ? 'படிக்க மட்டும்' : 'Read-only'}
+            <Lock size={12} /> {trText(lang, 'ui.read_only_2')}
           </span>
         </div>
       )}
@@ -390,7 +397,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
         </div>
       )}
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <AlertTriangle size={18} />
           <span>{error}</span>
         </div>
@@ -402,27 +409,27 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
         <div className="row row-between row-wrap row-gap-3" style={{ marginBottom: 12 }}>
           <div>
             <div className="text-xs muted" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-              {lang === 'ta' ? 'செயலில் உள்ள திட்ட சுருக்கம்' : 'Active Plan Summary'}
+              {trText(lang, 'ui.active_plan_summary')}
             </div>
             <div className="row row-gap-2 row-wrap" style={{ marginTop: 4 }}>
               <span className="text-xl font-semibold">{organization?.name}</span>
-              <span className="pill-meta pill-meta-primary" style={{ textTransform: 'uppercase' }}>
-                {operatingMode}
+              <span className="pill-meta pill-meta-primary">
+                {modeLabel(lang, operatingMode)}
               </span>
               <span className="chip">{organization?.currency || 'INR'} (₹)</span>
               <span className="chip">
-                {enabledModules.length} {lang === 'ta' ? 'தொகுதிகள்' : 'modules enabled'}
+                {enabledModules.length} {trText(lang, 'ui.modules_enabled')}
               </span>
             </div>
           </div>
           <div className="row row-gap-3 row-wrap text-sm" style={{ gap: '12px 16px' }}>
             <div>
-              <span className="muted">{lang === 'ta' ? 'வரம்பு:' : 'Scope:'} </span>
+              <span className="muted">{trText(lang, 'ui.scope_2')} </span>
               <strong style={{ textTransform: 'uppercase' }}>{recordScope}</strong>
             </div>
             <span className="muted" aria-hidden="true">•</span>
             <div>
-              <span className="muted">{lang === 'ta' ? 'ஒப்புதல்:' : 'Approval Limit:'} </span>
+              <span className="muted">{trText(lang, 'ui.approval_limit')} </span>
               <strong className="tabular">{formatINR(approvalLimit)}</strong>
             </div>
           </div>
@@ -432,7 +439,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             const mod = ALL_MODULES.find((m) => m.id === modId);
             return (
               <span key={modId} className="chip" style={{ fontSize: 11 }}>
-                {mod ? (lang === 'ta' ? mod.ta : mod.en) : modId}
+                {mod ? trText(lang, mod.labelKey) : modId}
               </span>
             );
           })}
@@ -440,9 +447,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
         <div className="text-xs muted row row-gap-2">
           <Info size={13} />
           <span className="tamil-text">
-            {lang === 'ta'
-              ? 'இயக்க முறை அல்லது தொகுதிகளை மேம்படுத்த Platform Super Admin-ஐ தொடர்பு கொள்ளவும்.'
-              : 'Contact Platform Super Admin to upgrade operating mode or enabled modules.'}
+            {trText(lang, 'ui.contact_platform_super_admin_to_upgrade_operatin')}
           </span>
         </div>
       </div>
@@ -455,17 +460,15 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div>
               <h2 className="card-title tamil-text">
                 <Building2 size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'நிறுவனங்கள் & வணிக நிர்வாகிகள் (Super Admin)' : 'Organizations & Business Admins'}
+                {trText(lang, 'ui.organizations_business_admins')}
               </h2>
               <p className="card-subtitle tamil-text">
-                {lang === 'ta'
-                  ? 'புதிய கடன் நிறுவனங்களை உருவாக்கி அவற்றின் இயக்க முறை மற்றும் தொகுதிகளை நிர்வகிக்கவும்.'
-                  : 'Onboard new lending organizations and configure their operating mode and enabled modules.'}
+                {trText(lang, 'ui.onboard_new_lending_organizations_and_configure')}
               </p>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowCreateOrg(true)}>
               <Plus size={15} />
-              {lang === 'ta' ? 'புதிய நிறுவனம் உருவாக்கு' : 'Create Organization & Business Admin'}
+              {trText(lang, 'ui.create_organization_business_admin')}
             </button>
           </div>
 
@@ -473,7 +476,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div className="alert alert-success" style={{ marginBottom: 14, flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
               <div className="row row-between" style={{ width: '100%' }}>
                 <strong>
-                  {lang === 'ta' ? 'நிறுவனம் & வணிக உரிமையாளர் உருவாக்கப்பட்டது!' : 'Organization & Business Admin Created'}
+                  {trText(lang, 'ui.organization_business_admin_created_2')}
                 </strong>
                 <button
                   type="button"
@@ -484,11 +487,11 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                     );
                   }}
                 >
-                  <Copy size={12} /> Copy
+                  <Copy size={12} aria-hidden="true" /> {trText(lang, 'ui.copy')}
                 </button>
               </div>
               <div className="text-sm tabular">
-                Org: <strong>{onboardedCreds.organization}</strong> • Login: <strong>{onboardedCreds.email}</strong> • Password: <strong>{onboardedCreds.initial_password}</strong>
+                {trText(lang, 'ui.org_colon')} <strong>{onboardedCreds.organization}</strong> • {trText(lang, 'ui.login_colon')} <strong>{onboardedCreds.email}</strong> • {trText(lang, 'ui.password_colon')} <strong>{onboardedCreds.initial_password}</strong>
               </div>
             </div>
           )}
@@ -497,11 +500,11 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <table className="table">
               <thead>
                 <tr>
-                  <th>{lang === 'ta' ? 'நிறுவனம்' : 'Organization'}</th>
-                  <th>{lang === 'ta' ? 'இயக்க முறை' : 'Mode'}</th>
-                  <th>{lang === 'ta' ? 'தொகுதிகள்' : 'Modules'}</th>
-                  <th>{lang === 'ta' ? 'கிளைகள் / பயனர்கள்' : 'Branches / Users'}</th>
-                  <th>{lang === 'ta' ? 'செயல்கள்' : 'Actions'}</th>
+                  <th>{trText(lang, 'ui.organization')}</th>
+                  <th>{trText(lang, 'ui.mode_2')}</th>
+                  <th>{trText(lang, 'ui.modules')}</th>
+                  <th>{trText(lang, 'ui.branches_users')}</th>
+                  <th>{trText(lang, 'ui.actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -533,7 +536,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                         }}
                       >
                         <Pencil size={13} />
-                        {lang === 'ta' ? 'முறை / தொகுதி திருத்து' : 'Edit Mode & Modules'}
+                        {trText(lang, 'ui.edit_mode_modules')}
                       </button>
                     </td>
                   </tr>
@@ -551,38 +554,36 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div>
               <h2 className="card-title tamil-text">
                 <Settings size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'நிறுவன சுயவிவரம்' : 'Organization Profile'}
+                {trText(lang, 'ui.organization_profile')}
               </h2>
               <p className="card-subtitle tamil-text">
-                {lang === 'ta'
-                  ? 'நிறுவனத்தின் பெயர், தொடர்பு எண், முகவரி மற்றும் ரசீது முன்னொட்டைப் புதுப்பிக்கவும்.'
-                  : 'Update company display name, contact phone, address, and loan/receipt prefix.'}
+                {trText(lang, 'ui.update_company_display_name_contact_phone_addres')}
               </p>
             </div>
           </div>
           <form onSubmit={handleSaveOrgProfile}>
             <div className="grid-12" style={{ gap: 12 }}>
               <div className="col-6 form-group">
-                <label className="form-label">{lang === 'ta' ? 'நிறுவனத்தின் பெயர் *' : 'Company Display Name *'}</label>
-                <input className="input" required disabled={!canWrite} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
+                <label className="form-label" htmlFor="ws-org-name">{trText(lang, 'ui.company_display_name')}</label>
+                <input id="ws-org-name" className="input" required disabled={!canWrite} value={orgName} onChange={(e) => setOrgName(e.target.value)} />
               </div>
               <div className="col-6 form-group">
-                <label className="form-label">{lang === 'ta' ? 'தொடர்பு தொலைபேசி' : 'Contact Phone'}</label>
-                <input className="input" disabled={!canWrite} value={orgPhone} onChange={(e) => setOrgPhone(e.target.value)} placeholder="+91 98400 00000" />
+                <label className="form-label" htmlFor="ws-org-phone">{trText(lang, 'ui.contact_phone_2')}</label>
+                <input id="ws-org-phone" className="input" disabled={!canWrite} value={orgPhone} onChange={(e) => setOrgPhone(e.target.value)} placeholder="+91 98400 00000" />
               </div>
               <div className="col-8 form-group">
-                <label className="form-label">{lang === 'ta' ? 'முகவரி' : 'Registered Address'}</label>
-                <input className="input" disabled={!canWrite} value={orgAddress} onChange={(e) => setOrgAddress(e.target.value)} placeholder="Anna Salai, Chennai" />
+                <label className="form-label" htmlFor="ws-org-address">{trText(lang, 'ui.registered_address')}</label>
+                <input id="ws-org-address" className="input" disabled={!canWrite} value={orgAddress} onChange={(e) => setOrgAddress(e.target.value)} placeholder={trText(lang, 'ui.address_placeholder')} />
               </div>
               <div className="col-4 form-group">
-                <label className="form-label">{lang === 'ta' ? 'கடன் / ரசீது முன்னொட்டு' : 'Loan / Receipt Prefix'}</label>
-                <input className="input" disabled={!canWrite} value={loanPrefix} onChange={(e) => setLoanPrefix(e.target.value)} placeholder="KAV-LN" />
+                <label className="form-label" htmlFor="ws-loan-prefix">{trText(lang, 'ui.loan_receipt_prefix')}</label>
+                <input id="ws-loan-prefix" className="input" disabled={!canWrite} value={loanPrefix} onChange={(e) => setLoanPrefix(e.target.value)} placeholder={trText(lang, 'ui.loan_prefix_placeholder')} />
               </div>
             </div>
             {canWrite && (
               <div className="row row-end">
                 <button type="submit" className="btn btn-primary" disabled={savingProfile}>
-                  {savingProfile ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Saving...') : (lang === 'ta' ? 'விவரத்தை சேமி' : 'Save Profile')}
+                  {savingProfile ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_profile'))}
                 </button>
               </div>
             )}
@@ -597,12 +598,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div>
               <h2 className="card-title tamil-text">
                 <ShieldCheck size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'பங்கு ஒப்புதல் வரம்புகள்' : 'Role Approval Limits'}
+                {trText(lang, 'ui.role_approval_limits')}
               </h2>
               <p className="card-subtitle tamil-text">
-                {lang === 'ta'
-                  ? 'கிளை மேலாளர் மற்றும் கடன் அதிகாரிகளுக்கான அதிகபட்ச கடன் ஒப்புதல் வரம்பை அமைக்கவும்.'
-                  : 'Configure maximum loan principal approval limits for Branch Managers and Loan Officers.'}
+                {trText(lang, 'ui.configure_maximum_loan_principal_approval_limits')}
               </p>
             </div>
           </div>
@@ -610,10 +609,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <table className="table">
               <thead>
                 <tr>
-                  <th>{lang === 'ta' ? 'பங்கு' : 'Role'}</th>
-                  <th>{lang === 'ta' ? 'பதிவு வரம்பு' : 'Record Scope'}</th>
-                  <th>{lang === 'ta' ? 'ஒப்புதல் வரம்பு (₹)' : 'Approval Limit (₹)'}</th>
-                  {canWrite && <th>{lang === 'ta' ? 'செயல்' : 'Action'}</th>}
+                  <th>{trText(lang, 'ui.role')}</th>
+                  <th>{trText(lang, 'ui.record_scope')}</th>
+                  <th>{trText(lang, 'ui.approval_limit_2')}</th>
+                  {canWrite && <th>{trText(lang, 'ui.action')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -644,7 +643,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                           disabled={savingRoleId === r.id}
                           onClick={() => handleSaveRoleLimit(r)}
                         >
-                          {savingRoleId === r.id ? '...' : (lang === 'ta' ? 'சேமி' : 'Update')}
+                          {savingRoleId === r.id ? '...' : (trText(lang, 'ui.update'))}
                         </button>
                       </td>
                     )}
@@ -663,12 +662,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div>
               <h2 className="card-title tamil-text">
                 <UserPlus size={18} style={{ color: 'var(--primary)' }} />
-                {lang === 'ta' ? 'பணியாளர் கணக்குகள் & குழுக்கள்' : 'Staff Accounts & Provisioning'}
+                {trText(lang, 'ui.staff_accounts_provisioning')}
               </h2>
               <p className="card-subtitle tamil-text">
-                {lang === 'ta'
-                  ? 'புதிய பணியாளர்களைச் சேர்த்து, அவர்களின் கிளை மற்றும் பங்கு அணுகலை நிர்வகிக்கவும்.'
-                  : 'Create staff accounts, assign branches, and manage active/deactivated status.'}
+                {trText(lang, 'ui.create_staff_accounts_assign_branches_and_manage')}
               </p>
             </div>
           </div>
@@ -676,7 +673,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
           {canCreateUsers && (
             <>
               {userError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{userError}</span>
                 </div>
@@ -686,9 +683,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                 <div className="alert alert-success" style={{ marginBottom: 14, flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
                   <div className="row row-between" style={{ width: '100%' }}>
                     <strong>
-                      {lang === 'ta'
-                        ? 'பணியாளர் கணக்கு உருவாக்கப்பட்டது!'
-                        : 'Staff Account Created — Share these credentials'}
+                      {trText(lang, 'ui.staff_account_created_share_these_credentials')}
                     </strong>
                     <button
                       type="button"
@@ -702,11 +697,11 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                       }}
                     >
                       {copiedCreds ? <Check size={13} /> : <Copy size={13} />}
-                      {copiedCreds ? 'Copied' : 'Copy'}
+                      {copiedCreds ? trText(lang, 'ui.copied') : trText(lang, 'ui.copy')}
                     </button>
                   </div>
                   <div className="text-sm tabular">
-                    Login ID: <strong>{provisionedCreds.email}</strong> • Initial Password: <strong>{provisionedCreds.initial_password}</strong> • Role: <strong>{provisionedCreds.role}</strong> ({provisionedCreds.branch})
+                    {trText(lang, 'ui.login_id')}: <strong>{provisionedCreds.email}</strong> • {trText(lang, 'ui.initial_password')}: <strong>{provisionedCreds.initial_password}</strong> • {trText(lang, 'ui.role_colon')} <strong>{provisionedCreds.role}</strong> ({provisionedCreds.branch})
                   </div>
                 </div>
               )}
@@ -714,41 +709,44 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
               <form onSubmit={handleCreateUser}>
                 <div className="grid-12" style={{ gap: 12 }}>
                   <div className="col-4 form-group">
-                    <label className="form-label">{lang === 'ta' ? 'முழு பெயர் *' : 'Full Name *'}</label>
+                    <label className="form-label" htmlFor="ws-staff-name">{trText(lang, 'ui.full_name')}</label>
                     <input
+                      id="ws-staff-name"
                       className="input"
                       value={staffName}
                       onChange={(e) => setStaffName(e.target.value)}
-                      placeholder="Karthik S"
+                      placeholder={trText(lang, 'ui.staff_name_placeholder')}
                       required
                     />
                   </div>
                   <div className="col-4 form-group">
-                    <label className="form-label">{lang === 'ta' ? 'மின்னஞ்சல் / உள்நுழைவு ID *' : 'Email / Login ID *'}</label>
+                    <label className="form-label" htmlFor="ws-staff-email">{trText(lang, 'ui.email_login_id')}</label>
                     <input
+                      id="ws-staff-email"
                       type="email"
                       className="input"
                       value={staffEmail}
                       onChange={(e) => setStaffEmail(e.target.value)}
-                      placeholder="agent@kaveri.in"
+                      placeholder={trText(lang, 'ui.staff_email_placeholder')}
                       required
                     />
                   </div>
                   <div className="col-4 form-group">
-                    <label className="form-label">{lang === 'ta' ? 'ஆரம்ப கடவுச்சொல் *' : 'Initial Password *'}</label>
+                    <label className="form-label" htmlFor="ws-staff-password">{trText(lang, 'ui.initial_password')}</label>
                     <input
+                      id="ws-staff-password"
                       type="password"
                       className="input"
                       value={staffPassword}
                       onChange={(e) => setStaffPassword(e.target.value)}
-                      placeholder="Min 6 characters"
+                      placeholder={trText(lang, 'ui.min_6_characters')}
                       minLength={6}
                       required
                     />
                   </div>
                   <div className="col-4 form-group">
-                    <label className="form-label">{lang === 'ta' ? 'பங்கு (Role) *' : 'Role *'}</label>
-                    <select className="select" value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
+                    <label className="form-label" htmlFor="ws-staff-role">{trText(lang, 'ui.role_2')}</label>
+                    <select id="ws-staff-role" className="select" value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
                       {roles.map((r) => (
                         <option key={r.slug} value={r.slug}>
                           {r.name} ({r.record_scope})
@@ -757,8 +755,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                     </select>
                   </div>
                   <div className="col-4 form-group">
-                    <label className="form-label">{lang === 'ta' ? 'கிளை (Branch)' : 'Assigned Branch'}</label>
-                    <select className="select" value={staffBranchId} onChange={(e) => setStaffBranchId(e.target.value)}>
+                    <label className="form-label" htmlFor="ws-staff-branch">{trText(lang, 'ui.assigned_branch')}</label>
+                    <select id="ws-staff-branch" className="select" value={staffBranchId} onChange={(e) => setStaffBranchId(e.target.value)}>
                       {branches.map((b) => (
                         <option key={b.id} value={b.id}>
                           {b.name} ({b.code})
@@ -768,10 +766,11 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   </div>
                   {['branch_manager', 'loan_officer'].includes(staffRole) && (
                     <div className="col-4 form-group">
-                      <label className="form-label">
-                        {lang === 'ta' ? 'ஒப்புதல் வரம்பு (விருப்பம், ₹)' : 'Approval Limit Override (₹, optional)'}
+                      <label className="form-label" htmlFor="ws-staff-approval">
+                        {trText(lang, 'ui.approval_limit_override_optional')}
                       </label>
                       <input
+                        id="ws-staff-approval"
                         type="number"
                         min={0}
                         className="input"
@@ -795,9 +794,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                     }}
                   >
                     <div className="text-xs muted" style={{ marginBottom: 6 }}>
-                      {lang === 'ta' ? 'பங்கு அணுகல் முன்னோட்டம்:' : 'Role Access Preview:'}{' '}
+                      {trText(lang, 'ui.role_access_preview')}{' '}
                       <strong style={{ color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                        {selectedRolePreview.record_scope} scope
+                        {selectedRolePreview.record_scope} {trText(lang, 'ui.scope_label')}
                       </strong>
                     </div>
                     <div className="row row-wrap" style={{ gap: 5 }}>
@@ -814,8 +813,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   <button type="submit" className="btn btn-primary" disabled={creatingUser}>
                     <UserPlus size={15} />
                     {creatingUser
-                      ? lang === 'ta' ? 'உருவாக்குகிறது...' : 'Creating...'
-                      : lang === 'ta' ? 'பயனர் கணக்கு உருவாக்கு' : 'Create User Account'}
+                      ? trText(lang, 'ui.creating')
+                      : trText(lang, 'ui.create_user_account')}
                   </button>
                 </div>
               </form>
@@ -826,18 +825,18 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-inner)' }}>
               <div className="row row-between" style={{ marginBottom: 12 }}>
                 <h3 className="text-md font-semibold tamil-text">
-                  {lang === 'ta' ? 'பணியாளர் பட்டியல்' : 'Staff Accounts'} ({staffUsers.length})
+                  {trText(lang, 'ui.staff_accounts')} ({staffUsers.length})
                 </h3>
               </div>
               <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>{lang === 'ta' ? 'பெயர்' : 'Staff Member'}</th>
-                      <th>{lang === 'ta' ? 'பங்கு' : 'Role'}</th>
-                      <th>{lang === 'ta' ? 'கிளை' : 'Branch'}</th>
-                      <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
-                      {isOwnerOrSuper && canWrite && <th>{lang === 'ta' ? 'செயல்கள்' : 'Actions'}</th>}
+                      <th>{trText(lang, 'ui.staff_member')}</th>
+                      <th>{trText(lang, 'ui.role')}</th>
+                      <th>{trText(lang, 'ui.branch')}</th>
+                      <th>{trText(lang, 'ui.status')}</th>
+                      {isOwnerOrSuper && canWrite && <th>{trText(lang, 'ui.actions')}</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -858,15 +857,15 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                           <td className="muted">{u.branch_name || '—'}</td>
                           <td>
                             <span className={`badge badge-dot ${active ? 'badge-active' : 'badge-overdue'}`}>
-                              {active ? (lang === 'ta' ? 'செயலில்' : 'Active') : (lang === 'ta' ? 'முடக்கப்பட்டது' : 'Deactivated')}
+                              {active ? (trText(lang, 'ui.active')) : (trText(lang, 'ui.deactivated'))}
                             </span>
                           </td>
                           {isOwnerOrSuper && canWrite && (
                             <td>
                               {isSelf ? (
-                                <span className="pill-meta">{lang === 'ta' ? 'நீங்கள்' : 'You'}</span>
+                                <span className="pill-meta">{trText(lang, 'ui.you')}</span>
                               ) : !canManageTarget ? (
-                                <span className="pill-meta">{lang === 'ta' ? 'பாதுகாக்கப்பட்டது' : 'Protected'}</span>
+                                <span className="pill-meta">{trText(lang, 'ui.protected')}</span>
                               ) : (
                                 <div className="row row-gap-2" style={{ whiteSpace: 'nowrap' }}>
                                   {canUpdateUsers && (
@@ -886,7 +885,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                       }}
                                     >
                                       <Pencil size={13} />
-                                      {lang === 'ta' ? 'திருத்து' : 'Edit'}
+                                      {trText(lang, 'ui.edit')}
                                     </button>
                                   )}
                                   {canUpdateUsers && (
@@ -896,9 +895,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                       disabled={userActionBusy}
                                       title={
                                         u.can_hard_delete === false
-                                          ? (lang === 'ta'
-                                              ? 'செயல்பாட்டு வரலாறு உள்ளதால் முடக்க மட்டுமே முடியும்'
-                                              : 'Has operational history — deactivate instead of deleting')
+                                          ? (trText(lang, 'ui.has_operational_history_deactivate_instead_of_de'))
                                           : undefined
                                       }
                                       onClick={() => {
@@ -911,8 +908,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                     >
                                       {active ? <UserX size={13} /> : <UserCheck size={13} />}
                                       {active
-                                        ? (lang === 'ta' ? 'முடக்கு' : 'Deactivate')
-                                        : (lang === 'ta' ? 'செயல்படுத்து' : 'Reactivate')}
+                                        ? (trText(lang, 'ui.deactivate'))
+                                        : (trText(lang, 'ui.reactivate'))}
                                     </button>
                                   )}
                                   {canDeleteUsers && u.can_hard_delete === true && (
@@ -927,7 +924,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                                       }}
                                     >
                                       <Trash2 size={13} />
-                                      {lang === 'ta' ? 'நீக்கு' : 'Delete'}
+                                      {trText(lang, 'ui.delete')}
                                     </button>
                                   )}
                                 </div>
@@ -952,34 +949,36 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
-                  {lang === 'ta' ? 'புதிய நிறுவனம் & வணிக நிர்வாகி' : 'Create Organization & Business Admin'}
+                  {trText(lang, 'ui.create_organization_business_admin_2')}
                 </h2>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleCreateOrganization}>
               {createOrgError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{createOrgError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12, marginBottom: 14 }}>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நிறுவனத்தின் பெயர் *' : 'Organization Name *'}</label>
+                  <label className="form-label" htmlFor="ws-create-org-name">{trText(lang, 'ui.organization_name')}</label>
                   <input
+                    id="ws-create-org-name"
                     className="input"
                     required
                     value={orgForm.name}
                     onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
-                    placeholder="Cauvery Capital Pvt Ltd"
+                    placeholder={trText(lang, 'ui.org_name_placeholder')}
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'முதன்மை கிளை *' : 'Primary Branch Name *'}</label>
+                  <label className="form-label" htmlFor="ws-create-branch-name">{trText(lang, 'ui.primary_branch_name')}</label>
                   <input
+                    id="ws-create-branch-name"
                     className="input"
                     required
                     value={orgForm.branch_name}
@@ -987,8 +986,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   />
                 </div>
                 <div className="col-2 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'குறியீடு *' : 'Code *'}</label>
+                  <label className="form-label" htmlFor="ws-create-branch-code">{trText(lang, 'ui.code')}</label>
                   <input
+                    id="ws-create-branch-code"
                     className="input"
                     required
                     value={orgForm.branch_code}
@@ -996,8 +996,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'இயக்க முறை' : 'Operating Mode Preset'}</label>
+                  <label className="form-label" htmlFor="ws-create-mode">{trText(lang, 'ui.operating_mode_preset')}</label>
                   <select
+                    id="ws-create-mode"
                     className="select"
                     value={orgForm.operating_mode}
                     onChange={(e) => {
@@ -1011,17 +1012,17 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   >
                     {OPERATING_MODES.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {lang === 'ta' ? m.taTitle : m.enTitle}
+                        {trText(lang, m.labelKey)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நாணயம்' : 'Currency'}</label>
-                  <input className="input" value={orgForm.currency} onChange={(e) => setOrgForm({ ...orgForm, currency: e.target.value })} />
+                  <label className="form-label" htmlFor="ws-create-currency">{trText(lang, 'ui.currency')}</label>
+                  <input id="ws-create-currency" className="input" value={orgForm.currency} onChange={(e) => setOrgForm({ ...orgForm, currency: e.target.value })} />
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'செயல்படுத்தப்பட்ட தொகுதிகள்' : 'Enabled Modules'}</label>
+                  <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
                   <div className="row row-wrap" style={{ gap: 8 }}>
                     {ALL_MODULES.map((m) => {
                       const checked = orgForm.enabled_modules.includes(m.id);
@@ -1038,15 +1039,16 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                               setOrgForm({ ...orgForm, enabled_modules: next });
                             }}
                           />
-                          <span>{lang === 'ta' ? m.ta : m.en}</span>
+                          <span>{trText(lang, m.labelKey)}</span>
                         </label>
                       );
                     })}
                   </div>
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'உரிமையாளர் பெயர் *' : 'Business Owner Name *'}</label>
+                  <label className="form-label" htmlFor="ws-create-owner-name">{trText(lang, 'ui.business_owner_name')}</label>
                   <input
+                    id="ws-create-owner-name"
                     className="input"
                     required
                     value={orgForm.owner_name}
@@ -1054,8 +1056,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'உரிமையாளர் மின்னஞ்சல் *' : 'Owner Email *'}</label>
+                  <label className="form-label" htmlFor="ws-create-owner-email">{trText(lang, 'ui.owner_email')}</label>
                   <input
+                    id="ws-create-owner-email"
                     type="email"
                     className="input"
                     required
@@ -1064,8 +1067,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'ஆரம்ப கடவுச்சொல் *' : 'Initial Password *'}</label>
+                  <label className="form-label" htmlFor="ws-create-owner-password">{trText(lang, 'ui.initial_password')}</label>
                   <input
+                    id="ws-create-owner-password"
                     type="password"
                     className="input"
                     required
@@ -1077,10 +1081,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowCreateOrg(false)}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={creatingOrg}>
-                  {creatingOrg ? (lang === 'ta' ? 'உருவாக்குகிறது...' : 'Creating...') : (lang === 'ta' ? 'நிறுவனம் உருவாக்கு' : 'Create Organization')}
+                  {creatingOrg ? (trText(lang, 'ui.creating')) : (trText(lang, 'ui.create_organization'))}
                 </button>
               </div>
             </form>
@@ -1094,17 +1098,18 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
             <div className="modal-header">
               <div>
-                <h2 className="modal-title">{lang === 'ta' ? 'இயக்க முறை & தொகுதிகள்' : 'Edit Mode & Modules'}</h2>
+                <h2 className="modal-title">{trText(lang, 'ui.edit_mode_modules_2')}</h2>
                 <div className="modal-subtitle">{editOrgTarget.name}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrgTarget(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrgTarget(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveEditOrg}>
               <div className="form-group" style={{ marginBottom: 12 }}>
-                <label className="form-label">{lang === 'ta' ? 'இயக்க முறை' : 'Operating Mode'}</label>
+                <label className="form-label" htmlFor="ws-edit-org-mode">{trText(lang, 'ui.operating_mode')}</label>
                 <select
+                  id="ws-edit-org-mode"
                   className="select"
                   value={editOrgMode}
                   onChange={(e) => {
@@ -1115,13 +1120,13 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                 >
                   {OPERATING_MODES.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {lang === 'ta' ? m.taTitle : m.enTitle}
+                      {trText(lang, m.labelKey)}
                     </option>
                   ))}
                 </select>
               </div>
               <div className="form-group" style={{ marginBottom: 16 }}>
-                <label className="form-label">{lang === 'ta' ? 'செயல்படுத்தப்பட்ட தொகுதிகள்' : 'Enabled Modules'}</label>
+                <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
                 <div className="row row-wrap" style={{ gap: 8 }}>
                   {ALL_MODULES.map((m) => {
                     const checked = editOrgModules.includes(m.id);
@@ -1137,7 +1142,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                             );
                           }}
                         />
-                        <span>{lang === 'ta' ? m.ta : m.en}</span>
+                        <span>{trText(lang, m.labelKey)}</span>
                       </label>
                     );
                   })}
@@ -1145,10 +1150,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setEditOrgTarget(null)}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={savingOrgEdit}>
-                  {savingOrgEdit ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Saving...') : (lang === 'ta' ? 'சேமி' : 'Save Changes')}
+                  {savingOrgEdit ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
                 </button>
               </div>
             </form>
@@ -1163,25 +1168,26 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
-                  {lang === 'ta' ? 'பணியாளர் விவரம் திருத்து' : 'Edit Staff Member'}
+                  {trText(lang, 'ui.edit_staff_member')}
                 </h2>
                 <div className="modal-subtitle">{editTargetUser.email}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTargetUser(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTargetUser(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveEditUser}>
               {editUserError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{editUserError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12 }}>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'முழு பெயர் *' : 'Full Name *'}</label>
+                  <label className="form-label" htmlFor="ws-edit-user-name">{trText(lang, 'ui.full_name')}</label>
                   <input
+                    id="ws-edit-user-name"
                     className="input"
                     required
                     value={editForm.name}
@@ -1189,8 +1195,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'பங்கு (Role)' : 'Role'}</label>
+                  <label className="form-label" htmlFor="ws-edit-role">{trText(lang, 'ui.role_3')}</label>
                   <select
+                    id="ws-edit-role"
                     className="select"
                     value={editForm.role_slug}
                     disabled={editTargetUser.id === user?.id}
@@ -1204,8 +1211,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   </select>
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'கிளை (Branch)' : 'Branch'}</label>
+                  <label className="form-label" htmlFor="ws-edit-branch">{trText(lang, 'ui.branch_2')}</label>
                   <select
+                    id="ws-edit-branch"
                     className="select"
                     value={editForm.branch_id}
                     onChange={(e) => setEditForm({ ...editForm, branch_id: e.target.value })}
@@ -1218,14 +1226,15 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                   </select>
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">
-                    {lang === 'ta' ? 'புதிய கடவுச்சொல் (விருப்பம்)' : 'Reset Password (Optional)'}
+                  <label className="form-label" htmlFor="ws-edit-user-password">
+                    {trText(lang, 'ui.reset_password_optional')}
                   </label>
                   <input
+                    id="ws-edit-user-password"
                     type="password"
                     className="input"
                     minLength={6}
-                    placeholder={lang === 'ta' ? 'மாற்ற விரும்பினால் மட்டும் உள்ளிடவும்' : 'Leave blank to keep existing password'}
+                    placeholder={trText(lang, 'ui.leave_blank_to_keep_existing_password')}
                     value={editForm.password}
                     onChange={(e) => setEditForm({ ...editForm, password: e.target.value })}
                   />
@@ -1233,10 +1242,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setEditTargetUser(null)} disabled={userActionBusy}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={userActionBusy}>
-                  {userActionBusy ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Saving...') : (lang === 'ta' ? 'சேமி' : 'Save Changes')}
+                  {userActionBusy ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
                 </button>
               </div>
             </form>
@@ -1249,31 +1258,25 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
           lang={lang}
           title={
             reasonModalState.mode === 'delete'
-              ? (lang === 'ta' ? 'பயனர் கணக்கை நீக்கவா?' : 'Delete Staff Account?')
+              ? (trText(lang, 'ui.delete_staff_account'))
               : reasonModalState.mode === 'deactivate'
-                ? (lang === 'ta' ? 'பயனர் கணக்கை முடக்கவா?' : 'Deactivate Staff Account?')
-                : (lang === 'ta' ? 'பயனர் கணக்கை செயல்படுத்தவா?' : 'Reactivate Staff Account?')
+                ? (trText(lang, 'ui.deactivate_staff_account'))
+                : (trText(lang, 'ui.reactivate_staff_account'))
           }
           subtitle={`${reasonModalState.user.name} (${reasonModalState.user.email})`}
           description={
             reasonModalState.mode === 'delete'
-              ? (lang === 'ta'
-                  ? 'செயல்பாட்டு வரலாறு இல்லாததால் இந்தக் கணக்கை நிரந்தரமாக நீக்கலாம்.'
-                  : 'This account has zero operational history and will be permanently deleted.')
+              ? (trText(lang, 'ui.this_account_has_zero_operational_history_and_wi'))
               : reasonModalState.mode === 'deactivate'
-                ? (lang === 'ta'
-                    ? 'முடக்கப்பட்ட கணக்கு உள்நுழைய முடியாது, ஆனால் அனைத்து தணிக்கை பதிவுகளும் பாதுகாக்கப்படும்.'
-                    : 'Deactivating blocks login immediately while preserving all loan, payment, and audit history.')
-                : (lang === 'ta'
-                    ? 'இந்தக் கணக்கு மீண்டும் உள்நுழைய அனுமதிக்கப்படும்.'
-                    : 'This will restore sign-in access for this staff member.')
+                ? (trText(lang, 'ui.deactivating_blocks_login_immediately_while_pres'))
+                : (trText(lang, 'ui.this_will_restore_sign_in_access_for_this_staff'))
           }
           confirmLabel={
             reasonModalState.mode === 'delete'
-              ? (lang === 'ta' ? 'நிரந்தரமாக நீக்கு' : 'Delete Permanently')
+              ? (trText(lang, 'ui.delete_permanently'))
               : reasonModalState.mode === 'deactivate'
-                ? (lang === 'ta' ? 'கணக்கை முடக்கு' : 'Deactivate Account')
-                : (lang === 'ta' ? 'செயல்படுத்து' : 'Reactivate Account')
+                ? (trText(lang, 'ui.deactivate_account_2'))
+                : (trText(lang, 'ui.reactivate_account_2'))
           }
           confirmTone={reasonModalState.mode === 'reactivate' ? 'btn-primary' : 'btn-danger'}
           busy={userActionBusy}

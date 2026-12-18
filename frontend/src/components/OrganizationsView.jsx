@@ -20,13 +20,25 @@ import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState } from './ui';
 import ReasonModal from './ReasonModal';
+import { trText } from '../i18n/translations';
 
 const OPERATING_MODES = [
-  { id: 'solo', enTitle: 'Solo Lender', taTitle: 'தனிநபர் கடன் வழங்குநர்' },
-  { id: 'small', enTitle: 'Small Business', taTitle: 'சிறு வணிகம்' },
-  { id: 'medium', enTitle: 'Medium Business', taTitle: 'நடுத்தர வணிகம்' },
-  { id: 'enterprise', enTitle: 'Enterprise', taTitle: 'பெருநிறுவனம்' },
+  { id: 'solo', labelKey: 'ui.mode_solo_lender' },
+  { id: 'small', labelKey: 'ui.mode_small_business' },
+  { id: 'medium', labelKey: 'ui.mode_medium_business' },
+  { id: 'enterprise', labelKey: 'ui.mode_enterprise_full' },
 ];
+
+const MODE_LABEL_KEYS = {
+  solo: 'ui.mode_solo_lender',
+  small: 'ui.mode_small_business',
+  medium: 'ui.mode_medium_business',
+  enterprise: 'ui.mode_enterprise_full',
+};
+
+function modeLabel(lang, mode) {
+  return trText(lang, MODE_LABEL_KEYS[mode] || 'ui.mode_medium_business');
+}
 
 const MODE_DEFAULT_MODULES = {
   solo: ['dashboard', 'customers', 'loans', 'payments', 'calculator', 'communications', 'reports', 'settings'],
@@ -36,16 +48,16 @@ const MODE_DEFAULT_MODULES = {
 };
 
 const ALL_MODULES = [
-  { id: 'dashboard', en: 'Dashboard', ta: 'முகப்பு' },
-  { id: 'customers', en: 'Customers', ta: 'வாடிக்கையாளர்கள்' },
-  { id: 'loans', en: 'Loans', ta: 'கடன்கள்' },
-  { id: 'payments', en: 'Payments & Receipts', ta: 'வசூல் & ரசீது' },
-  { id: 'calculator', en: 'EMI Calculator', ta: 'EMI கணிப்பான்' },
-  { id: 'communications', en: 'Communications', ta: 'தொடர்பு மையம்' },
-  { id: 'reports', en: 'Reports & Analytics', ta: 'அறிக்கைகள்' },
-  { id: 'branches', en: 'Branches & Teams', ta: 'கிளைகள் & குழுக்கள்' },
-  { id: 'audit', en: 'Audit Logs', ta: 'தணிக்கை பதிவுகள்' },
-  { id: 'settings', en: 'Settings', ta: 'அமைப்புகள்' },
+  { id: 'dashboard', labelKey: 'ui.module_dashboard' },
+  { id: 'customers', labelKey: 'ui.module_customers' },
+  { id: 'loans', labelKey: 'ui.module_loans' },
+  { id: 'payments', labelKey: 'ui.module_payments' },
+  { id: 'calculator', labelKey: 'ui.module_calculator' },
+  { id: 'communications', labelKey: 'ui.module_communications' },
+  { id: 'reports', labelKey: 'ui.module_reports' },
+  { id: 'branches', labelKey: 'ui.module_branches' },
+  { id: 'audit', labelKey: 'ui.module_audit' },
+  { id: 'settings', labelKey: 'ui.module_settings' },
 ];
 
 export default function OrganizationsView({ lang = 'en', showSummary = false, onEnterWorkspace, openCreateTrigger = 0 }) {
@@ -117,7 +129,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
     e.preventDefault();
     if (!supportTargetOrg) return;
     if ((supportForm.reason || '').trim().length < 5) {
-      setSupportError(lang === 'ta' ? 'குறைந்தது 5 எழுத்துகள் கொண்ட காரணம் தேவை.' : 'Please provide a reason (at least 5 characters).');
+      setSupportError(trText(lang, 'ui.please_provide_a_reason_at_least_5_characters'));
       return;
     }
     setSupportBusy(true);
@@ -210,7 +222,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       });
       const updatedOrgId = editOrg.id;
       setEditOrg(null);
-      setMessage(lang === 'ta' ? 'நிறுவன விவரங்கள் புதுப்பிக்கப்பட்டன.' : 'Organization updated successfully.');
+      setMessage(trText(lang, 'ui.organization_updated_successfully'));
       await loadOrganizations();
       if (detailData?.organization?.id === updatedOrgId) {
         await openOrgDetail(updatedOrgId);
@@ -321,7 +333,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
         </div>
       )}
       {error && (
-        <div className="alert alert-danger">
+        <div className="alert alert-danger" role="alert">
           <AlertTriangle size={17} />
           <span>{error}</span>
         </div>
@@ -330,19 +342,19 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       {showSummary && (
         <div className="grid-12">
           <div className="col-3 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'மொத்த நிறுவனங்கள்' : 'Organizations'}</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.organizations_2')}</span>
             <span className="stat-tile-value">{orgs.length}</span>
           </div>
           <div className="col-3 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'மொத்த பணியாளர்கள்' : 'Total Staff'}</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.total_staff')}</span>
             <span className="stat-tile-value">{totalStaff}</span>
           </div>
           <div className="col-3 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'வாடிக்கையாளர்கள்' : 'Total Customers'}</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.total_customers')}</span>
             <span className="stat-tile-value">{totalCustomers}</span>
           </div>
           <div className="col-3 stat-tile">
-            <span className="stat-tile-label">{lang === 'ta' ? 'செயலில் கடன்கள்' : 'Active Loans'}</span>
+            <span className="stat-tile-label">{trText(lang, 'ui.active_loans_2')}</span>
             <span className="stat-tile-value">{totalActiveLoans}</span>
           </div>
         </div>
@@ -352,7 +364,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
         <div className="alert alert-success" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
           <div className="row row-between" style={{ width: '100%' }}>
             <strong>
-              {lang === 'ta' ? 'நிறுவனம் & வணிக நிர்வாகி உருவாக்கப்பட்டது!' : 'Organization & Business Admin Created'}
+              {trText(lang, 'ui.organization_business_admin_created')}
             </strong>
             <button
               type="button"
@@ -363,11 +375,11 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 )
               }
             >
-              <Copy size={12} /> Copy
+              <Copy size={12} aria-hidden="true" /> {trText(lang, 'ui.copy')}
             </button>
           </div>
           <div className="text-sm tabular">
-            Org: <strong>{onboardedCreds.organization}</strong> • Login: <strong>{onboardedCreds.email}</strong> • Password: <strong>{onboardedCreds.initial_password}</strong>
+            {trText(lang, 'ui.org_colon')} <strong>{onboardedCreds.organization}</strong> • {trText(lang, 'ui.login_colon')} <strong>{onboardedCreds.email}</strong> • {trText(lang, 'ui.password_colon')} <strong>{onboardedCreds.initial_password}</strong>
           </div>
         </div>
       )}
@@ -378,7 +390,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           <div className="row row-gap-2">
             <Building2 size={18} style={{ color: 'var(--primary)' }} />
             <strong className="text-md tamil-text">
-              {lang === 'ta' ? 'தள நிறுவனங்கள்' : 'Platform Organizations'} ({filteredOrgs.length})
+              {trText(lang, 'ui.platform_organizations')} ({filteredOrgs.length})
             </strong>
           </div>
           <div className="row row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
@@ -390,7 +402,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 style={{ paddingLeft: 30, height: 36, fontSize: 13 }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={lang === 'ta' ? 'நிறுவனம் / உரிமையாளர் தேடு...' : 'Search org or owner...'}
+                placeholder={trText(lang, 'ui.search_org_or_owner')}
               />
             </div>
             <select
@@ -398,28 +410,28 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               style={{ height: 36, fontSize: 13, width: 'auto', minWidth: 120 }}
               value={modeFilter}
               onChange={(e) => setModeFilter(e.target.value)}
-              aria-label="Filter by mode"
+              aria-label={trText(lang, 'ui.filter_by_mode')}
             >
-              <option value="all">{lang === 'ta' ? 'அனைத்து முறை' : 'All Modes'}</option>
-              <option value="solo">Solo</option>
-              <option value="small">Small</option>
-              <option value="medium">Medium</option>
-              <option value="enterprise">Enterprise</option>
+              <option value="all">{trText(lang, 'ui.all_modes')}</option>
+              <option value="solo">{trText(lang, 'ui.mode_solo')}</option>
+              <option value="small">{trText(lang, 'ui.mode_small')}</option>
+              <option value="medium">{trText(lang, 'ui.mode_medium')}</option>
+              <option value="enterprise">{trText(lang, 'ui.mode_enterprise')}</option>
             </select>
             <select
               className="select"
               style={{ height: 36, fontSize: 13, width: 'auto', minWidth: 120 }}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filter by status"
+              aria-label={trText(lang, 'ui.filter_by_status')}
             >
-              <option value="all">{lang === 'ta' ? 'அனைத்து நிலை' : 'All Status'}</option>
-              <option value="active">{lang === 'ta' ? 'செயலில்' : 'Active'}</option>
-              <option value="suspended">{lang === 'ta' ? 'நிறுத்தப்பட்டது' : 'Suspended'}</option>
+              <option value="all">{trText(lang, 'ui.all_status')}</option>
+              <option value="active">{trText(lang, 'ui.active')}</option>
+              <option value="suspended">{trText(lang, 'ui.suspended')}</option>
             </select>
             <button type="button" className="btn btn-primary" onClick={() => setShowCreateOrg(true)}>
               <Plus size={15} />
-              {lang === 'ta' ? 'புதிய நிறுவனம் உருவாக்கு' : 'Create Organization & Business Admin'}
+              {trText(lang, 'ui.create_organization_business_admin')}
             </button>
           </div>
         </div>
@@ -434,24 +446,35 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               ))}
             </div>
           ) : filteredOrgs.length === 0 ? (
-            <EmptyState icon={Building2} title={lang === 'ta' ? 'நிறுவனங்கள் இல்லை' : 'No organizations found'} />
+            <EmptyState icon={Building2} title={trText(lang, 'ui.no_organizations_found')} />
           ) : (
             <table className="table">
               <thead>
                 <tr>
-                  <th>{lang === 'ta' ? 'நிறுவனம்' : 'Organization'}</th>
-                  <th>{lang === 'ta' ? 'வணிக உரிமையாளர்' : 'Business Owner'}</th>
-                  <th>{lang === 'ta' ? 'இயக்க முறை' : 'Mode'}</th>
-                  <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
-                  <th>{lang === 'ta' ? 'கிளை / பணியாளர் / வாடிக்கையாளர்' : 'Branches / Staff / Customers'}</th>
-                  <th>{lang === 'ta' ? 'செயல்கள்' : 'Actions'}</th>
+                  <th>{trText(lang, 'ui.organization')}</th>
+                  <th>{trText(lang, 'ui.business_owner')}</th>
+                  <th>{trText(lang, 'ui.mode_2')}</th>
+                  <th>{trText(lang, 'ui.status')}</th>
+                  <th>{trText(lang, 'ui.branches_staff_customers')}</th>
+                  <th>{trText(lang, 'ui.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredOrgs.map((org) => {
                   const isSuspended = org.status === 'suspended';
                   return (
-                    <tr key={org.id} style={{ cursor: 'pointer' }} onClick={() => openOrgDetail(org.id)}>
+                    <tr
+                      key={org.id}
+                      style={{ cursor: 'pointer' }}
+                      tabIndex={0}
+                      onClick={() => openOrgDetail(org.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          openOrgDetail(org.id);
+                        }
+                      }}
+                    >
                       <td>
                         <div className="cell-strong">{org.name}</div>
                         <div className="cell-sub">{org.slug} • {org.currency || 'INR'}</div>
@@ -461,13 +484,13 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         <div className="cell-sub">{org.owner_email || '—'}</div>
                       </td>
                       <td>
-                        <span className="pill-meta pill-meta-primary" style={{ textTransform: 'uppercase' }}>
-                          {org.operating_mode}
+                        <span className="pill-meta pill-meta-primary">
+                          {modeLabel(lang, org.operating_mode)}
                         </span>
                       </td>
                       <td>
                         <span className={`badge badge-dot ${isSuspended ? 'badge-overdue' : 'badge-active'}`}>
-                          {isSuspended ? (lang === 'ta' ? 'நிறுத்தப்பட்டது' : 'Suspended') : (lang === 'ta' ? 'செயலில்' : 'Active')}
+                          {isSuspended ? (trText(lang, 'ui.suspended')) : (trText(lang, 'ui.active'))}
                         </span>
                       </td>
                       <td className="tabular text-sm">
@@ -481,15 +504,15 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                             onClick={() => openSupportAccessModal(org)}
                           >
                             <ArrowRightCircle size={13} />
-                            {lang === 'ta' ? 'பணியிடத்தை நிர்வகி' : 'Manage Workspace'}
+                            {trText(lang, 'ui.manage_workspace')}
                           </button>
                           <button type="button" className="btn btn-xs btn-secondary" onClick={() => openOrgDetail(org.id)}>
                             <Eye size={13} />
-                            {lang === 'ta' ? 'பார்' : 'Inspect'}
+                            {trText(lang, 'ui.inspect')}
                           </button>
                           <button type="button" className="btn btn-xs btn-secondary" onClick={() => startEditOrg(org)}>
                             <Pencil size={13} />
-                            {lang === 'ta' ? 'திருத்து' : 'Edit'}
+                            {trText(lang, 'ui.edit')}
                           </button>
                         </div>
                       </td>
@@ -520,15 +543,17 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                     <div>
                       <div className="row row-gap-2 row-wrap">
                         <h2 className="modal-title">{detailData.organization.name}</h2>
-                        <span className="pill-meta pill-meta-primary" style={{ textTransform: 'uppercase' }}>
-                          {detailData.organization.operating_mode}
+                        <span className="pill-meta pill-meta-primary">
+                          {modeLabel(lang, detailData.organization.operating_mode)}
                         </span>
                         <span
                           className={`badge badge-dot ${
                             detailData.organization.status === 'suspended' ? 'badge-overdue' : 'badge-active'
                           }`}
                         >
-                          {detailData.organization.status === 'suspended' ? 'Suspended' : 'Active'}
+                          {detailData.organization.status === 'suspended'
+                            ? trText(lang, 'ui.suspended')
+                            : trText(lang, 'ui.active')}
                         </span>
                       </div>
                       <div className="modal-subtitle">
@@ -547,7 +572,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         }}
                       >
                         <ArrowRightCircle size={14} />
-                        {lang === 'ta' ? 'பணியிடத்தை நிர்வகி' : 'Manage Workspace'}
+                        {trText(lang, 'ui.manage_workspace')}
                       </button>
                       <button
                         type="button"
@@ -555,14 +580,15 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         onClick={() => startEditOrg(detailData.organization)}
                       >
                         <Pencil size={14} />
-                        {lang === 'ta' ? 'நிறுவனம் திருத்து' : 'Edit Organization'}
+                        {trText(lang, 'ui.edit_organization')}
                       </button>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm btn-icon"
                         onClick={() => setDetailData(null)}
+                        aria-label={trText(lang, 'ui.close')}
                       >
-                        <X size={16} />
+                        <X size={16} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -570,32 +596,32 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   {/* Quick Summary Tiles */}
                   <div className="grid-12" style={{ marginBottom: 16 }}>
                     <div className="col-4 stat-tile">
-                      <span className="stat-tile-label"><GitBranch size={11} /> Branches</span>
+                      <span className="stat-tile-label"><GitBranch size={11} aria-hidden="true" /> {trText(lang, 'ui.branches')}</span>
                       <span className="stat-tile-value">{detailData.branches?.length || 0}</span>
                     </div>
                     <div className="col-4 stat-tile">
-                      <span className="stat-tile-label"><Users size={11} /> Staff</span>
+                      <span className="stat-tile-label"><Users size={11} aria-hidden="true" /> {trText(lang, 'ui.staff')}</span>
                       <span className="stat-tile-value">{detailData.staff?.length || 0}</span>
                     </div>
                     <div className="col-4 stat-tile">
-                      <span className="stat-tile-label"><FileSpreadsheet size={11} /> Active Loans</span>
+                      <span className="stat-tile-label"><FileSpreadsheet size={11} aria-hidden="true" /> {trText(lang, 'ui.active_loans')}</span>
                       <span className="stat-tile-value">{detailData.organization.active_loans_count || 0}</span>
                     </div>
                   </div>
 
                   {/* Business Owner & Staff List */}
                   <h3 className="text-md font-semibold" style={{ margin: '8px 0 10px' }}>
-                    {lang === 'ta' ? 'வணிக உரிமையாளர் & பணியாளர்கள்' : 'Business Owner & Staff'} ({detailData.staff?.length || 0})
+                    {trText(lang, 'ui.business_owner_staff')} ({detailData.staff?.length || 0})
                   </h3>
-                  <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+                  <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
                     <table className="table">
                       <thead>
                         <tr>
-                          <th>{lang === 'ta' ? 'பெயர்' : 'Name'}</th>
-                          <th>{lang === 'ta' ? 'பங்கு' : 'Role'}</th>
-                          <th>{lang === 'ta' ? 'கிளை' : 'Branch'}</th>
-                          <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
-                          <th>{lang === 'ta' ? 'செயல்கள்' : 'Actions'}</th>
+                          <th>{trText(lang, 'ui.name')}</th>
+                          <th>{trText(lang, 'ui.role')}</th>
+                          <th>{trText(lang, 'ui.branch')}</th>
+                          <th>{trText(lang, 'ui.status')}</th>
+                          <th>{trText(lang, 'ui.actions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -612,7 +638,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                               <td className="muted">{st.branch_name || '—'}</td>
                               <td>
                                 <span className={`badge badge-dot ${active ? 'badge-active' : 'badge-overdue'}`}>
-                                  {active ? 'Active' : 'Deactivated'}
+                                  {active ? trText(lang, 'ui.active') : trText(lang, 'ui.deactivated')}
                                 </span>
                               </td>
                               <td>
@@ -631,7 +657,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                       setEditStaffError('');
                                     }}
                                   >
-                                    <Pencil size={12} /> Edit
+                                    <Pencil size={12} aria-hidden="true" /> {trText(lang, 'ui.edit')}
                                   </button>
                                   {!isSelf && (
                                     <button
@@ -645,8 +671,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                         setReasonError('');
                                       }}
                                     >
-                                      {active ? <UserX size={12} /> : <UserCheck size={12} />}
-                                      {active ? 'Deactivate' : 'Reactivate'}
+                                      {active ? <UserX size={12} aria-hidden="true" /> : <UserCheck size={12} aria-hidden="true" />}
+                                      {active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
                                     </button>
                                   )}
                                 </div>
@@ -670,24 +696,24 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h2 className="modal-title">{lang === 'ta' ? 'நிறுவனம் திருத்து' : 'Edit Organization'}</h2>
+                <h2 className="modal-title">{trText(lang, 'ui.edit_organization')}</h2>
                 <div className="modal-subtitle">{editOrg.slug}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrg(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrg(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveEditOrg}>
               {editOrgError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{editOrgError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12, marginBottom: 14 }}>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நிறுவனத்தின் பெயர் *' : 'Organization Name *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-1">{trText(lang, 'ui.organization_name')}</label>
+                  <input id="org-field-1"
                     className="input"
                     required
                     value={editOrgForm.name}
@@ -695,19 +721,19 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-3 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நிலை' : 'Status'}</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-2">{trText(lang, 'ui.status')}</label>
+                  <select id="org-field-2"
                     className="select"
                     value={editOrgForm.status}
                     onChange={(e) => setEditOrgForm({ ...editOrgForm, status: e.target.value })}
                   >
-                    <option value="active">Active</option>
-                    <option value="suspended">Suspended</option>
+                    <option value="active">{trText(lang, 'ui.active')}</option>
+                    <option value="suspended">{trText(lang, 'ui.suspended')}</option>
                   </select>
                 </div>
                 <div className="col-3 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'இயக்க முறை' : 'Operating Mode'}</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-3">{trText(lang, 'ui.operating_mode')}</label>
+                  <select id="org-field-3"
                     className="select"
                     value={editOrgForm.operating_mode}
                     onChange={(e) => {
@@ -721,37 +747,37 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   >
                     {OPERATING_MODES.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {lang === 'ta' ? m.taTitle : m.enTitle}
+                        {trText(lang, m.labelKey)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'தொலைபேசி' : 'Contact Phone'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-4">{trText(lang, 'ui.contact_phone')}</label>
+                  <input id="org-field-4"
                     className="input"
                     value={editOrgForm.phone}
                     onChange={(e) => setEditOrgForm({ ...editOrgForm, phone: e.target.value })}
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'ரசீது முன்னொட்டு' : 'Receipt Prefix'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-5">{trText(lang, 'ui.receipt_prefix')}</label>
+                  <input id="org-field-5"
                     className="input"
                     value={editOrgForm.receipt_prefix}
                     onChange={(e) => setEditOrgForm({ ...editOrgForm, receipt_prefix: e.target.value })}
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'முகவரி' : 'Address'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-6">{trText(lang, 'ui.address')}</label>
+                  <input id="org-field-6"
                     className="input"
                     value={editOrgForm.address}
                     onChange={(e) => setEditOrgForm({ ...editOrgForm, address: e.target.value })}
                   />
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'செயல்படுத்தப்பட்ட தொகுதிகள்' : 'Enabled Modules'}</label>
+                  <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
                   <div className="row row-wrap" style={{ gap: 8 }}>
                     {ALL_MODULES.map((m) => {
                       const checked = editOrgForm.enabled_modules.includes(m.id);
@@ -768,7 +794,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                               setEditOrgForm({ ...editOrgForm, enabled_modules: next });
                             }}
                           />
-                          <span>{lang === 'ta' ? m.ta : m.en}</span>
+                          <span>{trText(lang, m.labelKey)}</span>
                         </label>
                       );
                     })}
@@ -777,10 +803,10 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setEditOrg(null)} disabled={savingOrg}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={savingOrg}>
-                  {savingOrg ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Saving...') : (lang === 'ta' ? 'சேமி' : 'Save Organization')}
+                  {savingOrg ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_organization'))}
                 </button>
               </div>
             </form>
@@ -795,34 +821,34 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
-                  {lang === 'ta' ? 'புதிய நிறுவனம் & வணிக நிர்வாகி' : 'Create Organization & Business Admin'}
+                  {trText(lang, 'ui.create_organization_business_admin_2')}
                 </h2>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleCreateOrganization}>
               {createOrgError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{createOrgError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12, marginBottom: 14 }}>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நிறுவனத்தின் பெயர் *' : 'Organization Name *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-7">{trText(lang, 'ui.organization_name')}</label>
+                  <input id="org-field-7"
                     className="input"
                     required
                     value={orgForm.name}
                     onChange={(e) => setOrgForm({ ...orgForm, name: e.target.value })}
-                    placeholder="Cauvery Capital Pvt Ltd"
+                    placeholder={trText(lang, 'ui.org_name_placeholder')}
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'முதன்மை கிளை *' : 'Primary Branch Name *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-8">{trText(lang, 'ui.primary_branch_name')}</label>
+                  <input id="org-field-8"
                     className="input"
                     required
                     value={orgForm.branch_name}
@@ -830,8 +856,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-2 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'குறியீடு *' : 'Code *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-9">{trText(lang, 'ui.code')}</label>
+                  <input id="org-field-9"
                     className="input"
                     required
                     value={orgForm.branch_code}
@@ -839,8 +865,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'இயக்க முறை' : 'Operating Mode Preset'}</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-10">{trText(lang, 'ui.operating_mode_preset')}</label>
+                  <select id="org-field-10"
                     className="select"
                     value={orgForm.operating_mode}
                     onChange={(e) => {
@@ -854,21 +880,21 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   >
                     {OPERATING_MODES.map((m) => (
                       <option key={m.id} value={m.id}>
-                        {lang === 'ta' ? m.taTitle : m.enTitle}
+                        {trText(lang, m.labelKey)}
                       </option>
                     ))}
                   </select>
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'நாணயம்' : 'Currency'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-11">{trText(lang, 'ui.currency')}</label>
+                  <input id="org-field-11"
                     className="input"
                     value={orgForm.currency}
                     onChange={(e) => setOrgForm({ ...orgForm, currency: e.target.value })}
                   />
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'செயல்படுத்தப்பட்ட தொகுதிகள்' : 'Enabled Modules'}</label>
+                  <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
                   <div className="row row-wrap" style={{ gap: 8 }}>
                     {ALL_MODULES.map((m) => {
                       const checked = orgForm.enabled_modules.includes(m.id);
@@ -885,15 +911,15 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                               setOrgForm({ ...orgForm, enabled_modules: next });
                             }}
                           />
-                          <span>{lang === 'ta' ? m.ta : m.en}</span>
+                          <span>{trText(lang, m.labelKey)}</span>
                         </label>
                       );
                     })}
                   </div>
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'உரிமையாளர் பெயர் *' : 'Business Owner Name *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-12">{trText(lang, 'ui.business_owner_name')}</label>
+                  <input id="org-field-12"
                     className="input"
                     required
                     value={orgForm.owner_name}
@@ -901,8 +927,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'உரிமையாளர் மின்னஞ்சல் *' : 'Owner Email *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-13">{trText(lang, 'ui.owner_email')}</label>
+                  <input id="org-field-13"
                     type="email"
                     className="input"
                     required
@@ -911,8 +937,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-4 form-group">
-                  <label className="form-label">{lang === 'ta' ? 'ஆரம்ப கடவுச்சொல் *' : 'Initial Password *'}</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-14">{trText(lang, 'ui.initial_password')}</label>
+                  <input id="org-field-14"
                     type="password"
                     className="input"
                     required
@@ -924,10 +950,10 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setShowCreateOrg(false)}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={creatingOrg}>
-                  {creatingOrg ? (lang === 'ta' ? 'உருவாக்குகிறது...' : 'Creating...') : (lang === 'ta' ? 'நிறுவனம் உருவாக்கு' : 'Create Organization')}
+                  {creatingOrg ? (trText(lang, 'ui.creating')) : (trText(lang, 'ui.create_organization'))}
                 </button>
               </div>
             </form>
@@ -941,24 +967,24 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
             <div className="modal-header">
               <div>
-                <h2 className="modal-title">{lang === 'ta' ? 'பயனர் திருத்து' : 'Edit User'}</h2>
+                <h2 className="modal-title">{trText(lang, 'ui.edit_user')}</h2>
                 <div className="modal-subtitle">{editStaff.email}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditStaff(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditStaff(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleSaveStaffEdit}>
               {editStaffError && (
-                <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                   <AlertTriangle size={16} />
                   <span>{editStaffError}</span>
                 </div>
               )}
               <div className="grid-12" style={{ gap: 12 }}>
                 <div className="col-12 form-group">
-                  <label className="form-label">Full Name *</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-15">{trText(lang, 'ui.full_name')}</label>
+                  <input id="org-field-15"
                     className="input"
                     required
                     value={editStaffForm.name}
@@ -966,8 +992,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   />
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">Role</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-16">{trText(lang, 'ui.role')}</label>
+                  <select id="org-field-16"
                     className="select"
                     value={editStaffForm.role_slug}
                     disabled={editStaff.id === user?.id}
@@ -981,8 +1007,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   </select>
                 </div>
                 <div className="col-6 form-group">
-                  <label className="form-label">Branch</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-17">{trText(lang, 'ui.branch')}</label>
+                  <select id="org-field-17"
                     className="select"
                     value={editStaffForm.branch_id}
                     onChange={(e) => setEditStaffForm({ ...editStaffForm, branch_id: e.target.value })}
@@ -995,12 +1021,12 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   </select>
                 </div>
                 <div className="col-12 form-group">
-                  <label className="form-label">Reset Password (Optional)</label>
-                  <input
+                  <label className="form-label" htmlFor="org-field-18">{trText(lang, 'ui.reset_password_optional')}</label>
+                  <input id="org-field-18"
                     type="password"
                     className="input"
                     minLength={6}
-                    placeholder="Leave blank to keep existing"
+                    placeholder={trText(lang, 'ui.leave_blank_to_keep_existing')}
                     value={editStaffForm.password}
                     onChange={(e) => setEditStaffForm({ ...editStaffForm, password: e.target.value })}
                   />
@@ -1008,10 +1034,10 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={() => setEditStaff(null)} disabled={staffBusy}>
-                  Cancel
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={staffBusy}>
-                  {staffBusy ? 'Saving...' : 'Save Changes'}
+                  {staffBusy ? trText(lang, 'ui.saving') : trText(lang, 'ui.save_changes')}
                 </button>
               </div>
             </form>
@@ -1024,11 +1050,11 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           lang={lang}
           title={
             reasonModalState.mode === 'deactivate'
-              ? (lang === 'ta' ? 'பயனர் கணக்கை முடக்கவா?' : 'Deactivate Account?')
-              : (lang === 'ta' ? 'பயனர் கணக்கை செயல்படுத்தவா?' : 'Reactivate Account?')
+              ? (trText(lang, 'ui.deactivate_account'))
+              : (trText(lang, 'ui.reactivate_account'))
           }
           subtitle={`${reasonModalState.targetUser.name} (${reasonModalState.targetUser.email})`}
-          confirmLabel={reasonModalState.mode === 'deactivate' ? 'Deactivate' : 'Reactivate'}
+          confirmLabel={reasonModalState.mode === 'deactivate' ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
           confirmTone={reasonModalState.mode === 'reactivate' ? 'btn-primary' : 'btn-danger'}
           busy={staffBusy}
           error={reasonError}
@@ -1043,68 +1069,66 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">
-                  {lang === 'ta' ? 'ஆதரவு அணுகலைத் தொடங்கு' : 'Start Support Access'}
+                  {trText(lang, 'ui.start_support_access')}
                 </h2>
                 <div className="modal-subtitle">{supportTargetOrg.name}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => !supportBusy && setSupportTargetOrg(null)}>
-                <X size={16} />
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => !supportBusy && setSupportTargetOrg(null)} aria-label={trText(lang, 'ui.close')}>
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
             <form onSubmit={handleStartSupportAccess}>
               <div className="modal-body stack stack-gap-3">
                 {supportError && (
-                  <div className="alert alert-danger">
+                  <div className="alert alert-danger" role="alert">
                     <AlertTriangle size={16} />
                     <span>{supportError}</span>
                   </div>
                 )}
                 <div className="form-group">
-                  <label className="form-label">{lang === 'ta' ? 'அணுகலுக்கான காரணம் *' : 'Reason for Access *'}</label>
-                  <textarea
+                  <label className="form-label" htmlFor="org-field-19">{trText(lang, 'ui.reason_for_access')}</label>
+                  <textarea id="org-field-19"
                     className="input"
                     rows={3}
-                    placeholder={lang === 'ta' ? 'எ.கா., கடன் ஒப்புதல் வரம்பு சிக்கலை ஆய்வு செய்தல்' : 'e.g., Investigating loan approval limit issue'}
+                    placeholder={trText(lang, 'ui.e_g_investigating_loan_approval_limit_issue')}
                     value={supportForm.reason}
                     onChange={(e) => setSupportForm((f) => ({ ...f, reason: e.target.value }))}
                     required
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{lang === 'ta' ? 'அணுகல் வரம்பு' : 'Access Scope'}</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-20">{trText(lang, 'ui.access_scope')}</label>
+                  <select id="org-field-20"
                     className="select"
                     value={supportForm.scope}
                     onChange={(e) => setSupportForm((f) => ({ ...f, scope: e.target.value }))}
                   >
-                    <option value="read_only">{lang === 'ta' ? 'படிக்க மட்டும் (Read-Only Inspection)' : 'Read-Only Inspection'}</option>
-                    <option value="full_support">{lang === 'ta' ? 'முழு ஆதரவு (Full Support Access)' : 'Full Support Access (Edit Enabled)'}</option>
+                    <option value="read_only">{trText(lang, 'ui.read_only_inspection')}</option>
+                    <option value="full_support">{trText(lang, 'ui.full_support_access_edit_enabled')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">{lang === 'ta' ? 'கால அளவு' : 'Duration'}</label>
-                  <select
+                  <label className="form-label" htmlFor="org-field-21">{trText(lang, 'ui.duration')}</label>
+                  <select id="org-field-21"
                     className="select"
                     value={supportForm.duration_minutes}
                     onChange={(e) => setSupportForm((f) => ({ ...f, duration_minutes: Number(e.target.value) }))}
                   >
-                    <option value={15}>15 mins</option>
-                    <option value={30}>30 mins</option>
-                    <option value={60}>60 mins</option>
+                    <option value={15}>{trText(lang, 'ui.duration_15_mins')}</option>
+                    <option value={30}>{trText(lang, 'ui.duration_30_mins')}</option>
+                    <option value={60}>{trText(lang, 'ui.duration_60_mins')}</option>
                   </select>
                 </div>
                 <div className="text-xs muted">
-                  {lang === 'ta'
-                    ? 'இந்த அமர்வு தணிக்கை பதிவுகளில் பதிவு செய்யப்படும் மற்றும் வணிக உரிமையாளரால் ரத்து செய்யப்படலாம்.'
-                    : 'This session is logged in audit logs and can be revoked at any time by the Business Owner.'}
+                  {trText(lang, 'ui.this_session_is_logged_in_audit_logs_and_can_be')}
                 </div>
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn btn-secondary" disabled={supportBusy} onClick={() => setSupportTargetOrg(null)}>
-                  {lang === 'ta' ? 'ரத்து' : 'Cancel'}
+                  {trText(lang, 'ui.cancel')}
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={supportBusy}>
-                  {supportBusy ? (lang === 'ta' ? 'தொடங்குகிறது...' : 'Starting...') : (lang === 'ta' ? 'அணுகலைத் தொடங்கு' : 'Start Support Session')}
+                  {supportBusy ? (trText(lang, 'ui.starting')) : (trText(lang, 'ui.start_support_session'))}
                 </button>
               </div>
             </form>

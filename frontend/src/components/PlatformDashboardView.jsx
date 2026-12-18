@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { Skeleton, EmptyState } from './ui';
+import { trText, isTamil } from '../i18n/translations';
 
 export default function PlatformDashboardView({
   lang = 'en',
@@ -67,21 +68,19 @@ export default function PlatformDashboardView({
       <div className="col-12 row row-between row-wrap row-gap-3">
         <div>
           <div className="text-lg font-semibold tamil-text">
-            {lang === 'ta' ? 'தள மேலாண்மை சுருக்கம்' : 'Atriowings Platform Overview'}
+            {trText(lang, 'ui.atriowings_platform_overview')}
           </div>
           <div className="text-sm muted">
-            {lang === 'ta'
-              ? 'அனைத்து கடன் நிறுவனங்கள், பயனர்கள் மற்றும் செயல்பாடுகள்'
-              : 'Cross-organization metrics, mode distribution, and recent platform activity'}
+            {trText(lang, 'ui.cross_organization_metrics_mode_distribution_and')}
           </div>
         </div>
         <div className="row row-gap-2 row-wrap">
           <button type="button" className="btn btn-secondary" onClick={onNavigateOrganizations}>
-            {lang === 'ta' ? 'அனைத்து நிறுவனங்களும்' : 'View All Organizations'} <ArrowRight size={15} />
+            {trText(lang, 'ui.view_all_organizations')} <ArrowRight size={15} />
           </button>
           <button type="button" className="btn btn-primary" onClick={onOpenCreateOrganization}>
             <Plus size={15} />
-            {lang === 'ta' ? 'புதிய நிறுவனம் உருவாக்கு' : 'Create Organization & Business Admin'}
+            {trText(lang, 'ui.create_organization_business_admin')}
           </button>
         </div>
       </div>
@@ -90,28 +89,28 @@ export default function PlatformDashboardView({
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
           <Building2 size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {lang === 'ta' ? 'நிறுவனங்கள்' : 'Organizations'}
+          {trText(lang, 'ui.organizations')}
         </span>
         <span className="stat-tile-value">{totals.organizations_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
           <UserCheck size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {lang === 'ta' ? 'மொத்த பணியாளர்கள்' : 'Total Staff'}
+          {trText(lang, 'ui.total_staff')}
         </span>
         <span className="stat-tile-value">{totals.staff_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
           <Users size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {lang === 'ta' ? 'மொத்த வாடிக்கையாளர்கள்' : 'Total Customers'}
+          {trText(lang, 'ui.total_customers_2')}
         </span>
         <span className="stat-tile-value">{totals.customers_count}</span>
       </div>
       <div className="col-3 stat-tile">
         <span className="stat-tile-label">
           <FileSpreadsheet size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
-          {lang === 'ta' ? 'செயலில் கடன்கள்' : 'Active Loans'}
+          {trText(lang, 'ui.active_loans_2')}
         </span>
         <span className="stat-tile-value">{totals.active_loans_count}</span>
       </div>
@@ -121,25 +120,25 @@ export default function PlatformDashboardView({
         <div className="card-header">
           <h3 className="card-title tamil-text">
             <Layers size={17} style={{ color: 'var(--primary)' }} />
-            {lang === 'ta' ? 'இயக்க முறை & நிலை பிரிவு' : 'Mode Breakdown & Status'}
+            {trText(lang, 'ui.mode_breakdown_status')}
           </h3>
         </div>
         <div className="stack stack-gap-3">
           <div className="row row-between" style={{ paddingBottom: 10, borderBottom: '1px solid var(--border-inner)' }}>
-            <span className="text-sm muted">{lang === 'ta' ? 'செயலில் / நிறுத்தப்பட்டது' : 'Active vs Suspended'}</span>
+            <span className="text-sm muted">{trText(lang, 'ui.active_vs_suspended')}</span>
             <div className="row row-gap-2">
-              <span className="badge badge-dot badge-active">{totals.active_orgs_count} Active</span>
-              <span className="badge badge-dot badge-overdue">{totals.suspended_orgs_count} Suspended</span>
+              <span className="badge badge-dot badge-active">{totals.active_orgs_count} {trText(lang, 'ui.active')}</span>
+              <span className="badge badge-dot badge-overdue">{totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}</span>
             </div>
           </div>
           {[
-            { id: 'solo', label: 'Solo Lender', count: modeCounts.solo },
-            { id: 'small', label: 'Small Business', count: modeCounts.small },
-            { id: 'medium', label: 'Medium Business', count: modeCounts.medium },
-            { id: 'enterprise', label: 'Enterprise', count: modeCounts.enterprise },
+            { id: 'solo', labelKey: 'ui.mode_solo_lender', count: modeCounts.solo },
+            { id: 'small', labelKey: 'ui.mode_small_business', count: modeCounts.small },
+            { id: 'medium', labelKey: 'ui.mode_medium_business', count: modeCounts.medium },
+            { id: 'enterprise', labelKey: 'ui.mode_enterprise_full', count: modeCounts.enterprise },
           ].map((m) => (
             <div key={m.id} className="row row-between">
-              <span className="text-sm font-medium">{m.label}</span>
+              <span className="text-sm font-medium">{trText(lang, m.labelKey)}</span>
               <span className="pill-meta tabular">{m.count}</span>
             </div>
           ))}
@@ -151,27 +150,27 @@ export default function PlatformDashboardView({
         <div className="card-header">
           <h3 className="card-title tamil-text">
             <Activity size={17} style={{ color: 'var(--primary)' }} />
-            {lang === 'ta' ? 'சமீபத்திய தள செயல்பாடுகள்' : 'Recent Platform Activity'}
+            {trText(lang, 'ui.recent_platform_activity')}
           </h3>
         </div>
         {recentActivity.length === 0 ? (
-          <EmptyState icon={Activity} title={lang === 'ta' ? 'செயல்பாடுகள் இல்லை' : 'No recent platform activity'} />
+          <EmptyState icon={Activity} title={trText(lang, 'ui.no_recent_platform_activity')} />
         ) : (
           <div className="stack stack-gap-2">
             {recentActivity.map((act) => (
               <div key={act.id} className="list-item row row-between row-wrap row-gap-2">
                 <div>
                   <div className="row row-gap-2">
-                    <span className="chip" style={{ fontSize: 11 }}>{act.organization_name || `Org #${act.organization_id}`}</span>
+                    <span className="chip" style={{ fontSize: 11 }}>{act.organization_name || `${trText(lang, 'ui.organization')} #${act.organization_id}`}</span>
                     <strong className="text-sm">{act.action}</strong>
                   </div>
                   <div className="cell-sub" style={{ marginTop: 3 }}>
-                    {act.actor_name || 'System'} • {act.resource_type}
+                    {act.actor_name || trText(lang, 'ui.system_2')} • {act.resource_type}
                     {act.resource_id ? ` #${act.resource_id}` : ''}
                     {act.reason ? ` — ${act.reason}` : ''}
                   </div>
                 </div>
-                <span className="text-xs muted tabular">{new Date(act.created_at).toLocaleString()}</span>
+                <span className="text-xs muted tabular">{new Date(act.created_at).toLocaleString(isTamil(lang) ? 'ta-IN' : 'en-IN')}</span>
               </div>
             ))}
           </div>

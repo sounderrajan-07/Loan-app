@@ -3,17 +3,23 @@ import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from 'luc
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton } from './ui';
+import { trText, isTamil } from '../i18n/translations';
 
 const PAGE_SIZE = 15;
 
-function formatRoleLabel(role = '') {
+const ROLE_LABEL_KEYS = {
+  platform_super_admin: 'ui.role_super_admin',
+  super_admin: 'ui.role_super_admin',
+  business_owner: 'ui.business_owner',
+  branch_manager: 'ui.role_branch_manager',
+  loan_officer: 'ui.role_loan_officer',
+  collection_agent: 'ui.role_collection_agent',
+  auditor: 'ui.role_auditor',
+};
+
+function formatRoleLabel(role = '', lang = 'en') {
   const r = String(role || '').toLowerCase();
-  if (r === 'platform_super_admin' || r === 'super_admin') return 'Super Admin';
-  if (r === 'business_owner') return 'Business Owner';
-  if (r === 'branch_manager') return 'Branch Manager';
-  if (r === 'loan_officer') return 'Loan Officer';
-  if (r === 'collection_agent') return 'Collection Agent';
-  if (r === 'auditor') return 'Auditor';
+  if (ROLE_LABEL_KEYS[r]) return trText(lang, ROLE_LABEL_KEYS[r]);
   return r
     .split(/[_\s]+/)
     .filter(Boolean)
@@ -32,31 +38,36 @@ function getActionMeta(action = '', lang = 'en') {
       .join(' ');
 
   if (a === 'support_access_started') {
-    return { label: lang === 'ta' ? 'ஆதரவு அணுகல் தொடங்கியது' : 'Support Access Started', cls: 'badge-info', raw: action };
+    return { label: trText(lang, 'ui.support_access_started'), cls: 'badge-info', raw: action };
   }
   if (a === 'support_access_revoked') {
-    return { label: lang === 'ta' ? 'ஆதரவு அணுகல் ரத்து' : 'Support Access Revoked', cls: 'badge-overdue', raw: action };
+    return { label: trText(lang, 'ui.support_access_revoked'), cls: 'badge-overdue', raw: action };
   }
   if (a === 'organization.onboard') {
-    return { label: lang === 'ta' ? 'நிறுவனம் இணைக்கப்பட்டது' : 'Organization Onboarded', cls: 'badge-active', raw: action };
+    return { label: trText(lang, 'ui.organization_onboarded'), cls: 'badge-active', raw: action };
   }
   if (a === 'user.login') {
-    return { label: lang === 'ta' ? 'பயனர் உள்நுழைவு' : 'User Login', cls: 'badge-info', raw: action };
+    return { label: trText(lang, 'ui.user_login'), cls: 'badge-info', raw: action };
   }
+  const labelFor = (key) => (isTamil(lang) ? trText(lang, key) : humanize(action));
   if (a.includes('deleted')) {
-    return { label: lang === 'ta' ? 'நீக்கப்பட்டது' : humanize(action), cls: 'badge-overdue', raw: action };
+    return { label: labelFor('ui.audit_action_deleted'), cls: 'badge-overdue', raw: action };
   }
   if (a.includes('deactivated') || a.includes('rejected') || a.includes('revoked')) {
-    return { label: lang === 'ta' ? 'முடக்கப்பட்டது' : humanize(action), cls: 'badge-overdue', raw: action };
+    return { label: labelFor('ui.audit_action_deactivated'), cls: 'badge-overdue', raw: action };
   }
   if (a.includes('reactivated') || a.includes('approved')) {
-    return { label: a.includes('approved') ? (lang === 'ta' ? 'ஒப்புதல்' : humanize(action)) : (lang === 'ta' ? 'செயல்படுத்தப்பட்டது' : humanize(action)), cls: 'badge-active', raw: action };
+    return {
+      label: labelFor(a.includes('approved') ? 'ui.audit_action_approved' : 'ui.audit_action_reactivated'),
+      cls: 'badge-active',
+      raw: action,
+    };
   }
   if (a.includes('updated') || a.includes('stage')) {
-    return { label: lang === 'ta' ? 'திருத்தப்பட்டது' : humanize(action), cls: 'badge-pending', raw: action };
+    return { label: labelFor('ui.audit_action_updated'), cls: 'badge-pending', raw: action };
   }
   if (a.includes('created') || a.includes('provisioned') || a.includes('recorded')) {
-    return { label: lang === 'ta' ? 'உருவாக்கப்பட்டது' : humanize(action), cls: 'badge-info', raw: action };
+    return { label: labelFor('ui.audit_action_created'), cls: 'badge-info', raw: action };
   }
   return { label: humanize(action), cls: 'badge-info', raw: action };
 }
@@ -79,6 +90,7 @@ export default function AuditLogsView({ lang = 'en' }) {
   const [actionFilter, setActionFilter] = useState('');
   const [resourceFilter, setResourceFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const locale = isTamil(lang) ? 'ta-IN' : 'en-IN';
 
   const canManageSupportSessions =
     Boolean(organization?.id) &&
@@ -99,7 +111,7 @@ export default function AuditLogsView({ lang = 'en' }) {
         }
       }
     } catch (err) {
-      setError(err.status === 403 ? 'Access denied: missing audit:view permission' : err.message);
+      setError(err.status === 403 ? trText(lang, 'ui.error_access_denied_audit') : err.message);
     } finally {
       setLoading(false);
     }
@@ -155,7 +167,7 @@ export default function AuditLogsView({ lang = 'en' }) {
             <div className="row row-gap-2">
               <Shield size={16} style={{ color: 'var(--primary)' }} />
               <strong className="text-sm tamil-text">
-                {lang === 'ta' ? 'Super Admin ஆதரவு அணுகல் அமர்வுகள்' : 'Super Admin Support Access Sessions'}
+                {trText(lang, 'ui.super_admin_support_access_sessions')}
               </strong>
             </div>
             {supportSessions.some((s) => !s.revoked_at && new Date(s.expires_at).getTime() > Date.now()) && (
@@ -166,8 +178,8 @@ export default function AuditLogsView({ lang = 'en' }) {
                 onClick={handleRevokeSupportAccess}
               >
                 {revokingSession
-                  ? (lang === 'ta' ? 'ரத்து செய்கிறது...' : 'Revoking...')
-                  : (lang === 'ta' ? 'செயலில் உள்ள அணுகலை ரத்து செய்' : 'Revoke Active Access')}
+                  ? (trText(lang, 'ui.revoking'))
+                  : (trText(lang, 'ui.revoke_active_access'))}
               </button>
             )}
           </div>
@@ -182,16 +194,16 @@ export default function AuditLogsView({ lang = 'en' }) {
                     <div className="text-sm">
                       <strong>{s.super_admin_name || s.super_admin_email}</strong>{' '}
                       <span className="pill-meta" style={{ marginLeft: 4 }}>
-                        {s.scope === 'full_support' ? 'Full Support' : 'Read-Only'}
+                        {s.scope === 'full_support' ? trText(lang, 'ui.full_support') : trText(lang, 'ui.read_only')}
                       </span>
                       <div className="text-xs muted" style={{ marginTop: 2 }}>{s.reason}</div>
                     </div>
                     <div className="row row-gap-2">
                       <span className={`badge badge-dot ${isActive ? 'badge-active' : isRevoked ? 'badge-overdue' : 'badge-pending'}`}>
-                        {isActive ? 'Active' : isRevoked ? 'Revoked' : 'Expired'}
+                        {isActive ? trText(lang, 'ui.active') : isRevoked ? trText(lang, 'ui.status_revoked') : trText(lang, 'ui.status_expired')}
                       </span>
                       <span className="text-xs muted tabular">
-                        {new Date(s.created_at).toLocaleString('en-IN')}
+                        {new Date(s.created_at).toLocaleString(locale)}
                       </span>
                     </div>
                   </div>
@@ -207,7 +219,8 @@ export default function AuditLogsView({ lang = 'en' }) {
             <Search size={15} />
             <input
               className="input"
-              placeholder={lang === 'ta' ? 'செயல், பயனர் அல்லது காரணம் தேடு...' : 'Filter by action, actor, role, or reason...'}
+              aria-label={trText(lang, 'ui.filter_by_action_actor_role_or_reason')}
+              placeholder={trText(lang, 'ui.filter_by_action_actor_role_or_reason')}
               value={actionFilter}
               onChange={(e) => {
                 setActionFilter(e.target.value);
@@ -217,6 +230,7 @@ export default function AuditLogsView({ lang = 'en' }) {
           </div>
           <select
             className="select"
+            aria-label={trText(lang, 'ui.filter_by_resource')}
             style={{ width: 200 }}
             value={resourceFilter}
             onChange={(e) => {
@@ -226,21 +240,21 @@ export default function AuditLogsView({ lang = 'en' }) {
           >
             {resourceTypes.map((rt) => (
               <option key={rt} value={rt}>
-                {rt === 'all' ? (lang === 'ta' ? 'அனைத்து வளங்களும்' : 'All Resources') : rt}
+                {rt === 'all' ? (trText(lang, 'ui.all_resources')) : rt}
               </option>
             ))}
           </select>
           <div className="row row-between row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
-            <span className="pill-meta">{filtered.length} {lang === 'ta' ? 'பதிவுகள்' : 'entries'}</span>
+            <span className="pill-meta">{filtered.length} {trText(lang, 'ui.entries')}</span>
             <button className="btn btn-secondary" onClick={fetchLogs} disabled={loading}>
               <RefreshCw size={15} />
-              {lang === 'ta' ? 'புதுப்பி' : 'Refresh'}
+              {trText(lang, 'ui.refresh')}
             </button>
           </div>
         </div>
 
         {error && (
-          <div className="alert alert-danger" style={{ margin: 'var(--space-4)' }}>
+          <div className="alert alert-danger" role="alert" style={{ margin: 'var(--space-4)' }}>
             <AlertTriangle size={18} />
             <span>{error}</span>
           </div>
@@ -253,39 +267,39 @@ export default function AuditLogsView({ lang = 'en' }) {
             ))}
           </div>
         ) : paged.length === 0 ? (
-          <EmptyState icon={Inbox} title={lang === 'ta' ? 'தணிக்கை பதிவுகள் இல்லை.' : 'No audit log entries match your filter.'} />
+          <EmptyState icon={Inbox} title={trText(lang, 'ui.no_audit_log_entries_match_your_filter')} />
         ) : (
           <>
             {/* Desktop Table View */}
-            <div className="table-wrap desktop-only">
+            <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="data-table">
                 <thead>
                   <tr>
-                    <th style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>{lang === 'ta' ? 'நேரம்' : 'Timestamp'}</th>
-                    <th style={{ padding: '12px 16px', minWidth: 180 }}>{lang === 'ta' ? 'பயனர்' : 'Who'}</th>
-                    <th style={{ padding: '12px 16px', minWidth: 170 }}>{lang === 'ta' ? 'செயல்' : 'Action'}</th>
-                    <th style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>{lang === 'ta' ? 'இலக்கு' : 'Target'}</th>
-                    <th style={{ padding: '12px 16px', minWidth: 140 }}>{lang === 'ta' ? 'மாற்றங்கள்' : 'What Changed'}</th>
-                    <th style={{ padding: '12px 16px', minWidth: 200, maxWidth: 280 }}>{lang === 'ta' ? 'காரணம்' : 'Reason'}</th>
+                    <th style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>{trText(lang, 'ui.timestamp')}</th>
+                    <th style={{ padding: '12px 16px', minWidth: 180 }}>{trText(lang, 'ui.who')}</th>
+                    <th style={{ padding: '12px 16px', minWidth: 170 }}>{trText(lang, 'ui.action')}</th>
+                    <th style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>{trText(lang, 'ui.target')}</th>
+                    <th style={{ padding: '12px 16px', minWidth: 140 }}>{trText(lang, 'ui.what_changed')}</th>
+                    <th style={{ padding: '12px 16px', minWidth: 200, maxWidth: 280 }}>{trText(lang, 'ui.reason')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {paged.map((log) => {
                     const meta = getActionMeta(log.action, lang);
                     const changeEntries = log.changes && typeof log.changes === 'object' ? Object.entries(log.changes) : [];
-                    const roleText = log.actor_role ? formatRoleLabel(log.actor_role) : null;
+                    const roleText = log.actor_role ? formatRoleLabel(log.actor_role, lang) : null;
                     const showRawCode = meta.raw && meta.label.toLowerCase() !== meta.raw.toLowerCase();
                     return (
                       <tr key={log.id}>
                         <td className="text-sm tabular" style={{ padding: '14px 16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                          {new Date(log.created_at).toLocaleString('en-IN', {
+                          {new Date(log.created_at).toLocaleString(locale, {
                             dateStyle: 'short',
                             timeStyle: 'short',
                           })}
                         </td>
                         <td style={{ padding: '14px 16px', minWidth: 180 }}>
                           <div className="row row-gap-2" style={{ flexWrap: 'wrap' }}>
-                            <span className="font-medium text-sm">{log.actor_name || 'System'}</span>
+                            <span className="font-medium text-sm">{log.actor_name || trText(lang, 'ui.system_2')}</span>
                             {roleText && (
                               <span className="pill-meta" style={{ fontSize: 12 }}>{roleText}</span>
                             )}
@@ -317,7 +331,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                                 <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                                   <strong>{field}:</strong>{' '}
                                   {diff?.changed ? (
-                                    <span>{lang === 'ta' ? 'மாற்றப்பட்டது' : 'Changed'}</span>
+                                    <span>{trText(lang, 'ui.changed')}</span>
                                   ) : (
                                     <>
                                       <span className="muted">{formatDiffVal(diff?.before)}</span>
@@ -351,14 +365,14 @@ export default function AuditLogsView({ lang = 'en' }) {
               {paged.map((log) => {
                 const meta = getActionMeta(log.action, lang);
                 const changeEntries = log.changes && typeof log.changes === 'object' ? Object.entries(log.changes) : [];
-                const roleText = log.actor_role ? formatRoleLabel(log.actor_role) : null;
+                const roleText = log.actor_role ? formatRoleLabel(log.actor_role, lang) : null;
                 const showRawCode = meta.raw && meta.label.toLowerCase() !== meta.raw.toLowerCase();
                 return (
                   <div key={log.id} className="audit-mobile-card">
                     <div className="row row-between row-wrap row-gap-2">
                       <span className={`badge badge-dot ${meta.cls}`}>{meta.label}</span>
                       <span className="text-xs muted tabular">
-                        {new Date(log.created_at).toLocaleString('en-IN', {
+                        {new Date(log.created_at).toLocaleString(locale, {
                           dateStyle: 'short',
                           timeStyle: 'short',
                         })}
@@ -369,7 +383,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                     )}
                     <div>
                       <div className="row row-gap-2 row-wrap">
-                        <strong className="text-sm">{log.actor_name || 'System'}</strong>
+                        <strong className="text-sm">{log.actor_name || trText(lang, 'ui.system_2')}</strong>
                         {roleText && <span className="pill-meta" style={{ fontSize: 12 }}>{roleText}</span>}
                       </div>
                       {log.actor_email && <div className="text-xs muted">{log.actor_email}</div>}
@@ -386,7 +400,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                           <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                             <strong>{field}:</strong>{' '}
                             {diff?.changed ? (
-                              <span>{lang === 'ta' ? 'மாற்றப்பட்டது' : 'Changed'}</span>
+                              <span>{trText(lang, 'ui.changed')}</span>
                             ) : (
                               <>
                                 <span className="muted">{formatDiffVal(diff?.before)}</span>
@@ -400,7 +414,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                     )}
                     {log.reason && (
                       <div className="text-sm" style={{ color: 'var(--text-primary)' }}>
-                        <span className="muted">{lang === 'ta' ? 'காரணம்: ' : 'Reason: '}</span>
+                        <span className="muted">{trText(lang, 'ui.reason_2')}</span>
                         {log.reason}
                       </div>
                     )}
@@ -418,6 +432,7 @@ export default function AuditLogsView({ lang = 'en' }) {
             total={filtered.length}
             pageSize={PAGE_SIZE}
             onPageChange={setPage}
+            lang={lang}
           />
         )}
       </div>

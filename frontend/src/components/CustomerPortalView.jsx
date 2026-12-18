@@ -12,8 +12,9 @@ import {
   Menu,
 } from 'lucide-react';
 import { ThemeToggle } from '../context/ThemeContext';
-import { formatINR } from '../i18n/translations';
+import { translations, formatINR, trText, isTamil, BRAND } from '../i18n/translations';
 import { Money, EmptyState, Skeleton } from './ui';
+import { useModalA11y } from './ModalA11y';
 
 export default function CustomerPortalView({
   session,
@@ -22,6 +23,7 @@ export default function CustomerPortalView({
   onUpdateSession,
   onSignOut,
 }) {
+  const t = translations[lang] || translations.en;
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwError, setPwError] = useState('');
@@ -32,6 +34,34 @@ export default function CustomerPortalView({
   const [error, setError] = useState('');
   const [tab, setTab] = useState('loans'); // 'loans' | 'payments' | 'profile'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
+  useModalA11y(lang);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 768px)');
+    const onChange = (e) => setIsMobile(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSidebarOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sidebarOpen]);
 
   async function fetchPortalData(token = session?.token) {
     if (!token) return;
@@ -47,7 +77,7 @@ export default function CustomerPortalView({
           onUpdateSession({ ...session, mustChangePassword: true });
           return;
         }
-        throw new Error(data.error || 'Failed to load portal');
+        throw new Error(data.error || trText(lang, 'ui.failed_to_load_portal'));
       }
       setPortalData(data);
     } catch (err) {
@@ -61,21 +91,24 @@ export default function CustomerPortalView({
     if (session?.token && !session?.mustChangePassword) {
       fetchPortalData(session.token);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.token, session?.mustChangePassword]);
+
+  useEffect(() => {
+    document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
+  }, [lang]);
 
   async function handleChangePassword(e) {
     e.preventDefault();
     setPwError('');
     if (newPassword.length < 8) {
       setPwError(
-        lang === 'ta'
-          ? 'புதிய கடவுச்சொல் குறைந்தது 8 எழுத்துகள் இருக்க வேண்டும்.'
-          : 'New password must be at least 8 characters.'
+        trText(lang, 'ui.new_password_must_be_at_least_8_characters')
       );
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPwError(lang === 'ta' ? 'கடவுச்சொற்கள் பொருந்தவில்லை.' : 'Passwords do not match.');
+      setPwError(trText(lang, 'ui.passwords_do_not_match'));
       return;
     }
     setSavingPw(true);
@@ -89,7 +122,7 @@ export default function CustomerPortalView({
         body: JSON.stringify({ newPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to update password');
+      if (!res.ok) throw new Error(data.error || trText(lang, 'ui.failed_to_update_password'));
       const nextSession = { ...session, token: data.token, mustChangePassword: false };
       onUpdateSession(nextSession);
       setNewPassword('');
@@ -101,7 +134,7 @@ export default function CustomerPortalView({
     }
   }
 
-  const orgName = portalData?.organization?.name || session?.organization?.name || 'Customer Portal';
+  const orgName = portalData?.organization?.name || session?.organization?.name || trText(lang, 'ui.customer_portal');
   const cust = portalData?.customer || session?.customer;
   const summary = portalData?.summary || {
     principal_outstanding: 0,
@@ -118,37 +151,36 @@ export default function CustomerPortalView({
           <div className="card">
             <div className="row row-between" style={{ marginBottom: 14 }}>
               <div className="row row-gap-2">
-                <div className="brand-mark" style={{ width: 30, height: 30, fontSize: 12 }}>FP</div>
+                <div className="brand-mark" style={{ width: 30, height: 30, fontSize: 12 }} aria-hidden="true">{BRAND.short}</div>
                 <strong className="text-md">{orgName}</strong>
               </div>
               <button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
                 <LogOut size={13} />
-                {lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}
+                {trText(lang, 'ui.sign_out')}
               </button>
             </div>
             <div className="row row-gap-2" style={{ marginBottom: 10 }}>
               <Lock size={19} style={{ color: 'var(--primary)' }} />
               <h1 className="page-title tamil-text" style={{ fontSize: 19 }}>
-                {lang === 'ta' ? 'புதிய கடவுச்சொல் அமைக்கவும்' : 'Set Your New Password'}
+                {trText(lang, 'ui.set_your_new_password')}
               </h1>
             </div>
             <p className="text-sm muted tamil-text" style={{ marginBottom: 16 }}>
-              {lang === 'ta'
-                ? 'உங்கள் கடன் கணக்கு விவரங்களைப் பார்க்க தற்காலிக கடவுச்சொல்லை மாற்றவும்.'
-                : 'Please replace your one-time temporary password before viewing your loan account.'}
+              {trText(lang, 'ui.please_replace_your_one_time_temporary_password')}
             </p>
             {pwError && (
-              <div className="alert alert-danger" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
                 <AlertTriangle size={16} />
                 <span>{pwError}</span>
               </div>
             )}
             <form onSubmit={handleChangePassword} className="stack stack-gap-3">
               <div className="form-group">
-                <label className="form-label">
-                  {lang === 'ta' ? 'புதிய கடவுச்சொல் (குறைந்தது 8 எழுத்துகள்)' : 'New Password (min 8 characters)'}
+                <label className="form-label" htmlFor="cp-new-password">
+                  {trText(lang, 'ui.new_password_min_8_characters')}
                 </label>
                 <input
+                  id="cp-new-password"
                   type="password"
                   className="input"
                   required
@@ -158,8 +190,9 @@ export default function CustomerPortalView({
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">{lang === 'ta' ? 'கடவுச்சொல்லை உறுதி செய்க' : 'Confirm New Password'}</label>
+                <label className="form-label" htmlFor="cp-confirm-password">{trText(lang, 'ui.confirm_new_password')}</label>
                 <input
+                  id="cp-confirm-password"
                   type="password"
                   className="input"
                   required
@@ -170,8 +203,8 @@ export default function CustomerPortalView({
               </div>
               <button type="submit" className="btn btn-primary btn-block" disabled={savingPw}>
                 {savingPw
-                  ? (lang === 'ta' ? 'சேமிக்கிறது...' : 'Updating...')
-                  : (lang === 'ta' ? 'கடவுச்சொல்லை சேமித்து தொடரவும்' : 'Save Password & Continue')}
+                  ? (trText(lang, 'ui.updating'))
+                  : (trText(lang, 'ui.save_password_continue'))}
               </button>
             </form>
           </div>
@@ -181,30 +214,30 @@ export default function CustomerPortalView({
   }
 
   const portalNavItems = [
-    { id: 'loans', label: lang === 'ta' ? 'என் கடன்கள்' : 'My Loans', icon: FileSpreadsheet },
-    { id: 'payments', label: lang === 'ta' ? 'வசூல் ரசீதுகள்' : 'Payment History / Receipts', icon: Receipt },
-    { id: 'profile', label: lang === 'ta' ? 'என் சுயவிவரம் & KYC' : 'My Profile & KYC', icon: User },
+    { id: 'loans', label: trText(lang, 'ui.my_loans'), icon: FileSpreadsheet },
+    { id: 'payments', label: trText(lang, 'ui.payment_history_receipts'), icon: Receipt },
+    { id: 'profile', label: trText(lang, 'ui.my_profile_kyc'), icon: User },
   ];
 
-  const activeNavLabel = portalNavItems.find((n) => n.id === tab)?.label || 'My Loans';
+  const activeNavLabel = portalNavItems.find((n) => n.id === tab)?.label || portalNavItems[0]?.label || '';
 
   return (
     <div className="app-shell">
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Customer Portal Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
+      <aside id="portal-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
         <div className="sidebar-brand">
-          <div className="brand-mark">FP</div>
+          <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
           <div className="brand-text">
-            <div className="brand-name">FinancePro</div>
+            <div className="brand-name">{BRAND.name}</div>
             <div className="brand-sub tamil-text">{orgName}</div>
           </div>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Customer Portal">
+        <nav className="sidebar-nav" aria-label={trText(lang, 'ui.customer_portal')}>
           <div className="nav-group-label">
-            {lang === 'ta' ? 'வாடிக்கையாளர் போர்ட்டல்' : 'Portal Menu'}
+            {trText(lang, 'ui.portal_menu')}
           </div>
           {portalNavItems.map((item) => {
             const Icon = item.icon;
@@ -228,16 +261,16 @@ export default function CustomerPortalView({
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-user-name">{cust?.full_name || 'Customer'}</div>
+          <div className="sidebar-user-name">{cust?.full_name || trText(lang, 'ui.customer_fallback')}</div>
           <div className="sidebar-user-meta">
             {cust?.full_name} • {cust?.phone}
           </div>
           <button type="button" className="btn btn-sm btn-secondary btn-block" onClick={onSignOut}>
             <LogOut size={14} />
-            {lang === 'ta' ? 'வெளியேறு' : 'Sign Out'}
+            {trText(lang, 'ui.sign_out')}
           </button>
-          <div style={{ fontSize: 10, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
-            Powered by Atriowings Technologies
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
+            {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
         </div>
       </aside>
@@ -250,7 +283,9 @@ export default function CustomerPortalView({
               type="button"
               className="mobile-menu-btn"
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label="Toggle navigation"
+              aria-label={trText(lang, 'ui.toggle_navigation')}
+              aria-expanded={sidebarOpen}
+              aria-controls="portal-sidebar"
             >
               <Menu size={19} strokeWidth={1.8} />
             </button>
@@ -258,19 +293,23 @@ export default function CustomerPortalView({
           </div>
           <div className="topbar-right">
             <div className="topbar-utility-group">
-              <ThemeToggle className="topbar-control" />
+              <ThemeToggle lang={lang} className="topbar-control" />
               <div className="lang-toggle topbar-lang">
                 <button
                   type="button"
                   className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => setLang('en')}
+                  aria-label={trText(lang, 'ui.switch_to_english')}
+                  aria-pressed={lang === 'en'}
                 >
                   EN
                 </button>
                 <button
                   type="button"
-                  className={`lang-btn tamil-text ${lang === 'ta' ? 'active' : ''}`}
+                  className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
                   onClick={() => setLang('ta')}
+                  aria-label={trText(lang, 'ui.switch_to_tamil')}
+                  aria-pressed={isTamil(lang)}
                 >
                   த
                 </button>
@@ -281,7 +320,7 @@ export default function CustomerPortalView({
 
         <main className="workspace stack stack-gap-4">
           {error && (
-            <div className="alert alert-danger">
+            <div className="alert alert-danger" role="alert">
               <AlertTriangle size={16} />
               <span>{error}</span>
             </div>
@@ -297,15 +336,15 @@ export default function CustomerPortalView({
               {/* Summary KPI Tiles */}
               <div className="grid-12">
                 <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{lang === 'ta' ? 'மொத்த நிலுவை' : 'Total Outstanding'}</span>
+                  <span className="stat-tile-label">{trText(lang, 'ui.total_outstanding')}</span>
                   <Money amount={summary.total_outstanding} tone="outstanding" className="stat-tile-value" />
                 </div>
                 <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{lang === 'ta' ? 'அசல் நிலுவை' : 'Principal Outstanding'}</span>
+                  <span className="stat-tile-label">{trText(lang, 'ui.principal_outstanding')}</span>
                   <Money amount={summary.principal_outstanding} tone="outstanding" className="stat-tile-value" />
                 </div>
                 <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{lang === 'ta' ? 'செயலில் உள்ள கடன்கள்' : 'Active Loans'}</span>
+                  <span className="stat-tile-label">{trText(lang, 'ui.active_loans')}</span>
                   <span className="stat-tile-value">{summary.active_loans}</span>
                 </div>
               </div>
@@ -314,7 +353,7 @@ export default function CustomerPortalView({
                 <div className="stack stack-gap-4">
                   {(portalData?.loans || []).length === 0 ? (
                     <div className="card">
-                      <EmptyState icon={FileSpreadsheet} title={lang === 'ta' ? 'கடன்கள் இல்லை' : 'No loans found'} />
+                      <EmptyState icon={FileSpreadsheet} title={trText(lang, 'ui.no_loans_found')} />
                     </div>
                   ) : (
                     portalData.loans.map((l) => (
@@ -324,19 +363,19 @@ export default function CustomerPortalView({
                             <div className="cell-strong text-md">{l.loan_number}</div>
                             <div className="cell-sub">{l.loan_type} • {l.interest_rate}%</div>
                           </div>
-                          <span className={`badge badge-dot badge-${l.status}`}>{l.status}</span>
+                          <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
                         <div className="grid-12">
                           <div className="col-4">
-                            <div className="text-xs muted">{lang === 'ta' ? 'கடன் தொகை' : 'Principal'}</div>
+                            <div className="text-xs muted">{trText(lang, 'ui.principal_2')}</div>
                             <div className="font-semibold tabular">{formatINR(l.principal_amount)}</div>
                           </div>
                           <div className="col-4">
-                            <div className="text-xs muted">{lang === 'ta' ? 'மாத தவணை (EMI)' : 'EMI Amount'}</div>
+                            <div className="text-xs muted">{trText(lang, 'ui.emi_amount')}</div>
                             <div className="font-semibold tabular">{formatINR(l.emi_amount)}</div>
                           </div>
                           <div className="col-4">
-                            <div className="text-xs muted">{lang === 'ta' ? 'அடுத்த தவணை தேதி' : 'Next Due Date'}</div>
+                            <div className="text-xs muted">{trText(lang, 'ui.next_due_date')}</div>
                             <div className="font-semibold tabular row row-gap-1">
                               <CalendarClock size={13} />
                               <span>{l.next_due_date ? String(l.next_due_date).slice(0, 10) : '—'}</span>
@@ -350,17 +389,17 @@ export default function CustomerPortalView({
                   {(portalData?.schedule || []).length > 0 && (
                     <div className="card card-flush">
                       <div className="card-header" style={{ padding: '14px 18px', marginBottom: 0 }}>
-                        <h3 className="card-title">{lang === 'ta' ? 'தவணை அட்டவணை' : 'Repayment Schedule'}</h3>
+                        <h3 className="card-title">{trText(lang, 'ui.repayment_schedule')}</h3>
                       </div>
-                      <div className="table-wrap">
+                      <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
                         <table className="table">
                           <thead>
                             <tr>
-                              <th>Loan #</th>
+                              <th>{trText(lang, 'ui.loan_number_short')}</th>
                               <th>#</th>
-                              <th>{lang === 'ta' ? 'தேதி' : 'Due Date'}</th>
-                              <th className="num-right">{lang === 'ta' ? 'தவணை தொகை' : 'Total Due'}</th>
-                              <th>{lang === 'ta' ? 'நிலை' : 'Status'}</th>
+                              <th>{trText(lang, 'ui.due_date')}</th>
+                              <th className="num-right">{trText(lang, 'ui.total_due')}</th>
+                              <th>{trText(lang, 'ui.status')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -370,7 +409,7 @@ export default function CustomerPortalView({
                                 <td className="tabular">{row.installment_no}</td>
                                 <td className="tabular">{String(row.due_date).slice(0, 10)}</td>
                                 <td className="num-right font-semibold">{formatINR(row.total_due)}</td>
-                                <td><span className={`badge badge-dot badge-${row.status}`}>{row.status}</span></td>
+                                <td><span className={`badge badge-dot badge-${row.status}`}>{t.status[row.status] || row.status}</span></td>
                               </tr>
                             ))}
                           </tbody>
@@ -383,18 +422,18 @@ export default function CustomerPortalView({
 
               {tab === 'payments' && (
                 <div className="card card-flush">
-                  <div className="table-wrap">
+                  <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
                     {(portalData?.payments || []).length === 0 ? (
-                      <EmptyState icon={Receipt} title={lang === 'ta' ? 'ரசீதுகள் இல்லை' : 'No payment receipts yet'} />
+                      <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
                     ) : (
                       <table className="table">
                         <thead>
                           <tr>
-                            <th>{lang === 'ta' ? 'ரசீது எண்' : 'Receipt #'}</th>
-                            <th>Loan #</th>
-                            <th>{lang === 'ta' ? 'தேதி' : 'Date'}</th>
-                            <th>{lang === 'ta' ? 'முறை' : 'Mode'}</th>
-                            <th className="num-right">{lang === 'ta' ? 'தொகை' : 'Amount'}</th>
+                            <th>{trText(lang, 'ui.receipt')}</th>
+                            <th>{trText(lang, 'ui.loan_number_short')}</th>
+                            <th>{trText(lang, 'ui.date')}</th>
+                            <th>{trText(lang, 'ui.mode')}</th>
+                            <th className="num-right">{trText(lang, 'ui.amount')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -428,33 +467,33 @@ export default function CustomerPortalView({
                     </div>
                     {kycStatus === 'verified' ? (
                       <span className="badge badge-paid">
-                        <ShieldCheck size={13} /> {lang === 'ta' ? 'KYC சரிபார்க்கப்பட்டது' : 'KYC Verified'}
+                        <ShieldCheck size={13} /> {trText(lang, 'ui.kyc_verified')}
                       </span>
                     ) : kycStatus === 'rejected' ? (
                       <span className="badge badge-overdue">
-                        <ShieldAlert size={13} /> {lang === 'ta' ? 'KYC நிராகரிக்கப்பட்டது' : 'KYC Rejected'}
+                        <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_rejected')}
                       </span>
                     ) : (
                       <span className="badge badge-warning">
-                        <ShieldAlert size={13} /> {lang === 'ta' ? 'KYC நிலுவை' : 'KYC Pending'}
+                        <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_pending')}
                       </span>
                     )}
                   </div>
                   <div className="grid-12" style={{ gap: 12 }}>
                     <div className="col-6">
-                      <div className="text-xs muted">{lang === 'ta' ? 'மொபைல் எண்' : 'Mobile Number'}</div>
+                      <div className="text-xs muted">{trText(lang, 'ui.mobile_number')}</div>
                       <div className="font-semibold tabular">{cust?.phone}</div>
                     </div>
                     <div className="col-6">
-                      <div className="text-xs muted">{lang === 'ta' ? 'நகரம்' : 'City'}</div>
+                      <div className="text-xs muted">{trText(lang, 'ui.city')}</div>
                       <div className="font-semibold">{cust?.city || '—'}</div>
                     </div>
                     <div className="col-6">
-                      <div className="text-xs muted">{lang === 'ta' ? 'KYC வகை' : 'KYC Document'}</div>
+                      <div className="text-xs muted">{trText(lang, 'ui.kyc_document')}</div>
                       <div className="font-semibold">{cust?.kyc_type || '—'}</div>
                     </div>
                     <div className="col-6">
-                      <div className="text-xs muted">{lang === 'ta' ? 'முகவரி' : 'Address'}</div>
+                      <div className="text-xs muted">{trText(lang, 'ui.address')}</div>
                       <div className="font-semibold">{cust?.address || '—'}</div>
                     </div>
                   </div>
