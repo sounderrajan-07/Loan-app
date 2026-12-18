@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from 'lucide-react';
+import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';

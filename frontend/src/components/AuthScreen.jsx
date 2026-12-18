@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from './icons';
 import { apiFetch, setToken } from '../api/client';
 import { ThemeToggle } from '../context/ThemeContext';
 import { trText, isTamil, BRAND } from '../i18n/translations';

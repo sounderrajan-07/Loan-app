@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from 'lucide-react';
+import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';

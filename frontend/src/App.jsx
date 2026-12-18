@@ -22,7 +22,7 @@ import {
   Moon,
   Monitor,
   Wallet,
-} from 'lucide-react';
+} from './components/icons';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';

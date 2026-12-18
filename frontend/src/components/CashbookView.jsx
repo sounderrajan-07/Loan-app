@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Wallet, Plus, Check, X, Inbox, AlertCircle } from 'lucide-react';
+import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';

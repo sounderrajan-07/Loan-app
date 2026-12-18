@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Calculator, TrendingUp, Clock } from 'lucide-react';
+import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 import { SegmentedControl, DonutChart } from './ui';

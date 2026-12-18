@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Inbox } from './icons';
 import { trText } from '../i18n/translations';
 
 /* ============================================================================

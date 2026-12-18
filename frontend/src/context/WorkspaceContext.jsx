@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from '../components/icons';
 import { apiFetch, getToken, setToken, getActiveManagedOrg, setActiveManagedOrg } from '../api/client';
 import { translations, trText, isTamil } from '../i18n/translations';
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { UserPlus, X } from 'lucide-react';
+import { UserPlus, X } from './icons';
 import { apiFetch } from '../api/client';
 import { translations, trText } from '../i18n/translations';
 

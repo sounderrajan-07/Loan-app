@@ -8,7 +8,7 @@ import {
   ArrowRight,
   Activity,
   Layers,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
 import { Skeleton, EmptyState } from './ui';
 import { trText, isTamil } from '../i18n/translations';

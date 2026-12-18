@@ -15,7 +15,7 @@ import {
   FileSpreadsheet,
   ArrowRightCircle,
   Search,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState } from './ui';

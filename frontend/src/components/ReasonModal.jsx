@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, AlertTriangle } from 'lucide-react';
+import { X, AlertTriangle } from './icons';
 import { translations } from '../i18n/translations';
 
 export default function ReasonModal({

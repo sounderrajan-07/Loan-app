@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, FileSpreadsheet } from 'lucide-react';
+import { X, FileSpreadsheet } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 

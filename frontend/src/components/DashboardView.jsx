@@ -11,7 +11,7 @@ import {
   UserPlus,
   ClipboardCheck,
   ShieldAlert,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';

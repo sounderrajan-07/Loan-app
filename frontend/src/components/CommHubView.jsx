@@ -10,7 +10,7 @@ import {
   CheckCircle2,
   XCircle,
   Inbox,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
 import { EmptyState } from './ui';

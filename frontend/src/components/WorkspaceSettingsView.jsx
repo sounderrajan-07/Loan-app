@@ -16,7 +16,7 @@ import {
   Pencil,
   Building2,
   Plus,
-} from 'lucide-react';
+} from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { formatINR, trText, trFormat } from '../i18n/translations';

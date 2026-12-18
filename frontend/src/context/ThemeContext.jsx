@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Sun, Moon } from 'lucide-react';
+import { Sun, Moon } from '../components/icons';
 import { trText } from '../i18n/translations';
 
 const ThemeContext = createContext(null);

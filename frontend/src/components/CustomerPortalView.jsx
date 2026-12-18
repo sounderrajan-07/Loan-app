@@ -10,7 +10,7 @@ import {
   AlertTriangle,
   User,
   Menu,
-} from 'lucide-react';
+} from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
 import { translations, formatINR, trText, isTamil, BRAND } from '../i18n/translations';
 import { Money, EmptyState, Skeleton } from './ui';

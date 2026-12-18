@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from 'lucide-react';
+import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';

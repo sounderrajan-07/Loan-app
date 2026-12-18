@@ -1,5 +1,5 @@
 import React from 'react';
-import { Building2, ShieldCheck, Database, KeyRound, CheckCircle2 } from 'lucide-react';
+import { Building2, ShieldCheck, Database, KeyRound, CheckCircle2 } from './icons';
 import { trText, BRAND } from '../i18n/translations';
 
 export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'PostgreSQL' }) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from 'lucide-react';
+import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton } from './ui';
