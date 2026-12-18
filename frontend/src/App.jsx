@@ -130,6 +130,7 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
 
   // Lock background scroll and close the drawer on Escape (mobile navigation).
   useEffect(() => {
@@ -439,7 +440,17 @@ export default function App() {
 
   useEffect(() => {
     setFabOpen(false);
+    setMoreSheetOpen(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!moreSheetOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setMoreSheetOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [moreSheetOpen]);
 
   // Route Guard: if activeTab is not permitted for the role, redirect to default landing tab
   useEffect(() => {
@@ -1111,15 +1122,68 @@ export default function App() {
           {navItems.length > 4 && (
             <button
               type="button"
-              className={`mobile-bottom-nav-item ${sidebarOpen ? 'active' : ''}`}
-              onClick={() => setSidebarOpen(true)}
+              className={`mobile-bottom-nav-item ${moreSheetOpen || navItems.slice(4).some((m) => m.id === activeTab) ? 'active' : ''}`}
+              onClick={() => setMoreSheetOpen((o) => !o)}
               aria-label={trText(lang, 'ui.nav_more')}
+              aria-expanded={moreSheetOpen}
             >
               <Menu size={18} strokeWidth={1.8} aria-hidden="true" />
               <span className="tamil-text">{trText(lang, 'ui.nav_more')}</span>
             </button>
           )}
         </nav>
+      )}
+
+      {/* Mobile "More" Bottom Sheet (only items not in bottom nav) */}
+      {navItems.length > 4 && moreSheetOpen && (
+        <>
+          <div
+            className="more-sheet-backdrop"
+            onClick={() => setMoreSheetOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="more-sheet glass"
+            role="dialog"
+            aria-modal="true"
+            aria-label={trText(lang, 'ui.nav_more')}
+          >
+            <div className="more-sheet-handle" aria-hidden="true" />
+            <div className="more-sheet-header">
+              <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm btn-icon"
+                onClick={() => setMoreSheetOpen(false)}
+                aria-label={trText(lang, 'ui.close')}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="more-sheet-list">
+              {navItems.slice(4).map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`more-sheet-item ${active ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setMoreSheetOpen(false);
+                    }}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+                    <span className="tamil-text" style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
+                    {item.badge && <span className="nav-badge">{item.badge}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
       )}
 
       {/* Mobile Context-Aware Floating Action Button (FAB) */}
