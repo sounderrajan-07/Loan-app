@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import {
   MessageSquare,
   PhoneCall,
@@ -13,7 +16,7 @@ import {
 } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
-import { EmptyState } from './legacy-ui';
+import { EmptyState } from './ui/primitives';
 
 export default function CommHubView({ lang, preselectedLoanId, preselectedTone, refreshKey, onDataChanged }) {
   const t = translations[lang];
@@ -136,16 +139,16 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
       </div>
 
       {/* Left: Smart Bilingual Reminder Studio */}
-      <div className="col-7 card">
+      <Card className="shadow-none col-7 card">
         <div className="card-header">
           <h3 className="card-title">
             <MessageSquare size={18} style={{ color: 'var(--primary)' }} />
             {trText(lang, 'ui.smart_bilingual_reminder_studio')}
           </h3>
           {breakdown && (
-            <span className="badge badge-upcoming tabular">
+            <Badge className="badge badge-upcoming tabular">
               {trText(lang, 'ui.due')}: {formatINR(breakdown.totalDue)} (P: {formatINR(breakdown.principalDue)} + I: {formatINR(breakdown.interestDue)})
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -257,26 +260,26 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
               <ExternalLink size={16} />
               {trText(lang, 'ui.send_via_whatsapp')}
             </a>
-            <button type="button" className="btn btn-secondary" onClick={handleCopy}>
+            <Button type="button" className="btn btn-secondary" onClick={handleCopy}>
               {copied ? <Check size={16} style={{ color: 'var(--success)' }} /> : <Copy size={16} />}
               {copied ? (trText(lang, 'ui.copied')) : (trText(lang, 'ui.copy_text'))}
-            </button>
-            <button type="submit" className="btn btn-primary" disabled={saving}>
+            </Button>
+            <Button type="submit" className="btn btn-primary" disabled={saving}>
               <Send size={16} />
               {saving ? (trText(lang, 'ui.logging')) : (trText(lang, 'ui.log_communication'))}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
+      </Card>
 
       {/* Right: Promise-to-Pay Tracker */}
-      <div className="col-5 card">
+      <Card className="shadow-none col-5 card">
         <div className="card-header">
           <h3 className="card-title">
             <CalendarClock size={18} style={{ color: 'var(--warning)' }} />
             {trText(lang, 'ui.promise_to_pay_tracker')}
           </h3>
-          <span className="badge badge-pending">{pendingCount} {trText(lang, 'ui.pending')}</span>
+          <Badge className="badge badge-pending">{pendingCount} {trText(lang, 'ui.pending')}</Badge>
         </div>
 
         <div className="stack stack-gap-3" tabIndex={0} role="region" aria-label={trText(lang, 'ui.promise_to_pay_tracker')} style={{ maxHeight: 440, overflowY: 'auto' }}>
@@ -295,21 +298,21 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
               {p.notes && <div className="muted text-sm" style={{ marginTop: 4 }}>{p.notes}</div>}
               {p.status === 'pending' && (
                 <div className="row row-gap-2" style={{ marginTop: 10 }}>
-                  <button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'fulfilled')}>
+                  <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'fulfilled')}>
                     <CheckCircle2 size={14} style={{ color: 'var(--success)' }} /> {trText(lang, 'ui.mark_fulfilled')}
-                  </button>
-                  <button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'broken')}>
+                  </Button>
+                  <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'broken')}>
                     <XCircle size={14} style={{ color: 'var(--danger)' }} /> {trText(lang, 'ui.broken')}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* Bottom: Communication Timeline */}
-      <div className="col-12 card card-flush">
+      <Card className="shadow-none col-12 card card-flush">
         <div className="card-header" style={{ margin: 0, padding: 'var(--space-5) var(--space-5) var(--space-3)' }}>
           <h3 className="card-title">
             <PhoneCall size={18} style={{ color: 'var(--primary)' }} />
@@ -339,8 +342,8 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
                     {cm.customer_tamil_name && <div className="cell-sub tamil-text" title={cm.customer_tamil_name}>{cm.customer_tamil_name}</div>}
                   </td>
                   <td className="font-medium table-nowrap">{cm.loan_number || '—'}</td>
-                  <td className="table-nowrap"><span className="badge badge-upcoming">{cm.channel}</span></td>
-                  <td className="table-nowrap"><span className="badge badge-partially_paid">{cm.outcome}</span></td>
+                  <td className="table-nowrap"><Badge className="badge badge-upcoming">{cm.channel}</Badge></td>
+                  <td className="table-nowrap"><Badge className="badge badge-partially_paid">{cm.outcome}</Badge></td>
                   <td className="tamil-text" style={{ maxWidth: 420 }}>{cm.message_text}</td>
                   <td className="muted table-nowrap">{cm.staff_name}</td>
                 </tr>
@@ -355,7 +358,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             </tbody>
           </table>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }
