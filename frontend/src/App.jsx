@@ -2,6 +2,14 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './components/ui/dropdown-menu';
+import {
   LayoutDashboard,
   FileSpreadsheet,
   Users,
@@ -835,56 +843,55 @@ export default function App() {
             )}
             <div className="topbar-utility-group">
               {/* Notifications */}
-              <div className="dropdown-wrap" ref={notifRef}>
-                <button
-                  type="button"
-                  className="icon-btn topbar-control"
-                  onClick={() => setNotifOpen((o) => !o)}
-                  aria-label={trText(lang, 'ui.notifications')}
-                  aria-haspopup="true"
-                  aria-expanded={notifOpen}
-                >
-                  <Bell size={16} strokeWidth={1.75} />
-                  {notifications.length > 0 && <span className="icon-btn-dot" />}
-                </button>
-                {notifOpen && (
-                  <div className="dropdown-menu" style={{ minWidth: 280 }}>
-                    <div className="dropdown-header">
-                      {trText(lang, 'ui.notifications')}
-                    </div>
-                    {notifications.length === 0 && (
-                      <div className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                        {trText(lang, 'ui.all_clear_no_alerts')}
+              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="icon-btn topbar-control"
+                    aria-label={trText(lang, 'ui.notifications')}
+                    aria-haspopup="true"
+                    aria-expanded={notifOpen}
+                  >
+                    <Bell size={16} strokeWidth={1.75} />
+                    {notifications.length > 0 && <span className="icon-btn-dot" />}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="dropdown-menu" align="end" style={{ minWidth: 280 }}>
+                  <DropdownMenuLabel className="dropdown-header">
+                    {trText(lang, 'ui.notifications')}
+                  </DropdownMenuLabel>
+                  {notifications.length === 0 && (
+                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+                      {trText(lang, 'ui.all_clear_no_alerts')}
+                    </DropdownMenuItem>
+                  )}
+                  {notifications.map((n) => (
+                    <DropdownMenuItem
+                      key={n.id}
+                      className="dropdown-item"
+                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+                    >
+                      <div className="row row-gap-2">
+                        <span
+                          className="chart-legend-dot"
+                          style={{
+                            background:
+                              n.tone === 'danger'
+                                ? 'var(--danger)'
+                                : n.tone === 'warning'
+                                  ? 'var(--warning)'
+                                  : 'var(--primary)',
+                          }}
+                        />
+                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
                       </div>
-                    )}
-                    {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className="dropdown-item"
-                        style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
-                      >
-                        <div className="row row-gap-2">
-                          <span
-                            className="chart-legend-dot"
-                            style={{
-                              background:
-                                n.tone === 'danger'
-                                  ? 'var(--danger)'
-                                  : n.tone === 'warning'
-                                    ? 'var(--warning)'
-                                    : 'var(--primary)',
-                            }}
-                          />
-                          <span className="font-semibold text-sm tamil-text">{n.title}</span>
-                        </div>
-                        <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
-                          {n.desc}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+                        {n.desc}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
               <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
@@ -917,44 +924,44 @@ export default function App() {
             <span className="topbar-divider hide-mobile" aria-hidden="true" />
 
             {/* Profile menu */}
-            <div className="dropdown-wrap" ref={profileRef}>
-              <button
-                type="button"
-                className="profile-chip topbar-profile"
-                onClick={() => setProfileOpen((o) => !o)}
-                aria-label={trText(lang, 'ui.account_menu')}
-                aria-haspopup="true"
-                aria-expanded={profileOpen}
-                title={user.name}
-              >
-                <Avatar name={user.name} />
-              </button>
-              {profileOpen && (
-                <div className="dropdown-menu" style={{ minWidth: 240 }}>
-                  <div className="dropdown-header">{trText(lang, 'ui.account')}</div>
-                  <div className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+            <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="profile-chip topbar-profile"
+                  aria-label={trText(lang, 'ui.account_menu')}
+                  aria-haspopup="true"
+                  aria-expanded={profileOpen}
+                  title={user.name}
+                >
+                  <Avatar name={user.name} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="dropdown-menu" align="end" style={{ minWidth: 240 }}>
+                  <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span className="font-semibold text-md">{user.name}</span>
                     <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
-                  </div>
-                  <div className="dropdown-divider" />
-                  <div className="dropdown-item" style={{ cursor: 'default' }}>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="dropdown-divider" />
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                     <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
                     <span className="grow" />
                     <span className="pill-meta pill-meta-primary">{user.role}</span>
-                  </div>
+                  </DropdownMenuItem>
                   {operatingMode !== 'solo' && user.branch_name && (
-                    <div className="dropdown-item" style={{ cursor: 'default' }}>
+                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
                       <span className="grow" />
                       <span className="pill-meta">{user.branch_name}</span>
-                    </div>
+                    </DropdownMenuItem>
                   )}
-                  <div className="dropdown-item" style={{ cursor: 'default' }}>
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                     <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
                     <span className="grow" />
                     <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
-                  </div>
-                  <div className="dropdown-divider" />
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="dropdown-divider" />
                   <div className="menu-label">{trText(lang, 'ui.theme')}</div>
                   <div className="theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
                     <button
@@ -984,28 +991,23 @@ export default function App() {
                   </div>
                   {can('settings', 'view') && (
                     <>
-                      <div className="dropdown-divider" />
-                      <button
-                        type="button"
+                      <DropdownMenuSeparator className="dropdown-divider" />
+                      <DropdownMenuItem
                         className="dropdown-item"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          setActiveTab('settings');
-                        }}
+                        onClick={() => setActiveTab('settings')}
                       >
                         <Settings size={14} />
                         {trText(lang, 'ui.account_settings')}
-                      </button>
+                      </DropdownMenuItem>
                     </>
                   )}
-                  <div className="dropdown-divider" />
-                  <button className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
+                  <DropdownMenuSeparator className="dropdown-divider" />
+                  <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
                     <LogOut size={18} />
                     {t.actions.signOut}
-                  </button>
-                </div>
-              )}
-            </div>
+                  </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </header>
 
