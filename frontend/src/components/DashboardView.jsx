@@ -141,6 +141,7 @@ export default function DashboardView({
     { label: t.status.overdue, value: kpis.overdue_loans, color: 'var(--danger)' },
     { label: t.status.closed, value: kpis.closed_loans, color: 'var(--text-muted)' },
   ].filter((d) => d.value > 0);
+  const statusDonutTotal = statusDonut.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
   return (
     <Stagger className="grid-12">
@@ -473,23 +474,25 @@ export default function DashboardView({
       </Card>
 
       {/* Loan status donut */}
-      <Card className="shadow-none col-4 card">
-        <div className="card-header">
-          <h3 className="card-title">
-            <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
-            {trText(lang, 'ui.loan_status_mix')}
-          </h3>
-        </div>
-        <div style={{ padding: '8px 0' }}>
-          <DonutChart
-            data={statusDonut}
-            centerValue={String(kpis.total_loans || 0)}
-            centerLabel={trText(lang, 'ui.total_loans')}
-            lang={lang}
-            ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
-          />
-        </div>
-      </Card>
+      {statusDonutTotal > 0 && (
+        <Card className="shadow-none col-4 card">
+          <div className="card-header">
+            <h3 className="card-title">
+              <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
+              {trText(lang, 'ui.loan_status_mix')}
+            </h3>
+          </div>
+          <div style={{ padding: '8px 0' }}>
+            <DonutChart
+              data={statusDonut}
+              centerValue={String(statusDonutTotal)}
+              centerLabel={trText(lang, 'ui.total_loans')}
+              lang={lang}
+              ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
+            />
+          </div>
+        </Card>
+      )}
 
       {/* Actionable dues queue */}
       <Card className="shadow-none col-8 card card-flush">
