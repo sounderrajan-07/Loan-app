@@ -3,7 +3,7 @@ import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from './ico
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui';
+import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './legacy-ui';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 const PAGE_SIZE = 10;

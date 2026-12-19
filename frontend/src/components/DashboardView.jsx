@@ -15,7 +15,7 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, EmptyState, LineChart, DonutChart, Sparkline } from './ui';
+import { INR, Money, Skeleton, EmptyState, LineChart, DonutChart, Sparkline } from './legacy-ui';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;

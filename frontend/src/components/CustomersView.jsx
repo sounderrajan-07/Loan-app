@@ -3,7 +3,7 @@ import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, In
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState, ProgressBar, Money } from './ui';
+import { Skeleton, EmptyState, ProgressBar, Money } from './legacy-ui';
 import ReasonModal from './ReasonModal';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {

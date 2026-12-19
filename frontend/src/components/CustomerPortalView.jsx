@@ -13,7 +13,7 @@ import {
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
 import { translations, formatINR, trText, isTamil, BRAND } from '../i18n/translations';
-import { Money, EmptyState, Skeleton } from './ui';
+import { Money, EmptyState, Skeleton } from './legacy-ui';
 import { useModalA11y } from './ModalA11y';
 
 export default function CustomerPortalView({

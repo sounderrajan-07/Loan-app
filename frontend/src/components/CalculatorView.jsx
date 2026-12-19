@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
-import { SegmentedControl, DonutChart } from './ui';
+import { SegmentedControl, DonutChart } from './legacy-ui';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function CalculatorView({ lang }) {

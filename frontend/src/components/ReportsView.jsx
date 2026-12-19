@@ -3,7 +3,7 @@ import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './ico
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { DonutChart, BarChart, EmptyState, Skeleton, SegmentedControl, Money } from './ui';
+import { DonutChart, BarChart, EmptyState, Skeleton, SegmentedControl, Money } from './legacy-ui';
 import { generateReportPDF } from '../utils/pdfReport';
 
 const STATUS_COLORS = {

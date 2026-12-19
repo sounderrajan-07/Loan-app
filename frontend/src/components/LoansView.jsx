@@ -17,7 +17,7 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui';
+import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './legacy-ui';
 
 const PAGE_SIZE = 8;
 

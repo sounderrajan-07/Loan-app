@@ -10,7 +10,7 @@ import {
   Layers,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { Skeleton, EmptyState } from './ui';
+import { Skeleton, EmptyState } from './legacy-ui';
 import { trText, isTamil } from '../i18n/translations';
 
 export default function PlatformDashboardView({

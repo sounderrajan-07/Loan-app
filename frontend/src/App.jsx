@@ -46,7 +46,7 @@ import AuditLogsView from './components/AuditLogsView';
 import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
-import { Avatar, Breadcrumb } from './components/ui';
+import { Avatar, Breadcrumb } from './components/legacy-ui';
 import { useModalA11y } from './components/ModalA11y';
 
 const NAV_ICON_MAP = {

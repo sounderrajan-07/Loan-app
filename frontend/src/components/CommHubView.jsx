@@ -13,7 +13,7 @@ import {
 } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
-import { EmptyState } from './ui';
+import { EmptyState } from './legacy-ui';
 
 export default function CommHubView({ lang, preselectedLoanId, preselectedTone, refreshKey, onDataChanged }) {
   const t = translations[lang];

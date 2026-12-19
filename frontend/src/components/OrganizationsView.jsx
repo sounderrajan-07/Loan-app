@@ -18,7 +18,7 @@ import {
 } from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState } from './ui';
+import { Skeleton, EmptyState } from './legacy-ui';
 import ReasonModal from './ReasonModal';
 import { trText } from '../i18n/translations';
 

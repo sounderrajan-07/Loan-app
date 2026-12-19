@@ -3,7 +3,7 @@ import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Money } from './ui';
+import { Money } from './legacy-ui';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 function newUuid() {

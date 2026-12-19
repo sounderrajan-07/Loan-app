@@ -3,7 +3,7 @@ import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { EmptyState, Skeleton, Money } from './ui';
+import { EmptyState, Skeleton, Money } from './legacy-ui';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
 
