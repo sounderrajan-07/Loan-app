@@ -4,7 +4,7 @@ import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 import { SegmentedControl } from './ui/primitives';
-import { DonutChart } from './legacy-ui';
+import { DonutChart } from './ui/charts';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function CalculatorView({ lang }) {

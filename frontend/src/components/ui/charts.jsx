@@ -1,26 +1,5 @@
 import React from 'react';
-import { trText } from '../i18n/translations';
-
-/* ============================================================================
-   FinancePro — Shared UI primitives (legacy facade)
-   Primitives now live in ./ui/primitives.jsx (shadcn/ui + Tailwind). This
-   facade keeps existing imports working until Phase 2 migrates callers and
-   Phase 3 removes this file. Charts remain here (out of scope for Phase 1).
-   ============================================================================ */
-
-export {
-  INR,
-  getMoneyTone,
-  Money,
-  Avatar,
-  Skeleton,
-  EmptyState,
-  SegmentedControl,
-  SearchInput,
-  Pagination,
-  Breadcrumb,
-  ProgressBar,
-} from './ui/primitives';
+import { trText } from '../../i18n/translations';
 
 /* ============================================================================
    CHARTS — lightweight, dependency-free SVG components
