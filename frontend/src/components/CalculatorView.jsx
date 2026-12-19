@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from './ui/card';
 import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
-import { SegmentedControl, DonutChart } from './legacy-ui';
+import { SegmentedControl } from './ui/primitives';
+import { DonutChart } from './legacy-ui';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function CalculatorView({ lang }) {
@@ -51,7 +53,7 @@ export default function CalculatorView({ lang }) {
           {trText(lang, 'ui.calculator_read_only_notice')}
         </div>
       )}
-      <div className="col-5 card">
+      <Card className="shadow-none col-5 card">
         <div className="card-header">
           <h3 className="card-title">
             <Calculator size={18} style={{ color: 'var(--primary)' }} />
@@ -111,11 +113,11 @@ export default function CalculatorView({ lang }) {
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       <div className="col-7 stack stack-gap-4">
         {result && (
-          <div className="card">
+          <Card className="shadow-none card">
             <div className="card-header no-border" style={{ marginBottom: 8 }}>
               <h3 className="card-title">
                 <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
@@ -129,10 +131,10 @@ export default function CalculatorView({ lang }) {
               lang={lang}
               ariaLabel={trText(lang, 'ui.calculator_chart_split')}
             />
-          </div>
+          </Card>
         )}
 
-        <div className="card card-flush">
+        <Card className="shadow-none card card-flush">
           <div className="card-header" style={{ margin: 0, padding: 'var(--space-5) var(--space-5) var(--space-3)' }}>
             <h3 className="card-title">
               <Clock size={18} style={{ color: 'var(--primary)' }} />
@@ -170,7 +172,7 @@ export default function CalculatorView({ lang }) {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
