@@ -364,8 +364,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       )}
 
       {onboardedCreds && (
-        <div className="alert alert-success" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
-          <div className="row row-between" style={{ width: '100%' }}>
+        <div className="alert alert-success flex-col items-start gap-[6px]">
+          <div className="row row-between w-full">
             <strong>
               {trText(lang, 'ui.organization_business_admin_created')}
             </strong>
@@ -389,7 +389,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
 
       {/* Organizations Directory */}
       <Card className="shadow-none card card-flush">
-        <div className="table-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
+        <div className="table-toolbar flex-wrap gap-[10px]">
           <div className="row row-gap-2">
             <Building2 size={18} style={{ color: 'var(--primary)' }} />
             <strong className="text-md tamil-text">
@@ -611,7 +611,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                   </div>
 
                   {/* Quick Summary Tiles */}
-                  <div className="grid-12" style={{ marginBottom: 16 }}>
+                  <div className="grid-12 mb-4">
                     <div className="col-4 stat-tile">
                       <span className="stat-tile-label"><GitBranch size={11} aria-hidden="true" /> {trText(lang, 'ui.branches')}</span>
                       <span className="stat-tile-value">{detailData.branches?.length || 0}</span>
@@ -659,7 +659,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                 </span>
                               </td>
                               <td>
-                                <div className="row row-gap-2" style={{ whiteSpace: 'nowrap' }}>
+                                <div className="row row-gap-2 whitespace-nowrap">
                                   <Button
                                     type="button"
                                     className="btn btn-xs btn-secondary"
@@ -722,7 +722,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             </div>
             <form onSubmit={handleSaveEditOrg}>
               {editOrgError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{editOrgError}</span>
                 </div>
@@ -795,7 +795,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
                 <div className="col-12 form-group">
                   <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
-                  <div className="row row-wrap" style={{ gap: 8 }}>
+                  <div className="row row-wrap gap-2">
                     {ALL_MODULES.map((m) => {
                       const checked = editOrgForm.enabled_modules.includes(m.id);
                       return (
@@ -847,7 +847,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             </div>
             <form onSubmit={handleCreateOrganization}>
               {createOrgError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{createOrgError}</span>
                 </div>
@@ -912,7 +912,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
                 <div className="col-12 form-group">
                   <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
-                  <div className="row row-wrap" style={{ gap: 8 }}>
+                  <div className="row row-wrap gap-2">
                     {ALL_MODULES.map((m) => {
                       const checked = orgForm.enabled_modules.includes(m.id);
                       return (
@@ -993,12 +993,12 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             </div>
             <form onSubmit={handleSaveStaffEdit}>
               {editStaffError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{editStaffError}</span>
                 </div>
               )}
-              <div className="grid-12" style={{ gap: 12 }}>
+              <div className="grid-12 gap-3">
                 <div className="col-12 form-group">
                   <label className="form-label" htmlFor="org-field-15">{trText(lang, 'ui.full_name')}</label>
                   <input id="org-field-15"
