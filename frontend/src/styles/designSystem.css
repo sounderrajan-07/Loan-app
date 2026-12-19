@@ -3158,3 +3158,10 @@ html, body {
 .kyc-pill.badge-paid { background: var(--success-soft); color: var(--success); }
 .kyc-pill.badge-overdue { background: var(--danger-soft); color: var(--danger); }
 .kyc-pill.badge-warning { background: var(--warning-soft); color: var(--warning); }
+
+
+/* Customer Portal next-due row: clear 6px gap between calendar icon and value (F4) */
+.portal-due-row {
+  align-items: center;
+  gap: 6px;
+}

@@ -379,7 +379,7 @@ export default function CustomerPortalView({
                           </div>
                           <div className="col-4">
                             <div className="text-xs muted">{trText(lang, 'ui.next_due_date')}</div>
-                            <div className="font-semibold tabular row row-gap-1">
+                            <div className="font-semibold tabular row portal-due-row">
                               <CalendarClock size={13} />
                               <span>{l.next_due_date ? String(l.next_due_date).slice(0, 10) : '—'}</span>
                             </div>
