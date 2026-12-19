@@ -6,7 +6,9 @@ import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Money } from './ui/primitives';
+import { Money, MorphSubmitButton } from './ui/primitives';
+import { toast } from 'sonner';
+import { useReducedMotion } from '@/lib/motion';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 function newUuid() {
@@ -39,6 +41,8 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   const [previewError, setPreviewError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('idle');
+  const reducedMotion = useReducedMotion();
   const [receipt, setReceipt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [pdfDownloading, setPdfDownloading] = useState(false);
@@ -142,6 +146,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
     if (submitting || previewError) return;
     setSubmitError('');
     setSubmitting(true);
+    setSubmitStatus('loading');
     try {
       const res = await apiFetch('/payments', {
         method: 'POST',
@@ -158,11 +163,16 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
           notes,
         }),
       });
+      setSubmitStatus('success');
+      toast.success(pt.recordedSuccess);
+      if (!reducedMotion) await new Promise((r) => setTimeout(r, 420));
       setReceipt(res);
       setIdempotencyKey(newUuid());
       onRecorded();
     } catch (err) {
       // Keep the same idempotencyKey so retries on network/timeout errors are safe
+      setSubmitStatus('idle');
+      toast.error(err.message || pt.errors.recordFailed);
       setSubmitError(err.message || pt.errors.recordFailed);
     } finally {
       setSubmitting(false);
@@ -346,13 +356,13 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               <Button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
                 {pt.cancel}
               </Button>
-              <Button
-                type="submit"
-                className="btn btn-primary"
+              <MorphSubmitButton
+                status={submitStatus}
+                idleLabel={pt.submit}
+                loadingLabel={pt.recording}
+                successLabel={pt.recordedSuccess}
                 disabled={submitting || previewLoading || Boolean(previewError) || !loanId || Number(amount) <= 0}
-              >
-                {submitting ? pt.recording : pt.submit}
-              </Button>
+              />
             </div>
           </form>
         ) : (

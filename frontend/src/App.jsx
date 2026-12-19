@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
+import { Toaster } from './components/ui/sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -652,6 +653,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <Toaster />
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}

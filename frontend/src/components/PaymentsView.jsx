@@ -8,6 +8,7 @@ import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { toast } from 'sonner';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 const PAGE_SIZE = 10;
@@ -122,11 +123,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     }
     setReversing(true);
     setReverseError('');
+    const rollbackPayments = payments;
+    const optimisticId = reverseTarget.id;
+    setPayments((prev) => prev.map((p) => (p.id === optimisticId ? { ...p, status: 'reversed' } : p)));
     try {
       await apiFetch(`/payments/${reverseTarget.id}/reverse`, {
         method: 'POST',
         body: JSON.stringify({ reason: trimmed }),
       });
+      toast.success(t.status.reversed);
       setReverseTarget(null);
       if (onDataChanged) {
         onDataChanged();
@@ -134,6 +139,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         setLocalRefresh((k) => k + 1);
       }
     } catch (err) {
+      setPayments(rollbackPayments);
+      toast.error(err.message || pt.errors.reverseFailed);
       setReverseError(err.message || pt.errors.reverseFailed);
     } finally {
       setReversing(false);

@@ -2,7 +2,8 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion } from 'motion/react';
 import { DUR, EASE, SPRING, TWEEN, motionTransition, staggerContainer, staggerItem, useReducedMotion } from '@/lib/motion';
 import { cn } from 'cn';
-import { ChevronLeft, ChevronRight, Inbox } from '../icons';
+import { Check, ChevronLeft, ChevronRight, Inbox } from '../icons';
+import { LoaderCircle } from 'lucide-react';
 import { trText } from '../../i18n/translations';
 
 import {
@@ -12,7 +13,7 @@ import {
 import { Skeleton as ShadcnSkeleton } from './skeleton';
 import { Input as ShadcnInput } from './input';
 import { Progress as ShadcnProgress } from './progress';
-import { buttonVariants } from './button';
+import { Button, buttonVariants } from './button';
 import {
   Pagination as ShadcnPagination,
   PaginationContent,
@@ -167,6 +168,44 @@ export function Money({
     <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
       {prefix}₹{num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
     </span>
+  );
+}
+
+
+/* ---------- Morphing submit button: idle -> loading -> success ---------- */
+export function MorphSubmitButton({
+  status = 'idle',
+  idleLabel,
+  loadingLabel,
+  successLabel,
+  className = '',
+  ...props
+}) {
+  const reduced = useReducedMotion();
+  const busy = status === 'loading';
+  return (
+    <Button
+      type="submit"
+      className={cn('btn btn-primary relative overflow-hidden', className)}
+      disabled={busy || props.disabled}
+      {...props}
+      aria-busy={busy || undefined}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={status}
+          className="inline-flex items-center gap-2"
+          initial={reduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+          transition={motionTransition(reduced, TWEEN.fast)}
+        >
+          {status === 'loading' && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
+          {status === 'success' && <Check size={16} aria-hidden="true" />}
+          {status === 'loading' ? loadingLabel : status === 'success' ? successLabel : idleLabel}
+        </motion.span>
+      </AnimatePresence>
+    </Button>
   );
 }
 
