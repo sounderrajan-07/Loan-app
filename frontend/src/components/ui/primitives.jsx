@@ -98,17 +98,26 @@ export function SkeletonMorph({ loading, skeleton, children }) {
   );
 }
 
+function hasAmountValue(amount) {
+  return amount !== null && amount !== undefined && amount !== '' && !Number.isNaN(Number(amount));
+}
+
 /* ---------- INR display (whole + faint decimals) ---------- */
 export function INR({ amount, className = '', style, animateCount = true }) {
-  const num = useAnimatedNumber(amount, animateCount);
-  const formatted = num.toLocaleString('en-IN', {
+  const hasValue = hasAmountValue(amount);
+  const num = useAnimatedNumber(hasValue ? amount : 0, animateCount && hasValue);
+  if (!hasValue) {
+    return <span className={cn('tabular', className)} style={style}>—</span>;
+  }
+  const sign = num < 0 ? '-' : '';
+  const formatted = Math.abs(num).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const [whole, decimals] = formatted.split('.');
   return (
     <span className={cn('tabular', className)} style={style}>
-      ₹{whole}
+      {sign}₹{whole}
       <span className="inr-decimals">.{decimals}</span>
     </span>
   );
@@ -117,7 +126,7 @@ export function INR({ amount, className = '', style, animateCount = true }) {
 /* ---------- Semantic Money display ---------- */
 export function getMoneyTone({ amount, tone, status }) {
   const num = Number(amount || 0);
-  if (num === 0 || status === 'closed') return 'muted';
+  if (!hasAmountValue(amount) || num === 0 || status === 'closed') return 'muted';
   if (tone) return tone;
   if (status === 'overdue' || status === 'broken') return 'overdue';
   if (status === 'paid' || status === 'fulfilled' || status === 'received') return 'received';
@@ -145,20 +154,30 @@ export function Money({
   style,
   animateCount = false,
 }) {
-  const num = useAnimatedNumber(amount, animateCount);
-  const resolvedTone = getMoneyTone({ amount: num, tone, status });
+  const hasValue = hasAmountValue(amount);
+  const num = useAnimatedNumber(hasValue ? amount : 0, animateCount && hasValue);
+  const resolvedTone = getMoneyTone({ amount: hasValue ? num : undefined, tone, status });
   const toneClass = resolvedTone === 'default' ? '' : (MONEY_TONE_CLASS[resolvedTone] || '');
   const alignClass = alignRight ? 'num-right' : '';
 
+  if (!hasValue) {
+    return (
+      <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
+        —
+      </span>
+    );
+  }
+  const sign = num < 0 ? '-' : '';
+
   if (decimals) {
-    const formatted = num.toLocaleString('en-IN', {
+    const formatted = Math.abs(num).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
     const [whole, dec] = formatted.split('.');
     return (
       <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
-        {prefix}₹{whole}
+        {prefix}{sign}₹{whole}
         <span className="inr-decimals">.{dec}</span>
       </span>
     );
@@ -166,7 +185,7 @@ export function Money({
 
   return (
     <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
-      {prefix}₹{num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+      {prefix}{sign}₹{Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
     </span>
   );
 }

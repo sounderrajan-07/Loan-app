@@ -1605,20 +1605,28 @@ export const translations = {
   },
 };
 
+export const MISSING_AMOUNT = '—';
+function hasAmountValue(amount) {
+  return amount !== null && amount !== undefined && amount !== '' && !Number.isNaN(Number(amount));
+}
+
 export function formatINR(amount) {
-  const num = Number(amount || 0);
-  return '₹' + num.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+  if (!hasAmountValue(amount)) return MISSING_AMOUNT;
+  const num = Number(amount);
+  const sign = num < 0 ? '-' : '';
+  return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatINRParts(amount) {
-  const num = Number(amount || 0);
-  const formatted = num.toLocaleString('en-IN', {
+  if (!hasAmountValue(amount)) return { whole: MISSING_AMOUNT, decimals: '' };
+  const num = Number(amount);
+  const formatted = Math.abs(num).toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const [whole, decimals] = formatted.split('.');
   return {
-    whole: `₹${whole}`,
+    whole: `${num < 0 ? '-' : ''}₹${whole}`,
     decimals: `.${decimals}`,
   };
 }
