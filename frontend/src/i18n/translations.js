@@ -1611,6 +1611,40 @@ export const translations = {
   },
 };
 
+const LOAN_TYPE_PHRASES_TA = [
+  ['business working capital', 'வணிக இயக்க மூலதனம்'],
+  ['consumer durable loan', 'நுகர்வோர் கடன்'],
+  ['loan against property', 'சொத்துக் கடன்'],
+  ['microfinance loan', 'நுண்நிதிக் கடன்'],
+  ['personal loan', 'தனிநபர் கடன்'],
+  ['business loan', 'வணிகக் கடன்'],
+  ['education loan', 'கல்விக் கடன்'],
+  ['equipment loan', 'உபகரணக் கடன்'],
+  ['agriculture loan', 'விவசாயக் கடன்'],
+  ['working capital', 'இயக்க மூலதனம்'],
+  ['property loan', 'சொத்துக் கடன்'],
+  ['vehicle loan', 'வாகனக் கடன்'],
+  ['group loan', 'குழுக் கடன்'],
+  ['gold loan', 'தங்கக் கடன்'],
+  ['home loan', 'வீட்டுக் கடன்'],
+  ['crop loan', 'பயிர்க் கடன்'],
+];
+
+export function formatLoanType(loanType, lang) {
+  const raw = loanType == null ? '' : String(loanType).trim();
+  if (!isTamil(lang) || !raw) return raw;
+  let out = raw;
+  for (const [en, ta] of LOAN_TYPE_PHRASES_TA) {
+    const re = new RegExp(en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig');
+    out = out.replace(re, ta);
+  }
+  return out;
+}
+
+export function formatPaymentMode(mode, lang) {
+  return mode == null ? '' : String(mode);
+}
+
 export const MISSING_AMOUNT = '—';
 function hasAmountValue(amount) {
   return amount !== null && amount !== undefined && amount !== '' && !Number.isNaN(Number(amount));

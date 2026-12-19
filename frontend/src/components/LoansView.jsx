@@ -18,7 +18,7 @@ import {
   AlertTriangle,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, translations, trText } from '../i18n/translations';
+import { formatINR, formatLoanType, translations, trText } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
@@ -236,7 +236,7 @@ export default function LoansView({
                     </span>
 
                     <span className="row row-wrap gap-2">
-                      <span className="chip">{l.loan_type}</span>
+                      <span className="chip">{formatLoanType(l.loan_type, lang)}</span>
                       <span className="chip tabular">
                         {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
                       </span>
@@ -354,7 +354,7 @@ export default function LoansView({
                     {selectedLoanDetail.loan.customer_name}
                   </div>
                   <div className="row row-wrap row-gap-2 muted text-sm" style={{ marginTop: 6 }}>
-                    <span className="chip">{selectedLoanDetail.loan.loan_type}</span>
+                    <span className="chip">{formatLoanType(selectedLoanDetail.loan.loan_type, lang)}</span>
                     {selectedLoanDetail.loan.customer_phone && (
                       <span className="chip">
                         <Phone size={12} />

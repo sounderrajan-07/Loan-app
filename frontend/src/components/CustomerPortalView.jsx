@@ -15,7 +15,7 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { translations, formatINR, trText, isTamil, BRAND } from '../i18n/translations';
+import { translations, formatINR, formatLoanType, trText, isTamil, BRAND } from '../i18n/translations';
 import { Money, EmptyState, Skeleton } from './ui/primitives';
 import { useModalA11y } from './ModalA11y';
 
@@ -364,7 +364,7 @@ export default function CustomerPortalView({
                         <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
                           <div>
                             <div className="cell-strong text-md">{l.loan_number}</div>
-                            <div className="cell-sub">{l.loan_type} • {l.interest_rate}%</div>
+                            <div className="cell-sub">{formatLoanType(l.loan_type, lang)} • {l.interest_rate}%</div>
                           </div>
                           <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
