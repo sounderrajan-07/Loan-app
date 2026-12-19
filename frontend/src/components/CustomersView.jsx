@@ -31,6 +31,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
   const roleSlug = user?.role || '';
   const isAgentOnly = roleSlug === 'collection_agent';
   const canEditCustomer = can('customers', 'edit') && roleSlug !== 'auditor';
+  const canVerifyKyc = !isReadOnlyMode && canEditCustomer && !isAgentOnly;
   const canProvisionPortal = !isReadOnlyMode && ['super_admin', 'platform_super_admin', 'business_owner', 'branch_manager', 'loan_officer'].includes(roleSlug);
   const canDeleteCustomer =
     can('customers', 'delete') &&
@@ -40,6 +41,25 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
   const [portalBusy, setPortalBusy] = useState(false);
   const [portalError, setPortalError] = useState('');
   const [copiedPortalCreds, setCopiedPortalCreds] = useState(false);
+  const [kycBusy, setKycBusy] = useState(false);
+  const [kycError, setKycError] = useState('');
+
+  async function handleKycDecision(customerId, status) {
+    setKycBusy(true);
+    setKycError('');
+    try {
+      await apiFetch(`/customers/${customerId}/verifications`, {
+        method: 'POST',
+        body: JSON.stringify({ check_type: 'kyc_id', status }),
+      });
+      await openDetail(customerId);
+      await loadCustomers();
+    } catch (err) {
+      setKycError(err.message || (lang === 'ta' ? 'KYC நிலையை புதுப்பிக்க முடியவில்லை' : 'Failed to update KYC status'));
+    } finally {
+      setKycBusy(false);
+    }
+  }
 
   useEffect(() => {
     loadCustomers();
@@ -447,6 +467,65 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               ))}
               {detail.communications.length === 0 && <div className="muted text-sm">{trText(lang, 'ui.no_communications_logged_yet')}</div>}
             </div>
+
+            {/* KYC Verification Controls */}
+            {canVerifyKyc && (
+              <div
+                style={{
+                  marginTop: 18,
+                  padding: '14px 16px',
+                  borderRadius: 'var(--radius)',
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-elevated)',
+                }}
+              >
+                <div className="row row-between row-wrap row-gap-2">
+                  <div className="row row-gap-2">
+                    <ShieldCheck size={16} style={{ color: 'var(--primary)' }} />
+                    <strong className="text-md tamil-text">
+                      {lang === 'ta' ? 'KYC சரிபார்ப்பு' : 'KYC Verification'}
+                    </strong>
+                    {(() => {
+                      const ks = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
+                      if (ks === 'verified') {
+                        return <span className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</span>;
+                      }
+                      if (ks === 'rejected') {
+                        return <span className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</span>;
+                      }
+                      return <span className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</span>;
+                    })()}
+                  </div>
+                  <div className="row row-gap-2 row-wrap">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      disabled={kycBusy}
+                      onClick={() => handleKycDecision(detail.customer.id, 'verified')}
+                    >
+                      <ShieldCheck size={13} />
+                      {lang === 'ta' ? 'KYC சரிபார்' : 'Verify KYC'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-secondary"
+                      style={{ color: 'var(--danger)' }}
+                      disabled={kycBusy}
+                      onClick={() => handleKycDecision(detail.customer.id, 'rejected')}
+                    >
+                      <ShieldAlert size={13} />
+                      {lang === 'ta' ? 'KYC நிராகரி' : 'Reject KYC'}
+                    </button>
+                  </div>
+                </div>
+                {kycError && (
+                  <div className="alert alert-danger" style={{ marginTop: 8 }}>
+                    <AlertTriangle size={14} />
+                    <span>{kycError}</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Customer Portal Access Section */}
             {canProvisionPortal && (

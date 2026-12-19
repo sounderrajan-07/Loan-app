@@ -6,6 +6,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { signToken } from '../src/middleware/auth.js';
 
 let server;
@@ -66,7 +67,8 @@ async function provisionOrgAndOwner({ name, email, password, businessName, opera
 
 describe('Phase 1 — Secure Adaptive Foundation', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     await new Promise((resolve) => {
       server = app.listen(0, () => {
         const { port } = server.address();

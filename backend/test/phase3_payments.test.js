@@ -10,6 +10,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { runMigrations, rollbackMigration } from '../src/db/migrate.js';
 import { signToken, signCustomerToken } from '../src/middleware/auth.js';
 import { allocatePayment, recomputeLoanFromPayments, toIsoDate } from '../src/utils/loanMath.js';
@@ -121,7 +122,8 @@ async function createActiveLoan(pool, { orgId, branchId, createdBy, assignedTo, 
 
 describe('Phase 3 (Part 1) — Payments, Idempotency, Reversal & Migrations', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -155,18 +157,18 @@ describe('Phase 3 (Part 1) — Payments, Idempotency, Reversal & Migrations', ()
     assert.equal(penOnly.principal, 0);
     assert.equal(penOnly.will_close, false);
 
-    // 2. Exact interest payoff (no penalty)
+    // 2. Sequential installment allocation: clears installment #1 interest (50.17) then #1 principal (50.16)
     const exactInt = allocatePayment({ loan: baseLoan, schedule, amount: 100.33, penaltyDue: 0 });
     assert.equal(exactInt.penalty, 0);
-    assert.equal(exactInt.interest, 100.33);
-    assert.equal(exactInt.principal, 0);
+    assert.equal(exactInt.interest, 50.17);
+    assert.equal(exactInt.principal, 50.16);
     assert.equal(exactInt.remaining_balance, 1000);
 
-    // 3. Partial payment with penalty + interest + principal + rounding
+    // 3. Partial payment with penalty + installment #1 interest + installment #1 principal + rounding
     const partial = allocatePayment({ loan: baseLoan, schedule, amount: 200.67, penaltyDue: 25.00 });
     assert.equal(partial.penalty, 25);
-    assert.equal(partial.interest, 100.33);
-    assert.equal(partial.principal, 75.34);
+    assert.equal(partial.interest, 50.17);
+    assert.equal(partial.principal, 125.5);
     assert.equal(+(partial.penalty + partial.interest + partial.principal).toFixed(2), 200.67);
     assert.equal(partial.remaining_balance, 924.66);
     assert.equal(partial.will_close, false);
@@ -206,8 +208,8 @@ describe('Phase 3 (Part 1) — Payments, Idempotency, Reversal & Migrations', ()
       body: { loan_id: loan.id, amount: 5600 },
     });
     assert.equal(okPreview.status, 200);
-    assert.equal(okPreview.data.interest, 1200);
-    assert.equal(okPreview.data.principal, 4400);
+    assert.equal(okPreview.data.interest, 600);
+    assert.equal(okPreview.data.principal, 5000);
     assert.equal(okPreview.data.remaining_balance, 5600);
     assert.equal(okPreview.data.will_close, false);
 

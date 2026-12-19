@@ -341,8 +341,9 @@ export function allocatePayment({
   const allocPenaltyPaise = Math.min(remainingPaise, penaltyPaise);
   remainingPaise -= allocPenaltyPaise;
 
-  // 2. Interest second (across unpaid installments, then any loan-level interest)
+  // 2. Settle unpaid installments sequentially: interest_due -> principal_due per installment
   let allocInterestPaise = 0;
+  let allocPrincipalPaise = 0;
   const instState = unpaidSchedule.map((inst) => ({
     id: inst.id,
     installment_no: inst.installment_no,
@@ -366,17 +367,6 @@ export function allocatePayment({
       remainingPaise -= payI;
       st.changed = true;
     }
-  }
-
-  if (remainingPaise > 0 && unpaidSchedule.length === 0) {
-    const payI = Math.min(remainingPaise, remInterestPaise);
-    allocInterestPaise += payI;
-    remainingPaise -= payI;
-  }
-
-  // 3. Principal third (across unpaid installments, then any remaining principal)
-  let allocPrincipalPaise = 0;
-  for (const st of instState) {
     if (remainingPaise <= 0) break;
     const remP = Math.max(0, st.principal_due_p - st.principal_paid_p);
     if (remP > 0) {
@@ -386,6 +376,13 @@ export function allocatePayment({
       remainingPaise -= payP;
       st.changed = true;
     }
+  }
+
+  // 3. Apply any loan-level remainder (when no unpaid schedule rows remain)
+  if (remainingPaise > 0 && unpaidSchedule.length === 0) {
+    const payI = Math.min(remainingPaise, remInterestPaise);
+    allocInterestPaise += payI;
+    remainingPaise -= payI;
   }
 
   if (remainingPaise > 0) {

@@ -487,13 +487,11 @@ router.patch('/:id/stage', authenticateToken, requirePermission('loans', 'edit')
     );
     const loan = loanRes.rows[0];
     if (!loan) {
-      client.release();
       return res.status(404).json({ error: 'Loan not found' });
     }
 
     const allowedNext = ALLOWED_STAGE_TRANSITIONS[loan.pipeline_stage] || [];
     if (!allowedNext.includes(stage)) {
-      client.release();
       return res.status(400).json({
         error: `Invalid transition from '${loan.pipeline_stage}' to '${stage}'`,
       });
@@ -501,11 +499,9 @@ router.patch('/:id/stage', authenticateToken, requirePermission('loans', 'edit')
 
     if (stage === 'approved') {
       if (!req.auth.permissions.has('loans:approve')) {
-        client.release();
         return res.status(403).json({ error: 'Forbidden: missing permission loans:approve' });
       }
       if (Number(loan.principal_amount) > Number(req.auth.approvalLimit || 0)) {
-        client.release();
         return res.status(403).json({
           error: `Approval limit exceeded (limit: ${req.auth.approvalLimit}, principal: ${loan.principal_amount}). Escalation required.`,
         });

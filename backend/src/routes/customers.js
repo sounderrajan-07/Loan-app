@@ -652,6 +652,11 @@ router.get('/:id/verifications', authenticateToken, requirePermission('customers
 
 router.post('/:id/verifications', authenticateToken, requirePermission('customers', 'edit'), async (req, res) => {
   try {
+    const roleSlug = req.auth.roleSlug || req.auth.user?.role;
+    if (roleSlug === 'auditor' || roleSlug === 'collection_agent') {
+      return res.status(403).json({ error: 'Forbidden: role is not permitted to record customer verifications' });
+    }
+
     const { id } = req.params;
     const scope = buildScopeFilter({
       auth: req.auth,
