@@ -1439,6 +1439,20 @@ input[type="checkbox"] {
   gap: 8px;
   flex-wrap: nowrap;
   white-space: nowrap;
+  min-width: 72px;
+}
+.payment-note-row td.payment-note-cell {
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border-inner);
+  vertical-align: top;
+}
+.payment-note {
+  max-width: 720px;
+  font-size: var(--fs-xs);
+  line-height: var(--lh-normal);
+  color: var(--text-muted);
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 .action-icon-btn {
   position: relative;

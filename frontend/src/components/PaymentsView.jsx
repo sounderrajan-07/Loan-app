@@ -237,7 +237,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   const tone = isReversed ? 'muted' : 'received';
                   const strikeStyle = isReversed ? { textDecoration: 'line-through' } : undefined;
                   return (
-                    <tr key={p.id}>
+                    <React.Fragment key={p.id}>
+                    <tr>
                       <td className="cell-strong table-nowrap">
                         <span className="row row-gap-2 table-nowrap">
                           <Receipt size={14} style={{ color: isReversed ? 'var(--text-muted)' : 'var(--primary)' }} />
@@ -268,11 +269,6 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                           </Badge>
                         ) : (
                           <Badge className="badge badge-paid">{t.status.completed}</Badge>
-                        )}
-                        {isReversed && p.reversal_reason && (
-                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2, whiteSpace: 'normal' }} title={p.reversal_reason}>
-                            {p.reversal_reason}
-                          </div>
                         )}
                       </td>
                       <td className="num-right font-medium" style={strikeStyle}>
@@ -311,6 +307,14 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         </div>
                       </td>
                     </tr>
+                    {isReversed && p.reversal_reason && (
+                      <tr className="payment-note-row">
+                        <td colSpan={10} className="payment-note-cell">
+                          <div className="payment-note" title={p.reversal_reason}>{p.reversal_reason}</div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })
               )}
