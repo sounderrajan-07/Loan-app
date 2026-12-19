@@ -3192,3 +3192,36 @@ html, body {
   align-items: center;
   gap: 6px;
 }
+
+
+/* Organizations table: hide low-priority columns on tablet/mobile (B9) */
+@media (max-width: 1024px) {
+  .org-table .org-col-mode,
+  .org-table .org-col-status,
+  .org-table .org-col-counts {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .org-table .org-col-owner {
+    display: none;
+  }
+  .org-table {
+    width: 100%;
+  }
+  .org-table .table-name-cell {
+    min-width: 140px;
+  }
+  .org-table .table-name-cell .cell-strong,
+  .org-table .table-name-cell .cell-sub {
+    max-width: 150px;
+  }
+  .org-table .org-manage-btn {
+    width: 34px;
+    min-width: 34px;
+    padding: 0;
+  }
+  .org-table .org-manage-label {
+    display: none;
+  }
+}

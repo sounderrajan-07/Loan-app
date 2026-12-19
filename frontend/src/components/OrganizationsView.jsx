@@ -454,15 +454,15 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             <EmptyState icon={Building2} title={trText(lang, 'ui.no_organizations_found')} />
           ) : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table org-table">
                 <thead>
                   <tr>
                     <th>{trText(lang, 'ui.organization')}</th>
-                    <th>{trText(lang, 'ui.business_owner')}</th>
-                    <th>{trText(lang, 'ui.mode_2')}</th>
-                    <th>{trText(lang, 'ui.status')}</th>
-                    <th className="num-right">{trText(lang, 'ui.branches_staff_customers')}</th>
-                    <th className="num-right">{trText(lang, 'ui.actions')}</th>
+                    <th className="org-col-owner">{trText(lang, 'ui.business_owner')}</th>
+                    <th className="org-col-mode">{trText(lang, 'ui.mode_2')}</th>
+                    <th className="org-col-status">{trText(lang, 'ui.status')}</th>
+                    <th className="num-right org-col-counts">{trText(lang, 'ui.branches_staff_customers')}</th>
+                    <th className="num-right org-col-actions">{trText(lang, 'ui.actions')}</th>
                   </tr>
                 </thead>
               <tbody>
@@ -485,32 +485,34 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         <div className="cell-strong" title={org.name}>{org.name}</div>
                         <div className="cell-sub">{org.slug} • {org.currency || 'INR'}</div>
                       </td>
-                      <td className="table-name-cell">
+                      <td className="table-name-cell org-col-owner">
                         <div className="text-sm font-medium" title={org.owner_name || '—'}>{org.owner_name || '—'}</div>
                         <div className="cell-sub" title={org.owner_email || '—'}>{org.owner_email || '—'}</div>
                       </td>
-                      <td className="table-nowrap">
+                      <td className="table-nowrap org-col-mode">
                         <span className="pill-meta pill-meta-primary">
                           {modeLabel(lang, org.operating_mode)}
                         </span>
                       </td>
-                      <td className="table-nowrap">
+                      <td className="table-nowrap org-col-status">
                         <span className={`badge badge-dot ${isSuspended ? 'badge-overdue' : 'badge-active'}`}>
                           {isSuspended ? (trText(lang, 'ui.suspended')) : (trText(lang, 'ui.active'))}
                         </span>
                       </td>
-                      <td className="num-right tabular text-sm table-nowrap">
+                      <td className="num-right tabular text-sm table-nowrap org-col-counts">
                         {org.branches_count ?? org.branch_count ?? 0} / {org.staff_count ?? org.user_count ?? 0} / {org.customers_count ?? 0}
                       </td>
-                      <td className="num-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="num-right org-col-actions" onClick={(e) => e.stopPropagation()}>
                         <div className="table-actions">
                           <Button
                             type="button"
-                            className="btn btn-xs btn-primary"
+                            className="btn btn-xs btn-primary org-manage-btn"
                             onClick={() => openSupportAccessModal(org)}
+                            title={trText(lang, 'ui.manage_workspace')}
+                            aria-label={trText(lang, 'ui.manage_workspace')}
                           >
                             <ArrowRightCircle size={13} />
-                            {trText(lang, 'ui.manage_workspace')}
+                            <span className="org-manage-label">{trText(lang, 'ui.manage_workspace')}</span>
                           </Button>
                           <button
                             type="button"
