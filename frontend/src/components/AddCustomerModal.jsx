@@ -36,6 +36,25 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
   const [form, setForm] = useState(INITIAL_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [duplicates, setDuplicates] = useState([]);
+  const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
+
+  async function checkDuplicatePhone(rawPhone) {
+    const normalized = normalizeIndianPhone(rawPhone);
+    if (!normalized) {
+      setDuplicates([]);
+      setConfirmedDuplicate(false);
+      return [];
+    }
+    try {
+      const res = await apiFetch(`/customers/check-duplicate?phone=${encodeURIComponent(normalized)}`);
+      const list = Array.isArray(res?.duplicates) ? res.duplicates : [];
+      setDuplicates(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -70,7 +89,15 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
 
     setSaving(true);
     try {
-      await apiFetch('/customers', {
+      if (!confirmedDuplicate) {
+        const found = await checkDuplicatePhone(normalizedPhone);
+        if (found.length > 0) {
+          setSaving(false);
+          return;
+        }
+      }
+
+      const created = await apiFetch('/customers', {
         method: 'POST',
         body: JSON.stringify({
           ...form,
@@ -80,7 +107,10 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
           whatsapp_number: normalizedWhatsapp || normalizedPhone,
         }),
       });
-      onCreated?.();
+      if (created?.duplicate_warning && !confirmedDuplicate) {
+        setDuplicates([created.duplicate_warning]);
+      }
+      onCreated?.(created);
       onClose();
     } catch (err) {
       setError(err.message || (trText(lang, 'ui.failed_to_save_customer')));
@@ -107,6 +137,34 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
           {error && (
             <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
               <span>{error}</span>
+            </div>
+          )}
+          {duplicates.length > 0 && (
+            <div className="alert alert-warning" role="alert" style={{ marginBottom: 12, flexDirection: 'column', gap: 6 }}>
+              <strong>
+                {lang === 'ta'
+                  ? 'இந்த மொபைல் எண்ணுடன் ஏற்கனவே வாடிக்கையாளர் உள்ளார்:'
+                  : 'Possible duplicate customer found with this phone number:'}
+              </strong>
+              <ul style={{ margin: '0 0 0 18px', padding: 0, fontSize: 13 }}>
+                {duplicates.slice(0, 3).map((d) => (
+                  <li key={d.id || d.customer_code}>
+                    {d.full_name} ({d.customer_code || d.phone})
+                  </li>
+                ))}
+              </ul>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer', marginTop: 2 }}>
+                <input
+                  type="checkbox"
+                  checked={confirmedDuplicate}
+                  onChange={(e) => setConfirmedDuplicate(e.target.checked)}
+                />
+                <span>
+                  {lang === 'ta'
+                    ? 'இது நகல் என்பதை அறிந்தும் தொடர விரும்புகிறேன்'
+                    : 'I understand this may be a duplicate and want to save anyway'}
+                </span>
+              </label>
             </div>
           )}
           <div className="grid-12" style={{ gap: 12 }}>
@@ -136,7 +194,12 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
                 className="input"
                 required
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => {
+                  setForm({ ...form, phone: e.target.value });
+                  if (duplicates.length > 0) setDuplicates([]);
+                  if (confirmedDuplicate) setConfirmedDuplicate(false);
+                }}
+                onBlur={(e) => checkDuplicatePhone(e.target.value)}
               />
             </div>
             <div className="col-6 form-group">

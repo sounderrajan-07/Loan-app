@@ -229,7 +229,7 @@ router.get('/overdue', authenticateToken, requirePermission('reports', 'view'), 
     }
 
     const loansRes = await query(
-      `SELECT l.id, l.loan_number, l.status, l.next_due_date, l.emi_amount,
+      `SELECT l.id, l.loan_number, l.status, l.disbursement_date, l.next_due_date, l.emi_amount,
               l.principal_amount, l.principal_paid, l.total_interest, l.interest_paid, l.penalty_paid,
               l.assigned_to,
               c.full_name AS customer_name, c.tamil_name AS customer_tamil_name, c.phone, c.city,
@@ -263,16 +263,19 @@ router.get('/overdue', authenticateToken, requirePermission('reports', 'view'), 
     let totalOverdueAmountP = 0;
 
     for (const l of loansRes.rows) {
+      const disbStr = toIsoDate(l.disbursement_date, null);
+      if (disbStr && disbStr > asOfDateStr) continue;
+
       const unpaid = schedByLoan.get(l.id) || [];
       const overdueInsts = unpaid.filter((inst) => {
         const dStr = toIsoDate(inst.due_date, null);
-        return inst.status === 'overdue' || (dStr && Date.parse(`${dStr}T00:00:00Z`) < asOfMs);
+        return Boolean(dStr && Date.parse(`${dStr}T00:00:00Z`) < asOfMs);
       });
 
-      if (overdueInsts.length === 0 && l.status !== 'overdue') continue;
+      if (overdueInsts.length === 0) continue;
 
       let overdueAmtP = 0;
-      let earliestDueStr = toIsoDate(l.next_due_date, null);
+      let earliestDueStr = null;
 
       for (const inst of overdueInsts) {
         const dStr = toIsoDate(inst.due_date, null);
@@ -280,12 +283,6 @@ router.get('/overdue', authenticateToken, requirePermission('reports', 'view'), 
         const remP = Math.max(0, toPaise(inst.principal_due) - toPaise(inst.principal_paid));
         const remI = Math.max(0, toPaise(inst.interest_due) - toPaise(inst.interest_paid));
         overdueAmtP += remP + remI;
-      }
-
-      if (overdueInsts.length === 0 && l.status === 'overdue') {
-        const remP = Math.max(0, toPaise(l.principal_amount) - toPaise(l.principal_paid));
-        const remI = Math.max(0, toPaise(l.total_interest) - toPaise(l.interest_paid));
-        overdueAmtP = remP + remI;
       }
 
       const dpd = earliestDueStr

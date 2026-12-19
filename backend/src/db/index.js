@@ -9,7 +9,11 @@ import { runMigrations } from './migrate.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const { Pool } = pg;
+const { Pool, types } = pg;
+
+// Return PostgreSQL DATE (OID 1082) columns as raw 'YYYY-MM-DD' strings
+// instead of JS Date objects to avoid UTC/timezone off-by-one shifts.
+types.setTypeParser(1082, (val) => val);
 
 let activePool = null;
 let initPromise = null;

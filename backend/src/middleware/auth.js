@@ -88,6 +88,22 @@ export async function authenticateToken(req, res, next) {
           [targetOrgId]
         );
         auth.branchId = brRes.rows[0]?.id ?? null;
+      } else {
+        const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
+        const urlPath = (req.originalUrl || req.url || '').split('?')[0];
+        const isPlatformRoute = [
+          '/api/organizations',
+          '/api/roles',
+          '/api/me',
+          '/api/auth',
+          '/api/audit-logs',
+        ].some((prefix) => urlPath === prefix || urlPath.startsWith(`${prefix}/`));
+        if (isMutating && !isPlatformRoute) {
+          return res.status(400).json({
+            error: 'X-Organization-Id header with an active support access session is required for tenant write operations',
+            code: 'ORG_CONTEXT_REQUIRED',
+          });
+        }
       }
     }
 
