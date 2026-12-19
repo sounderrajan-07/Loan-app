@@ -190,4 +190,64 @@ describe('QA Regressions — Pool Release, Sequential Allocation, Historical Ove
     });
     assert.notEqual(platformMutate.data.code, 'ORG_CONTEXT_REQUIRED');
   });
+
+  it('5.2b POST /api/customers/:id/verifications blocks auditor & collection_agent (403) and allows owner/manager (201)', async () => {
+    const pool = await getPool();
+    const brRes = await pool.query(`SELECT id FROM branches WHERE organization_id = $1 LIMIT 1`, [orgId]);
+    const branchId = brRes.rows[0].id;
+    const roles = await seedOrganizationRoles(pool, orgId);
+    const pwHash = await bcrypt.hash('Test@1234', 10);
+
+    const audRes = await pool.query(
+      `INSERT INTO users (organization_id, branch_id, name, email, password_hash, role, branch_name)
+       VALUES ($1, $2, 'QA Auditor', 'qa.auditor@test.in', $3, 'auditor', 'Main')
+       RETURNING id, organization_id, branch_id, email, name, role, branch_name`,
+      [orgId, branchId, pwHash]
+    );
+    await pool.query(
+      `INSERT INTO user_roles (organization_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)`,
+      [orgId, audRes.rows[0].id, roles.auditor.id, branchId]
+    );
+    const auditorToken = signToken(audRes.rows[0]);
+
+    const mgrRes = await pool.query(
+      `INSERT INTO users (organization_id, branch_id, name, email, password_hash, role, branch_name)
+       VALUES ($1, $2, 'QA Manager', 'qa.manager@test.in', $3, 'branch_manager', 'Main')
+       RETURNING id, organization_id, branch_id, email, name, role, branch_name`,
+      [orgId, branchId, pwHash]
+    );
+    await pool.query(
+      `INSERT INTO user_roles (organization_id, user_id, role_id, branch_id) VALUES ($1, $2, $3, $4)`,
+      [orgId, mgrRes.rows[0].id, roles.branch_manager.id, branchId]
+    );
+    const managerToken = signToken(mgrRes.rows[0]);
+
+    const audPost = await api(baseUrl, `/api/customers/${customerId}/verifications`, {
+      method: 'POST',
+      token: auditorToken,
+      body: { check_type: 'kyc_id', status: 'verified' },
+    });
+    assert.equal(audPost.status, 403);
+
+    const agPost = await api(baseUrl, `/api/customers/${customerId}/verifications`, {
+      method: 'POST',
+      token: agentToken,
+      body: { check_type: 'kyc_id', status: 'verified' },
+    });
+    assert.equal(agPost.status, 403);
+
+    const ownerPost = await api(baseUrl, `/api/customers/${customerId}/verifications`, {
+      method: 'POST',
+      token: ownerToken,
+      body: { check_type: 'kyc_id', status: 'verified' },
+    });
+    assert.equal(ownerPost.status, 201);
+
+    const mgrPost = await api(baseUrl, `/api/customers/${customerId}/verifications`, {
+      method: 'POST',
+      token: managerToken,
+      body: { check_type: 'kyc_id', status: 'verified' },
+    });
+    assert.equal(mgrPost.status, 201);
+  });
 });
