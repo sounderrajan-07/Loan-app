@@ -172,8 +172,7 @@ export default function DashboardView({
         </div>
         {!isAuditor && (can('customers', 'create') || can('payments', 'create') || (can('loans', 'create') && !isAgent)) && (
           <div
-            className="page-actions desktop-only"
-            style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}
+            className="page-actions desktop-only flex flex-wrap items-center gap-3"
           >
             {can('customers', 'create') && !isAgent && (
               <Button className="btn btn-secondary" onClick={onOpenAddCustomer}>
@@ -319,7 +318,7 @@ export default function DashboardView({
       {isManager && (
         <Card className="shadow-none col-12 card">
           <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-            <div className="row row-between" style={{ alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
+            <div className="row row-between items-center gap-2 flex-nowrap">
               <h3 className="card-title tamil-text" style={{ margin: 0 }}>
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                 <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
@@ -616,7 +615,7 @@ export default function DashboardView({
                     <span className="muted text-sm">{p.loan_number}</span>
                     <Badge className="badge badge-pending">{trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}</Badge>
                   </div>
-                  {p.notes && <div className="muted text-sm" style={{ marginTop: 4 }}>{p.notes}</div>}
+                  {p.notes && <div className="muted text-sm mt-1">{p.notes}</div>}
                 </div>
               ))}
             </div>
@@ -633,7 +632,7 @@ export default function DashboardView({
           <div className="stack stack-gap-3">
             {recent_payments.map((pay) => (
               <div key={pay.id} className="row row-between" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border-inner)' }}>
-                <div className="stack" style={{ gap: 2 }}>
+                <div className="stack gap-[2px]">
                   <div className="font-semibold text-md">{pay.full_name}</div>
                   <div className="muted text-xs">
                     {pay.receipt_number} • {pay.payment_mode} • {String(pay.payment_date).slice(0, 10)}
