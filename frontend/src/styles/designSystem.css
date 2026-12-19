@@ -960,7 +960,7 @@ a:hover { text-decoration: underline; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  gap: 10px;
   height: 44px;
   padding: 0 16px;
   border-radius: var(--radius);
@@ -973,7 +973,7 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
   user-select: none;
 }
-.btn svg { flex-shrink: 0; }
+.btn svg, .btn svg.svg-inline--fa { --fa-icon-width: 16px; --fa-icon-height: 16px; flex: 0 0 16px; width: 16px; height: 16px; }
 .btn:focus-visible {
   outline: none;
   box-shadow: var(--ring-focus);

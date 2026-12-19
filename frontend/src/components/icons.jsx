@@ -75,7 +75,7 @@ function makeFaIcon(icon) {
         icon={icon}
         fixedWidth
         className={className}
-        style={{ fontSize: size, width: size, height: size, flexShrink: 0, ...style }}
+        style={{ fontSize: size, width: `var(--fa-icon-width, ${size}px)`, height: `var(--fa-icon-height, ${size}px)`, flexShrink: 0, ...style }}
         {...rest}
       />
     );
