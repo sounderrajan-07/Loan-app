@@ -1,0 +1,7 @@
+/* Tailwind v4 entry point. Loaded BEFORE designSystem.css during migration so
+   the existing stylesheet keeps winning any same-specificity conflicts. */
+@import "tailwindcss";
+
+/* Legacy JS config with the FinancePro design tokens (kept in sync with the
+   CSS custom properties in designSystem.css for the duration of the migration). */
+@config "../../tailwind.config.js";
