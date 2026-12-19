@@ -34,6 +34,16 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
   const [breakdown, setBreakdown] = useState(null);
   const [copied, setCopied] = useState(false);
 
+  const selectedLoanLabel = (() => {
+    const loan = loans.find((l) => String(l.id) === String(selectedLoanId));
+    return loan ? `${loan.loan_number} — ${loan.customer_name} (${t.status[loan.status] || loan.status})` : undefined;
+  })();
+  const msgLangLabels = {
+    bilingual: trText(lang, 'ui.msg_lang_bilingual'),
+    ta: trText(lang, 'ui.msg_lang_tamil'),
+    en: trText(lang, 'ui.msg_lang_english'),
+  };
+
   const [promisedAmount, setPromisedAmount] = useState('');
   const [promisedDate, setPromisedDate] = useState('');
   const [saving, setSaving] = useState(false);
@@ -159,6 +169,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
               <select
                 id="comm-loan"
                 className="select"
+                title={selectedLoanLabel}
                 value={selectedLoanId}
                 onChange={(e) => setSelectedLoanId(e.target.value)}
               >
@@ -182,7 +193,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
 
             <div className="col-3 form-group">
               <label className="form-label" htmlFor="comm-msglang">{trText(lang, 'ui.language')}</label>
-              <select id="comm-msglang" className="select" value={msgLang} onChange={(e) => setMsgLang(e.target.value)}>
+              <select id="comm-msglang" className="select" title={msgLangLabels[msgLang]} value={msgLang} onChange={(e) => setMsgLang(e.target.value)}>
                 <option value="bilingual">{trText(lang, 'ui.msg_lang_bilingual')}</option>
                 <option value="ta">{trText(lang, 'ui.msg_lang_tamil')}</option>
                 <option value="en">{trText(lang, 'ui.msg_lang_english')}</option>

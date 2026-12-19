@@ -25,6 +25,9 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
     });
   }, []);
 
+  const selectedCustomer = customers.find((c) => String(c.id) === String(customerId));
+  const selectedCustomerLabel = selectedCustomer ? `${selectedCustomer.full_name} (${selectedCustomer.phone})` : undefined;
+
   useEffect(() => {
     if (!principal || !tenure) return;
     apiFetch('/loans/preview', {
@@ -84,7 +87,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           <div className="grid-12 gap-3">
             <div className="col-6 form-group">
               <label className="form-label" htmlFor="cl-customer">{trText(lang, 'ui.borrower_required')}</label>
-              <select id="cl-customer" className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+              <select id="cl-customer" className="select" title={selectedCustomerLabel} value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.full_name} ({c.phone})

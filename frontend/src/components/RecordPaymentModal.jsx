@@ -48,6 +48,10 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   const [pdfDownloading, setPdfDownloading] = useState(false);
 
   const previewReqSeq = useRef(0);
+  const selectedLoanOption = loans.find((l) => String(l.id) === String(loanId));
+  const selectedLoanLabel = selectedLoanOption
+    ? `${selectedLoanOption.loan_number} — ${selectedLoanOption.customer_name} (${pt.outstandingHint}${Number(selectedLoanOption.total_outstanding || 0).toLocaleString('en-IN')})`
+    : undefined;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -228,6 +232,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               <select
                 id="rp-loan"
                 className="select"
+                title={selectedLoanLabel}
                 value={loanId}
                 onChange={(e) => handleLoanChange(e.target.value)}
                 required
