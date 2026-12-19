@@ -153,7 +153,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
         </div>
 
         <form onSubmit={handleLogCommunication}>
-          <div className="grid-12" style={{ gap: 12 }}>
+          <div className="grid-12 gap-3">
             <div className="col-6 form-group">
               <label className="form-label" htmlFor="comm-loan">{trText(lang, 'ui.select_loan_borrower')}</label>
               <select
@@ -249,7 +249,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             )}
           </div>
 
-          <div className="row row-gap-3 row-wrap" style={{ marginTop: 8 }}>
+          <div className="row row-gap-3 row-wrap mt-2">
             <a
               href={waUrl || '#'}
               target="_blank"
@@ -292,10 +292,10 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
                 <strong className="tamil-text">{isTamil(lang) && p.customer_tamil_name ? p.customer_tamil_name : p.customer_name}</strong>
                 <span className={`badge badge-${p.status}`}>{t.status[p.status] || p.status}</span>
               </div>
-              <div className="tabular text-sm font-semibold" style={{ marginTop: 4 }}>
+              <div className="tabular text-sm font-semibold mt-1">
                 {p.loan_number} • {formatINR(p.promised_amount)} • {trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}
               </div>
-              {p.notes && <div className="muted text-sm" style={{ marginTop: 4 }}>{p.notes}</div>}
+              {p.notes && <div className="muted text-sm mt-1">{p.notes}</div>}
               {p.status === 'pending' && (
                 <div className="row row-gap-2" style={{ marginTop: 10 }}>
                   <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'fulfilled')}>
