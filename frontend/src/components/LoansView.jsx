@@ -222,10 +222,10 @@ export default function LoansView({
                     aria-pressed={isSelected}
                     onClick={() => handleSelectLoan(l.id)}
                   >
-                    <span className="row row-between" style={{ alignItems: 'flex-start', gap: 8 }}>
+                    <span className="row row-between items-start gap-2">
                       <span style={{ minWidth: 0, textAlign: 'left' }}>
                         <span className="cell-strong text-md tamil-text" style={{ display: 'block', overflowWrap: 'anywhere' }}>{l.customer_name}</span>
-                        <span className="cell-sub" style={{ display: 'block' }}>
+                        <span className="cell-sub block">
                           {l.loan_number}
                           {l.customer_phone ? ` • ${l.customer_phone}` : ''}
                         </span>
@@ -233,7 +233,7 @@ export default function LoansView({
                       <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                     </span>
 
-                    <span className="row row-wrap" style={{ gap: 8 }}>
+                    <span className="row row-wrap gap-2">
                       <span className="chip">{l.loan_type}</span>
                       <span className="chip tabular">
                         {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
@@ -255,7 +255,7 @@ export default function LoansView({
                       aria-pressed={isSelected}
                       onClick={() => handleSelectLoan(l.id)}
                     >
-                      <span className="text-xs muted" style={{ display: 'block' }}>{trText(lang, 'ui.total_outstanding')}</span>
+                      <span className="text-xs muted block">{trText(lang, 'ui.total_outstanding')}</span>
                       <Money amount={l.total_outstanding} status={l.status} className="font-bold text-lg" />
                     </button>
                     <div className="row row-gap-2">
@@ -338,7 +338,7 @@ export default function LoansView({
           ) : (
             <div className="stack stack-gap-4">
               {/* Detail Header */}
-              <div className="row row-between row-wrap row-gap-3" style={{ alignItems: 'flex-start' }}>
+              <div className="row row-between row-wrap row-gap-3 items-start">
                 <div style={{ minWidth: 0 }}>
                   <div className="row row-gap-2 row-wrap">
                     <h2 className="page-title" style={{ fontSize: 'var(--fs-xl)' }}>
@@ -348,7 +348,7 @@ export default function LoansView({
                       {t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
                     </span>
                   </div>
-                  <div className="font-semibold text-md tamil-text" style={{ marginTop: 4 }}>
+                  <div className="font-semibold text-md tamil-text mt-1">
                     {selectedLoanDetail.loan.customer_name}
                   </div>
                   <div className="row row-wrap row-gap-2 muted text-sm" style={{ marginTop: 6 }}>
@@ -604,13 +604,13 @@ export default function LoansView({
                   </div>
                   <form onSubmit={handleSaveLoanEdit}>
                     {editLoanError && (
-                      <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                      <div className="alert alert-danger mb-3" role="alert">
                         <AlertTriangle size={16} />
                         <span>{editLoanError}</span>
                       </div>
                     )}
                     {isLocked && (
-                      <div className="alert alert-info" style={{ marginBottom: 12 }}>
+                      <div className="alert alert-info mb-3">
                         <Lock size={15} />
                         <span className="text-sm">
                           {trText(lang, 'ui.approved_principal_interest_rate_and_tenure_term')}
