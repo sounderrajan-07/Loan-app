@@ -268,8 +268,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               }
             }}
           >
-            <div className="row row-between items-start mb-3">
-              <div>
+            <div className="row row-between items-start mb-3 customer-card-head">
+              <div className="customer-card-name">
                 <div className="text-lg font-semibold">{c.full_name}</div>
                 {c.tamil_name && (
                   <div className="muted tamil-text text-sm">{c.tamil_name}</div>
@@ -279,7 +279,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 const kycStatus = c.kyc_status || (c.kyc_verified ? 'verified' : 'pending');
                 if (kycStatus === 'verified') {
                   return (
-                    <Badge className="badge badge-paid">
+                    <Badge className="badge badge-paid kyc-pill">
                       <ShieldCheck size={12} />
                       {trText(lang, 'ui.kyc_verified_2')}
                     </Badge>
@@ -287,14 +287,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 }
                 if (kycStatus === 'rejected') {
                   return (
-                    <Badge className="badge badge-overdue">
+                    <Badge className="badge badge-overdue kyc-pill">
                       <ShieldAlert size={12} />
                       {trText(lang, 'ui.kyc_rejected_2')}
                     </Badge>
                   );
                 }
                 return (
-                  <Badge className="badge badge-warning">
+                  <Badge className="badge badge-warning kyc-pill">
                     <ShieldAlert size={12} />
                     {trText(lang, 'ui.kyc_pending')}
                   </Badge>

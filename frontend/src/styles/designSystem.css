@@ -3138,3 +3138,23 @@ html, body {
 .kpi-bar-track [data-slot="progress-indicator"] {
   border-radius: var(--radius-full);
 }
+
+
+/* Customer card header: KYC pill aligned with the first name line (F1) */
+.customer-card-head {
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.customer-card-name {
+  min-width: 0;
+}
+.customer-card-head .kyc-pill {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-full);
+  line-height: 16px;
+}
+.kyc-pill.badge-paid { background: var(--success-soft); color: var(--success); }
+.kyc-pill.badge-overdue { background: var(--danger-soft); color: var(--danger); }
+.kyc-pill.badge-warning { background: var(--warning-soft); color: var(--warning); }
