@@ -1012,8 +1012,7 @@ a:hover { text-decoration: underline; }
   background: var(--bg-card);
   border-color: var(--border-strong);
 }
-:hover:not(:disabled)
-{ filter: brightness(1.06); }
+:hover:not(:disabled) { filter: brightness(1.06); }
 
 .btn-danger {
   background: var(--danger);
@@ -1030,8 +1029,7 @@ a:hover { text-decoration: underline; }
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
-:hover:not(:disabled)
-{ text-decoration: underline; }
+:hover:not(:disabled) { text-decoration: underline; }
 
 /* Icon-only button (square) */
 .btn-icon {
@@ -1040,8 +1038,7 @@ a:hover { text-decoration: underline; }
 }
 .btn-icon.btn-sm { width: 30px; }
 
-/* --------------------------------------------------------------------------- 8. DROPDOWNS / MENUS --------------------------------------------------------------------------- */
-{ position: relative; }
+/* --------------------------------------------------------------------------- 8. DROPDOWNS / MENUS --------------------------------------------------------------------------- */ { position: relative; }
 
 .glass {
   background: var(--glass-bg);
@@ -1069,8 +1066,7 @@ a:hover { text-decoration: underline; }
   gap: 1px;
   animation: dropdown-in var(--dur) var(--ease-out);
 }
-.dropdown-menu.align-left
-{ right: auto; left: 0; }
+.dropdown-menu { right: auto; left: 0; }
 
 @keyframes dropdown-in {
   from { opacity: 0; transform: translateY(-4px); }
@@ -1256,8 +1252,7 @@ a:hover { text-decoration: underline; }
   color: var(--text-secondary);
 }
 
-.input, .select, .textarea
-{
+.input, .select, .textarea {
   width: 100%;
   min-height: 38px;
   padding: 8px 12px;
@@ -1277,8 +1272,7 @@ a:hover { text-decoration: underline; }
   line-height: var(--lh-normal);
 }
 
-.input:focus, .select:focus, .textarea:focus, :focus
-{
+.input:focus, .select:focus, .textarea:focus, :focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: var(--ring-focus);
@@ -1286,8 +1280,7 @@ a:hover { text-decoration: underline; }
 
 .input:disabled, .select:disabled { opacity: 0.6; cursor: not-allowed; }
 
-select.select, select.form-input
-{
+select.select, select {
   appearance: none;
   -webkit-appearance: none;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
@@ -1310,15 +1303,12 @@ select.select, select.form-input
 }
 .search-input-wrap .input { padding-left: 34px; }
 
-/* Form validation states */
-{
+/* Form validation states */ {
   border-color: var(--danger);
 }
-:focus
-{ box-shadow: 0 0 0 3px var(--danger-soft); }
+:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
 
-/* Checkbox */
-{
+/* Checkbox */ {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1329,15 +1319,12 @@ select.select, select.form-input
   background: transparent;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-:hover
-{ background: var(--bg-elevated); }
-.checked
-{
+:hover { background: var(--bg-elevated); }
+.checked {
   background: var(--primary-tint);
   border-color: transparent;
 }
-input[type="checkbox"]
-{
+input[type="checkbox"] {
   width: 15px;
   height: 15px;
   accent-color: var(--primary);
@@ -1963,8 +1950,7 @@ input[type="checkbox"]
   padding: 6px 10px 2px;
 }
 
-/* --------------------------------------------------------------------------- 21. MISC UTILITIES --------------------------------------------------------------------------- */
-{
+/* --------------------------------------------------------------------------- 21. MISC UTILITIES --------------------------------------------------------------------------- */ {
   height: 1px;
   background: var(--border-inner);
   margin: var(--space-4) 0;
@@ -2007,27 +1993,12 @@ input[type="checkbox"]
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Auth screen */
-.auth-shell {
+/* Auth screen */ {
   min-height: 100vh;
   display: flex;
   background: var(--bg-main);
 }
-.auth-aside {
-  flex: 1;
-  display: none;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: var(--space-8);
-  background:
-    radial-gradient(circle at 20% 20%, var(--primary-soft), transparent 45%),
-    radial-gradient(circle at 80% 80%, var(--success-soft), transparent 45%),
-    var(--bg-sidebar);
-  border-right: 1px solid var(--border);
-  position: relative;
-  overflow: hidden;
-}
-.auth-aside::before {
+::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -2038,18 +2009,6 @@ input[type="checkbox"]
   opacity: 0.4;
   mask-image: radial-gradient(circle at center, black, transparent 75%);
   -webkit-mask-image: radial-gradient(circle at center, black, transparent 75%);
-}
-.auth-aside-content { position: relative; z-index: 1; }
-.auth-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-}
-.auth-card {
-  max-width: 420px;
-  width: 100%;
 }
 
 /* Stat tile (small inline metric) */
@@ -2140,7 +2099,6 @@ html, body {
 }
 
 @media (max-width: 900px) {
-  .auth-aside { display: none; }
 }
 
 .theme-toggle-round {
@@ -2296,8 +2254,7 @@ html, body {
   }
   .page-title { font-size: var(--fs-xl); }
   .kpi-value { font-size: var(--fs-2xl); }
-  .btn, .input, .select, .nav-item
-{
+  .btn, .input, .select, .nav-item {
     min-height: 44px;
   }
   .modal {
