@@ -2455,6 +2455,14 @@ html, body {
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .segmented.segmented-scrollable {
+    mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-5)), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--space-5)), transparent 100%);
   }
   .segmented-btn {
     flex: 0 0 auto;

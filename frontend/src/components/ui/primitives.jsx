@@ -280,8 +280,23 @@ export function EmptyState({ icon: Icon = Inbox, title, hint, children }) {
 export function SegmentedControl({ options, value, onChange, size = '' }) {
   const reduced = useReducedMotion();
   const indicatorId = useId();
+  const trackRef = useRef(null);
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    const update = () => setScrollable(el.scrollWidth > el.clientWidth + 1);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [options]);
   return (
-    <div className="segmented">
+    <div ref={trackRef} className={cn('segmented', scrollable && 'segmented-scrollable')}>
       {options.map((opt) => {
         const active = value === opt.value;
         return (
