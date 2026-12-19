@@ -1993,15 +1993,20 @@ input[type="checkbox"] {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* Auth screen */ {
+/* Auth screen */
+.auth-shell {
   min-height: 100vh;
   display: flex;
   background: var(--bg-main);
+  position: relative;
+  isolation: isolate;
 }
-::before {
+.auth-shell::before {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 0;
+  pointer-events: none;
   background-image:
     linear-gradient(var(--border-inner) 1px, transparent 1px),
     linear-gradient(90deg, var(--border-inner) 1px, transparent 1px);
