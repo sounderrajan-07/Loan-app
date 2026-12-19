@@ -3080,3 +3080,38 @@ html, body {
     background: var(--bg-card);
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Command palette (B8)
+--------------------------------------------------------------------------- */
+.command-input-wrap {
+  padding: var(--space-3) var(--space-3) 0;
+}
+.command-input-group {
+  height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.command-input-group:focus-within {
+  border-color: var(--primary);
+  box-shadow: var(--ring-focus);
+}
+.command-input-control,
+.command-input-control:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.command-input-addon {
+  padding-left: var(--space-1);
+  color: var(--text-secondary);
+}
+.command-search-icon {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+.command-list {
+  padding-bottom: var(--space-2);
+}
