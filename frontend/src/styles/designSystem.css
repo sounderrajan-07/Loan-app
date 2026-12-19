@@ -8,6 +8,11 @@
    1. DESIGN TOKENS
 --------------------------------------------------------------------------- */
 :root {
+  color-scheme: light;
+  /* font/mono/bg-subtle were previously referenced but undefined (see .topbar-title, .more-sheet-item:hover, .mono) */
+  --font-sans: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --bg-subtle: var(--bg-elevated);
   /* --- Default Light Theme (STEP 2 Tokens) --- */
   --bg-main: #FFFFFF;
   --bg-top-gradient: linear-gradient(180deg, #D7E3FF 0%, #F7F9FF 180px, #FFFFFF 340px);
@@ -152,6 +157,8 @@
 }
 
 .dark {
+  color-scheme: dark;
+  --bg-subtle: var(--bg-elevated);
   /* Neutral Zinc Dark Theme */
   --bg-main: #09090B;
   --bg-top-gradient: none;
@@ -324,7 +331,7 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   transform: translateZ(0);
   will-change: width;
-  transition: width 250ms cubic-bezier(0.22, 1, 0.36, 1), transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out);
 }
 
 .sidebar.collapsed {
@@ -333,7 +340,7 @@ a:hover { text-decoration: underline; }
 
 .sidebar .brand-mark {
   overflow: hidden;
-  transition: opacity 180ms ease-out, width 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur) var(--ease-out), width var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out);
 }
 
 .sidebar .brand-text,
@@ -343,7 +350,7 @@ a:hover { text-decoration: underline; }
   opacity: 1;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity 200ms ease-out, max-width 200ms ease-out;
+  transition: opacity var(--dur) var(--ease-out), max-width var(--dur) var(--ease-out);
 }
 
 .sidebar .nav-badge {
@@ -351,7 +358,7 @@ a:hover { text-decoration: underline; }
   opacity: 1;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity 150ms ease-out, max-width 200ms ease-out, padding 200ms ease-out;
+  transition: opacity var(--dur) var(--ease-out), max-width var(--dur) var(--ease-out), padding var(--dur) var(--ease-out);
 }
 
 .sidebar .nav-group-label {
@@ -359,7 +366,7 @@ a:hover { text-decoration: underline; }
   opacity: 1;
   white-space: nowrap;
   overflow: hidden;
-  transition: opacity 150ms ease-out, max-height 220ms cubic-bezier(0.22, 1, 0.36, 1), padding 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur) var(--ease-out), max-height var(--dur-slow) var(--ease-out), padding var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out);
 }
 
 .sidebar .sidebar-user-info,
@@ -367,7 +374,7 @@ a:hover { text-decoration: underline; }
   max-height: 120px;
   opacity: 1;
   overflow: hidden;
-  transition: opacity 160ms ease-out, max-height 220ms cubic-bezier(0.22, 1, 0.36, 1), margin 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity var(--dur) var(--ease-out), max-height var(--dur-slow) var(--ease-out), margin var(--dur-slow) var(--ease-out);
 }
 
 .sidebar.collapsed .brand-mark {
@@ -400,7 +407,7 @@ a:hover { text-decoration: underline; }
   max-height: 0;
   padding-top: 0;
   padding-bottom: 0;
-  margin-top: 0 !important;
+  margin-top: 0 !important; /* !important: beats inline marginTop on .nav-group-label (App.jsx) when collapsed */
   pointer-events: none;
 }
 
@@ -427,7 +434,7 @@ a:hover { text-decoration: underline; }
 
 .sidebar .nav-item {
   padding: 0 11px;
-  transition: background-color 150ms ease, color 150ms ease, gap 200ms ease-out;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), gap var(--dur) var(--ease-out);
 }
 
 .sidebar.collapsed .nav-item {
@@ -435,7 +442,7 @@ a:hover { text-decoration: underline; }
 }
 
 .sidebar .nav-item-left {
-  transition: gap 200ms ease-out;
+  transition: gap var(--dur) var(--ease-out);
 }
 
 .sidebar.collapsed .nav-item-left {
@@ -453,7 +460,7 @@ a:hover { text-decoration: underline; }
   padding: 0 11px;
   gap: 0;
   border-radius: 12px;
-  transition: background-color 150ms ease, color 150ms ease, gap 200ms ease-out;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), gap var(--dur) var(--ease-out);
 }
 
 .sidebar-collapse-btn {
@@ -469,7 +476,7 @@ a:hover { text-decoration: underline; }
   cursor: pointer;
   flex-shrink: 0;
   margin-left: auto;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
 .sidebar-collapse-btn:hover {
@@ -497,7 +504,7 @@ a:hover { text-decoration: underline; }
   white-space: nowrap;
   pointer-events: none;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
-  animation: sidebarTooltipIn 120ms ease-out;
+  animation: sidebarTooltipIn var(--dur-fast) var(--ease-out);
 }
 @keyframes sidebarTooltipIn {
   from {
@@ -621,7 +628,7 @@ a:hover { text-decoration: underline; }
 }
 .nav-item-left svg {
   flex-shrink: 0;
-  width: 18px !important;
+  width: 18px !important; /* !important: overrides lucide SVG width/height attrs for fixed nav icon size */
   height: 18px !important;
 }
 .nav-item-left span {
@@ -688,7 +695,7 @@ a:hover { text-decoration: underline; }
   background-image: var(--bg-top-gradient);
   background-repeat: no-repeat;
   will-change: margin-left;
-  transition: margin-left 250ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: margin-left var(--dur-slow) var(--ease-out);
 }
 
 .main-area.sidebar-collapsed {
@@ -795,12 +802,6 @@ a:hover { text-decoration: underline; }
   font-weight: 500;
 }
 
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-shrink: 0;
-}
 
 .icon-btn {
   display: inline-flex;
@@ -1397,6 +1398,7 @@ select.select, select.form-input {
 }
 
 @media (min-width: 769px) {
+  /* !important below: must beat display set by component classes (.btn, .table-wrap) and any remaining inline display styles */
   .mobile-only,
   .audit-mobile-list.mobile-only {
     display: none !important;
@@ -1515,7 +1517,7 @@ select.select, select.form-input {
   color: var(--text-secondary);
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .action-icon-btn:active:not(:disabled) {
   transform: scale(0.95);
@@ -1571,7 +1573,7 @@ select.select, select.form-input {
   pointer-events: none;
   opacity: 0;
   transform: translateY(2px);
-  transition: opacity 120ms ease, transform 120ms ease;
+  transition: opacity var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
   z-index: 30;
 }
 .action-icon-btn[data-tooltip]:hover::after,
@@ -2057,7 +2059,7 @@ select.select, select.form-input {
 .font-medium { font-weight: 500; }
 .font-semibold { font-weight: 600; }
 .font-bold { font-weight: 700; }
-.mono { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace; }
+.mono { font-family: var(--mono); } /* system mono: JetBrains Mono was never loaded; current fallback rendering unchanged */
 .nowrap { white-space: nowrap; }
 .truncate {
   overflow: hidden;
@@ -2272,6 +2274,7 @@ html, body {
 }
 
 @media (max-width: 768px) {
+  /* !important below: must beat display set by component classes (.btn, .table-wrap) and any remaining inline display styles */
   .desktop-only {
     display: none !important;
   }
@@ -2280,16 +2283,12 @@ html, body {
   }
   .audit-filter-bar {
     flex-direction: column;
-    align-items: stretch !important;
+    align-items: stretch !important; /* !important: beats .row/inline align-items on filter bars */
   }
   .audit-filter-bar .search-input-wrap,
   .audit-filter-bar .select {
     max-width: 100% !important;
     width: 100% !important;
-  }
-  .workspace {
-    padding: var(--space-4);
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
   .theme-toggle-round {
   border-radius: var(--radius-full);
@@ -2340,20 +2339,18 @@ html, body {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    animation: pop-up 160ms var(--ease-out);
+    animation: pop-up var(--dur) var(--ease-out);
   }
   @keyframes pop-up {
     from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: translateY(0); }
   }
-  .topbar { padding: 0 var(--space-3); gap: var(--space-2); }
   .topbar-left { gap: var(--space-2); }
   .topbar-title {
     font-size: 20px;
     max-width: none;
     width: 100%;
   }
-  .topbar-right { gap: 5px; }
   .topbar-right .btn-sm {
     height: 32px;
     min-height: 32px;
@@ -2430,14 +2427,7 @@ html, body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
-  .skeleton { animation: none; }
-}
+/* Reduced-motion handling is consolidated at the end of this file (single @media block). The former .skeleton rule here targeted a non-existent animation and was removed; add the real skeleton override there in Phase 2. */
 
 /* ---------------------------------------------------------------------------
    23. STEP 2-4 REDESIGN: CHIPS, MASTER-DETAIL LOANS, MOBILE BOTTOM NAV
@@ -2533,38 +2523,6 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  .desktop-only {
-    display: none !important;
-  }
-  .mobile-only {
-    display: block !important;
-  }
-  .audit-filter-bar {
-    flex-direction: column;
-    align-items: stretch !important;
-  }
-  .audit-filter-bar .search-input-wrap,
-  .audit-filter-bar .select {
-    max-width: 100% !important;
-    width: 100% !important;
-  }
-  .workspace {
-    padding: var(--space-3);
-    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  }
-  .topbar {
-    height: 52px;
-    margin: var(--space-2) var(--space-3) 0;
-    padding: 0 8px 0 12px;
-    gap: var(--space-2);
-    top: var(--space-2);
-  }
-  .topbar-title {
-    font-size: 20px;
-  }
-  .topbar-right {
-    gap: 6px;
-  }
   .topbar-utility-group {
     gap: 6px;
   }
@@ -2612,7 +2570,7 @@ html, body {
     overflow-y: auto;
   }
   .audit-mobile-list.mobile-only {
-    display: flex !important;
+    display: flex !important; /* !important: overrides .mobile-only block display for column list */
     flex-direction: column;
     gap: var(--space-3);
   }
@@ -2673,9 +2631,6 @@ html, body {
   }
   .modal-md {
     max-width: 95vw;
-  }
-  .workspace {
-    padding-bottom: 88px;
   }
 }
 
@@ -2770,7 +2725,7 @@ html, body {
 
 @media (max-width: 768px) {
   .mobile-menu-btn {
-    display: none !important;
+    display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display */
   }
   .topbar {
     position: sticky;
@@ -2792,7 +2747,7 @@ html, body {
     backdrop-filter: blur(12px) saturate(140%);
     -webkit-backdrop-filter: blur(12px) saturate(140%);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    transition: background-color 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+    transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
   }
   .topbar.topbar--scrolled {
     background: color-mix(in srgb, var(--bg-card) 97%, transparent);
@@ -2811,7 +2766,7 @@ html, body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    animation: topbarTitleIn 220ms ease-out;
+    animation: topbarTitleIn var(--dur-slow) var(--ease-out);
   }
   @keyframes topbarTitleIn {
     from {
@@ -2833,7 +2788,7 @@ html, body {
     min-height: 36px;
     border-radius: var(--radius-full);
     padding: 0;
-    transition: transform 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    transition: transform var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
   }
   .topbar-control:active,
   .topbar-right .icon-btn:active {
@@ -2872,7 +2827,7 @@ html, body {
     border-radius: var(--radius-full);
     background: var(--bg-elevated);
     box-shadow: var(--shadow-hover);
-    transition: transform 200ms ease-out;
+    transition: transform var(--dur) var(--ease-out);
     pointer-events: none;
     z-index: 0;
   }
@@ -2909,14 +2864,14 @@ html, body {
     border: none;
     background: transparent;
     justify-content: center;
-    transition: transform 150ms ease;
+    transition: transform var(--dur) var(--ease);
   }
   .topbar-profile:active,
   .topbar-right .profile-chip:active {
     transform: scale(0.95);
   }
   .topbar-right .profile-chip .avatar {
-    width: 36px !important;
+    width: 36px !important; /* !important: beats .avatar size classes/inline sizing in topbar profile chip */
     height: 36px !important;
     font-size: 13px;
   }
@@ -2959,7 +2914,7 @@ html, body {
   .sidebar-collapse-btn { width: 44px; height: 44px; }
   .sidebar .nav-item { min-height: 44px; padding: 8px var(--space-3); }
   .sidebar { width: min(86vw, 300px); }
-  .auth-top-controls { top: calc(12px + env(safe-area-inset-top, 0px)) !important; right: 12px !important; }
+  .auth-top-controls { top: calc(12px + env(safe-area-inset-top, 0px)) !important; right: 12px !important; } /* !important: beats inline top/right on AuthScreen controls */
   .auth-top-controls .btn,
   .auth-top-controls .icon-btn { min-height: 44px; height: 44px; min-width: 44px; }
   .auth-mode-switch { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; }
@@ -3017,7 +2972,7 @@ html, body {
     padding: 2px 4px;
     border-radius: var(--radius-full);
   }
-  .workspace { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .workspace { padding: var(--space-3); padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } /* consolidated @768 winner (padding + bottom-nav clearance) */
   .mobile-fab-wrap { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
 
   /* Modals become bottom sheets */
@@ -3073,7 +3028,7 @@ html, body {
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16);
     padding: 8px 16px 16px;
-    animation: moreSheetSlideUp 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: moreSheetSlideUp var(--dur) var(--ease-out);
   }
   @keyframes moreSheetSlideUp {
     from {
@@ -3131,7 +3086,7 @@ html, body {
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: background-color 150ms ease, color 150ms ease;
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
   }
   .more-sheet-item:hover {
     background: var(--bg-subtle);
@@ -3150,8 +3105,14 @@ html, body {
   .topbar-right .lang-btn, .lang-btn { padding: 0 7px; }
 }
 
+/* Consolidated reduced-motion block: add every future animation's override HERE only. */
 @media (prefers-reduced-motion: reduce) {
-  .loading-spinner { animation: none !important; border-top-color: var(--primary); }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important; /* !important: must beat transition/animation shorthands */
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .loading-spinner { animation: none !important; border-top-color: var(--primary); } /* !important: reduced-motion kill */
   .more-sheet,
   .topbar-title,
   .topbar-right .icon-btn-dot,
