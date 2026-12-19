@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
 import {
   Search,
   Plus,
@@ -17,7 +19,7 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './legacy-ui';
+import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
 
 const PAGE_SIZE = 8;
 
@@ -157,7 +159,7 @@ export default function LoansView({
   return (
     <div className="stack stack-gap-4">
       {/* Filter & Search Bar */}
-      <div className="card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
+      <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
         <div className="row row-between row-wrap row-gap-3">
           <SegmentedControl options={filterOptions} value={status} onChange={setStatus} />
           <form
@@ -176,18 +178,18 @@ export default function LoansView({
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <button className="btn btn-secondary" type="submit">
+            <Button className="btn btn-secondary" type="submit">
               {trText(lang, 'ui.search')}
-            </button>
+            </Button>
           </form>
           {can('loans', 'create') && (
-            <button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
+            <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
               <Plus size={16} strokeWidth={2} />
               {t.actions.createLoan}
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Master-Detail Split Layout */}
       <div className="split-layout">
@@ -202,9 +204,9 @@ export default function LoansView({
               </div>
             ))
           ) : paged.length === 0 ? (
-            <div className="card">
+            <Card className="shadow-none card">
               <EmptyState icon={Inbox} title={trText(lang, 'ui.no_loans_match_the_filter')} />
-            </div>
+            </Card>
           ) : (
             paged.map((l) => {
               const isSelected = selectedLoanId === l.id;
@@ -257,17 +259,17 @@ export default function LoansView({
                     </button>
                     <div className="row row-gap-2">
                       {l.status !== 'closed' && can('payments', 'create') && (
-                        <button
+                        <Button
                           type="button"
                           className="btn btn-sm btn-primary"
                           onClick={() => onOpenRecordPayment(l.id)}
                         >
                           <IndianRupee size={14} />
                           <span>{trText(lang, 'ui.collect')}</span>
-                        </button>
+                        </Button>
                       )}
                       {l.status !== 'closed' && can('communications', 'create') && (
-                        <button
+                        <Button
                           type="button"
                           className="btn btn-sm btn-secondary"
                           onClick={() => onOpenQuickReminder(l.id)}
@@ -275,7 +277,7 @@ export default function LoansView({
                           title={trText(lang, 'ui.send_reminder')}
                         >
                           <MessageSquare size={14} />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -285,7 +287,7 @@ export default function LoansView({
           )}
 
           {!loading && loans.length > 0 && (
-            <div className="card" style={{ padding: '4px 12px' }}>
+            <Card className="shadow-none card" style={{ padding: '4px 12px' }}>
               <Pagination
                 page={page}
                 totalPages={totalPages}
@@ -294,7 +296,7 @@ export default function LoansView({
                 onPageChange={setPage}
                 lang={lang}
               />
-            </div>
+            </Card>
           )}
         </div>
 
@@ -304,14 +306,14 @@ export default function LoansView({
             mobileDetailOpen ? 'split-detail-mobile-fullscreen' : 'split-detail-pane-desktop-hidden'
           }`}
         >
-          <button
+          <Button
             type="button"
             className="btn btn-secondary btn-sm mobile-detail-back"
             onClick={() => setMobileDetailOpen(false)}
           >
             <ArrowLeft size={15} />
             <span className="tamil-text">{trText(lang, 'ui.back_to_loans')}</span>
-          </button>
+          </Button>
 
           {detailLoading ? (
             <div className="stack stack-gap-4">
@@ -383,7 +385,7 @@ export default function LoansView({
                           </span>
                         )}
                         {(canEditPreApproval || canAnnotateLocked) && (
-                          <button
+                          <Button
                             type="button"
                             className="btn btn-secondary"
                             onClick={() => {
@@ -403,30 +405,30 @@ export default function LoansView({
                             {isLocked
                               ? (trText(lang, 'ui.edit_notes'))
                               : (trText(lang, 'ui.edit_loan'))}
-                          </button>
+                          </Button>
                         )}
                       </>
                     );
                   })()}
                   {selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create') && (
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-primary"
                       onClick={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
                     >
                       <IndianRupee size={15} />
                       {t.actions.recordPayment}
-                    </button>
+                    </Button>
                   )}
                   {selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create') && (
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-secondary"
                       onClick={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
                     >
                       <MessageSquare size={15} />
                       {trText(lang, 'ui.remind')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -595,9 +597,9 @@ export default function LoansView({
                       </h2>
                       <div className="modal-subtitle">{editLoanModal.loan_number}</div>
                     </div>
-                    <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.close')}>
+                    <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.close')}>
                       <X size={16} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                   <form onSubmit={handleSaveLoanEdit}>
                     {editLoanError && (
@@ -671,12 +673,12 @@ export default function LoansView({
                       </div>
                     </div>
                     <div className="modal-footer">
-                      <button type="button" className="btn btn-secondary" onClick={() => setEditLoanModal(null)} disabled={savingLoanEdit}>
+                      <Button type="button" className="btn btn-secondary" onClick={() => setEditLoanModal(null)} disabled={savingLoanEdit}>
                         {trText(lang, 'ui.cancel')}
-                      </button>
-                      <button type="submit" className="btn btn-primary" disabled={savingLoanEdit}>
+                      </Button>
+                      <Button type="submit" className="btn btn-primary" disabled={savingLoanEdit}>
                         {savingLoanEdit ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </>
