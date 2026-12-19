@@ -305,7 +305,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
     <div className="grid-12">
       {/* Tabs & Export Actions */}
       <Card className="shadow-none col-12 card">
-        <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="row row-gap-2 row-wrap justify-between items-center">
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
           {canExport && (
             <div className="row row-gap-2 row-wrap desktop-only">
@@ -442,11 +442,11 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               </table>
             </div>
 
-            <div className="mobile-only" style={{ padding: 12 }}>
+            <div className="mobile-only p-3">
               {collectionsData.rows.length === 0 && <EmptyState icon={Inbox} title={t.payments.noPayments} />}
               {collectionsData.rows.map((r) => (
                 <div key={r.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div className="row justify-between mb-1">
                     <span className="cell-strong">{r.receipt_number}</span>
                     <Money amount={r.amount} tone={r.status === 'reversed' ? 'muted' : 'received'} decimals className="cell-strong" />
                   </div>
@@ -504,15 +504,15 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               </table>
             </div>
 
-            <div className="mobile-only" style={{ padding: 12 }}>
+            <div className="mobile-only p-3">
               {overdueData.rows.length === 0 && <EmptyState icon={Inbox} title={rt.noOverdue} />}
               {overdueData.rows.map((r) => (
                 <div key={r.loan_id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div className="row justify-between mb-1">
                     <span className="cell-strong">{r.loan_number}</span>
                     <Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge>
                   </div>
-                  <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <div className="row justify-between">
                     <span className="cell-sub">{r.customer_name} • {r.phone}</span>
                     <Money amount={r.overdue_amount} tone="overdue" decimals className="cell-strong" />
                   </div>
