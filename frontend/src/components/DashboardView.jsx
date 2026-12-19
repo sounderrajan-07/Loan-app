@@ -16,7 +16,7 @@ import {
   ShieldAlert,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
+import { formatINR, formatCompactINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
 import { LineChart, DonutChart, Sparkline } from './ui/charts';
@@ -468,7 +468,7 @@ export default function DashboardView({
           height={220}
           lang={lang}
           ariaLabel={trText(lang, 'ui.dash_chart_collection_trend')}
-          formatValue={(v) => '₹' + (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
+          formatValue={(v) => formatCompactINR(v)}
         />
       </Card>
 

@@ -1623,6 +1623,17 @@ export function formatINR(amount) {
   return `${sign}₹${Math.abs(num).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 }
 
+export function formatCompactINR(value) {
+  const num = Number(value || 0);
+  const sign = num < 0 ? '-' : '';
+  const abs = Math.abs(num);
+  const trim = (n, digits) => n.toFixed(digits).replace(/\.0+$|\.(\d*[1-9])0+$/, (_, d) => d ? `.${d}` : '');
+  if (abs >= 1e7) return `${sign}₹${trim(abs / 1e7, 2)} Cr`;
+  if (abs >= 1e5) return `${sign}₹${trim(abs / 1e5, 1)} L`;
+  if (abs >= 1e3) return `${sign}₹${trim(abs / 1e3, 1)}k`;
+  return `${sign}₹${Math.round(abs)}`;
+}
+
 export function formatINRParts(amount) {
   if (!hasAmountValue(amount)) return { whole: MISSING_AMOUNT, decimals: '' };
   const num = Number(amount);
