@@ -3115,3 +3115,16 @@ html, body {
 .command-list {
   padding-bottom: var(--space-2);
 }
+
+/* Toast close control sits inside the toast padding as a normal flex item (B10) */
+[data-sonner-toast][data-styled="true"] button[data-close-button] {
+  position: static;
+  top: auto;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  order: 4;
+  flex: 0 0 auto;
+  transform: none;
+  margin-left: var(--space-2);
+}
