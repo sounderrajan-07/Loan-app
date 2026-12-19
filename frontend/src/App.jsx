@@ -587,7 +587,7 @@ export default function App() {
         <p className="text-sm" style={{ color: 'var(--text-muted)', maxWidth: 420, textAlign: 'center' }}>
           {workspaceError}
         </p>
-        <Button className="btn btn-secondary" onClick={handleSignOut} style={{ marginTop: 8 }}>
+        <Button className="btn btn-secondary mt-2" onClick={handleSignOut}>
           <LogOut size={15} />
           {t.actions.signOut}
         </Button>
@@ -661,7 +661,7 @@ export default function App() {
         <div className="sidebar-brand">
           <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
           <div className="brand-text">
-            <div className="row row-gap-2" style={{ alignItems: 'center' }}>
+            <div className="row row-gap-2 items-center">
               <div className="brand-name">{BRAND.name}</div>
               {effectiveRole === 'auditor' && (
                 <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
@@ -726,7 +726,7 @@ export default function App() {
 
           {groupedNav.ops.length > 0 && (
             <>
-              <div className="nav-group-label" style={{ marginTop: 8 }}>
+              <div className="nav-group-label mt-2">
                 {operatingMode === 'solo'
                   ? trText(lang, 'ui.system')
                   : trText(lang, 'ui.governance')}
@@ -1281,7 +1281,7 @@ export default function App() {
                     aria-current={active ? 'page' : undefined}
                   >
                     <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                    <span className="tamil-text" style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
+                    <span className="tamil-text grow text-left">{item.label}</span>
                     {item.badge && <span className="nav-badge">{item.badge}</span>}
                   </button>
                 );
