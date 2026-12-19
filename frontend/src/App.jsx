@@ -911,7 +911,13 @@ export default function App() {
                     {notifications.length > 0 && <span className="icon-btn-dot" />}
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="dropdown-menu" align="end" style={{ minWidth: 280 }}>
+                <DropdownMenuContent
+                  className="dropdown-menu dropdown-menu--notif"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={16}
+                  avoidCollisions
+                >
                   <DropdownMenuLabel className="dropdown-header">
                     {trText(lang, 'ui.notifications')}
                   </DropdownMenuLabel>
@@ -992,7 +998,13 @@ export default function App() {
                   <Avatar name={user.name} />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="dropdown-menu" align="end" style={{ minWidth: 240 }}>
+              <DropdownMenuContent
+                className="dropdown-menu dropdown-menu--profile"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                avoidCollisions
+              >
                   <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
                   <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span className="font-semibold text-md">{user.name}</span>

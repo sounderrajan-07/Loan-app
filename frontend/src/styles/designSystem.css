@@ -1050,10 +1050,8 @@ a:hover { text-decoration: underline; }
 }
 
 .dropdown-menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  min-width: 200px;
+  min-width: 12.5rem;
+  max-width: calc(100vw - 2rem);
   background: var(--glass-bg);
   border: var(--glass-border);
   border-radius: var(--radius-md);
@@ -1065,7 +1063,8 @@ a:hover { text-decoration: underline; }
   gap: 1px;
   animation: dropdown-in var(--dur) var(--ease-out);
 }
-.dropdown-menu { right: auto; left: 0; }
+.dropdown-menu--notif { width: min(17.5rem, calc(100vw - 2rem)); }
+.dropdown-menu--profile { width: min(15rem, calc(100vw - 2rem)); }
 
 @keyframes dropdown-in {
   from { opacity: 0; transform: translateY(-4px); }
