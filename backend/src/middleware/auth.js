@@ -2,7 +2,12 @@ import jwt from 'jsonwebtoken';
 import { query } from '../db/index.js';
 import { loadAuthContext } from './authz.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'financepro_dev_secret_change_in_production';
+const RAW_JWT_SECRET = process.env.JWT_SECRET;
+if (process.env.NODE_ENV === 'production' && (!RAW_JWT_SECRET || RAW_JWT_SECRET.length < 32)) {
+  throw new Error('JWT_SECRET must be set (>= 32 characters) in production');
+}
+const JWT_SECRET = RAW_JWT_SECRET || 'financepro_dev_secret_change_in_production';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 export async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -11,9 +16,9 @@ export async function authenticateToken(req, res, next) {
     return res.status(401).json({ error: 'Authentication required' });
   }
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
-    if (decoded.tokenType === 'customer') {
-      return res.status(403).json({ error: 'Customer portal tokens cannot access staff endpoints' });
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (decoded.tokenType !== 'staff') {
+      return res.status(403).json({ error: 'Invalid token type for staff endpoint' });
     }
     const auth = await loadAuthContext(decoded.id);
     if (!auth) {
@@ -115,7 +120,7 @@ export function signToken(user) {
       branch_name: user.branch_name,
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN }
   );
 }
 
@@ -129,7 +134,7 @@ export function signCustomerToken(account) {
       mustChangePassword: Boolean(account.must_change_password),
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN }
   );
 }
 
@@ -140,7 +145,7 @@ export async function requireCustomerAuth(req, res, next) {
     return res.status(401).json({ error: 'Customer authentication required' });
   }
   try {
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     if (decoded.tokenType !== 'customer') {
       return res.status(403).json({ error: 'Only customer portal tokens are permitted here' });
     }

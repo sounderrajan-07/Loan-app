@@ -9,18 +9,22 @@ const router = express.Router();
 
 router.post('/login', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } =
+      req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
+      return res.status(400).json({ error: 'Email and password are required' });
+    }
     const { rows } = await query('SELECT * FROM users WHERE email = $1', [email]);
     const user = rows[0];
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
-    if (user.is_active === false) {
-      return res.status(403).json({ error: 'Account is deactivated. Contact your administrator.' });
-    }
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) {
       return res.status(401).json({ error: 'Invalid email or password' });
+    }
+    if (user.is_active === false) {
+      return res.status(403).json({ error: 'Account is deactivated. Contact your administrator.' });
     }
     const normalizedRole = ['platform_super_admin', 'super_admin'].includes(user.role)
       ? 'super_admin'

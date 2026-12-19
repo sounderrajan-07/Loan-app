@@ -6,6 +6,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { signToken, signCustomerToken } from '../src/middleware/auth.js';
 
 let server;
@@ -107,7 +108,8 @@ async function createLoanWithSchedule(pool, { orgId, branchId, createdBy, assign
 
 describe('Phase 3 (Part 2) — Agent Cashbook, Handovers & Core Reports', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;

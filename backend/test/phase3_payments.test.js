@@ -10,6 +10,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { runMigrations, rollbackMigration } from '../src/db/migrate.js';
 import { signToken, signCustomerToken } from '../src/middleware/auth.js';
 import { allocatePayment, recomputeLoanFromPayments, toIsoDate } from '../src/utils/loanMath.js';
@@ -121,7 +122,8 @@ async function createActiveLoan(pool, { orgId, branchId, createdBy, assignedTo, 
 
 describe('Phase 3 (Part 1) — Payments, Idempotency, Reversal & Migrations', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;

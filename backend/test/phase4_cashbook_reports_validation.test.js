@@ -6,6 +6,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { signToken, signCustomerToken } from '../src/middleware/auth.js';
 
 let server;
@@ -179,7 +180,8 @@ async function addSupportSession(token, orgId, scope) {
 
 describe('Phase 4 — Cashbook, Handovers & Reports validation coverage', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;

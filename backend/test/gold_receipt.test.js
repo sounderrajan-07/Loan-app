@@ -6,6 +6,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
+import { seedDatabase } from './helpers/seedDatabase.js';
 import { signToken } from '../src/middleware/auth.js';
 import {
   amountToIndianWords,
@@ -19,7 +20,8 @@ let baseUrl;
 
 describe('Gold Payment Receipt — Indian Words, Allocation Check, Escaping & Chromium PDF', () => {
   before(async () => {
-    await resetDatabaseForTests();
+    const seedPool = await resetDatabaseForTests();
+    await seedDatabase(seedPool);
     server = app.listen(0);
     await new Promise((resolve) => server.once('listening', resolve));
     baseUrl = `http://127.0.0.1:${server.address().port}`;
