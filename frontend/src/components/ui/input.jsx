@@ -1,13 +1,21 @@
 import * as React from "react"
 import { cn } from "cn"
+import { motion } from "motion/react"
+import { SPRING, motionTransition, useReducedMotion } from "@/lib/motion"
 
 function Input({
   className,
   type,
+  error = false,
+  reducedMotion,
   ...props
 }) {
+  const hookReduced = useReducedMotion()
+  const reduced = reducedMotion ?? hookReduced
   return (
-    <input
+    <motion.input
+      animate={error && !reduced ? { x: [0, -6, 6, -4, 4, 0] } : { x: 0 }}
+      transition={motionTransition(reduced, SPRING.shake)}
       type={type}
       data-slot="input"
       className={cn(

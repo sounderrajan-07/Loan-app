@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
 import {
@@ -110,6 +112,7 @@ function getEffectiveRole(user) {
 }
 
 export default function App() {
+  const reducedMotion = useReducedMotion();
   const {
     user,
     organization,
@@ -715,7 +718,15 @@ export default function App() {
                 aria-label={item.label}
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
-                <span className="nav-item-left">
+                {activeTab === item.id && (
+                  <motion.span
+                    layoutId="sidebar-active-indicator"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
+                    transition={motionTransition(reducedMotion, SPRING.layout)}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="nav-item-left relative">
                   <Icon size={18} strokeWidth={1.7} />
                   <span className="tamil-text">{item.label}</span>
                 </span>
@@ -749,7 +760,15 @@ export default function App() {
                     aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
-                    <span className="nav-item-left">
+                    {activeTab === item.id && (
+                  <motion.span
+                    layoutId="sidebar-active-indicator"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
+                    transition={motionTransition(reducedMotion, SPRING.layout)}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="nav-item-left relative">
                       <Icon size={18} strokeWidth={1.7} />
                       <span className="tamil-text">{item.label}</span>
                     </span>
@@ -807,15 +826,22 @@ export default function App() {
         </div>
       </aside>
 
-      {isDesktopCollapsed && sidebarTooltip && (
-        <div
-          role="tooltip"
-          className="sidebar-collapsed-tooltip tamil-text"
-          style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
-        >
-          {sidebarTooltip.label}
-        </div>
-      )}
+      <AnimatePresence>
+        {isDesktopCollapsed && sidebarTooltip && (
+          <motion.div
+            key={sidebarTooltip.label}
+            role="tooltip"
+            className="sidebar-collapsed-tooltip tamil-text"
+            style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
+            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -4 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -4 }}
+            transition={motionTransition(reducedMotion, TWEEN.popover)}
+          >
+            {sidebarTooltip.label}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''}`}>

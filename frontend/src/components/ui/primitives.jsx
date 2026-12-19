@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useId } from 'react';
+import { motion } from 'motion/react';
+import { SPRING, TWEEN, motionTransition, useReducedMotion } from '@/lib/motion';
 import { cn } from 'cn';
 import { ChevronLeft, ChevronRight, Inbox } from '../icons';
 import { trText } from '../../i18n/translations';
@@ -157,31 +159,48 @@ export function EmptyState({ icon: Icon = Inbox, title, hint, children }) {
 
 /* ---------- Segmented control ---------- */
 export function SegmentedControl({ options, value, onChange, size = '' }) {
+  const reduced = useReducedMotion();
+  const indicatorId = useId();
   return (
     <div className="segmented">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          className={cn(
-            buttonVariants({ variant: 'ghost', size: 'sm' }),
-            'segmented-btn',
-            size,
-            value === opt.value && 'active',
-          )}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
-      ))}
+      {options.map((opt) => {
+        const active = value === opt.value;
+        return (
+          <motion.button
+            key={opt.value}
+            type="button"
+            className={cn(
+              buttonVariants({ variant: 'ghost', size: 'sm' }),
+              'segmented-btn relative',
+              size,
+              active && 'active',
+            )}
+            onClick={() => onChange(opt.value)}
+            whileTap={reduced ? undefined : { scale: 0.97 }}
+            transition={motionTransition(reduced, SPRING.press)}
+          >
+            {active && (
+              <motion.span
+                layoutId={indicatorId}
+                className="pointer-events-none absolute inset-0 rounded-sm bg-elevated shadow-hover"
+                transition={motionTransition(reduced, SPRING.layout)}
+              />
+            )}
+            <span className="relative">{opt.label}</span>
+          </motion.button>
+        );
+      })}
     </div>
   );
 }
 
 /* ---------- Search input ---------- */
-export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit, style, name }) {
+export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit, style, name, error = false }) {
+  const reduced = useReducedMotion();
   const input = (
     <ShadcnInput
+      error={error}
+      reducedMotion={reduced}
       className="input"
       style={style}
       placeholder={placeholder}
