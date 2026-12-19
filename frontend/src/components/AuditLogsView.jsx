@@ -200,7 +200,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                   <div className="row row-between row-wrap row-gap-2">
                     <div className="text-sm">
                       <strong>{s.super_admin_name || s.super_admin_email}</strong>{' '}
-                      <span className="pill-meta" style={{ marginLeft: 4 }}>
+                      <span className="pill-meta ml-1">
                         {s.scope === 'full_support' ? trText(lang, 'ui.full_support') : trText(lang, 'ui.read_only')}
                       </span>
                       <div className="text-xs muted" style={{ marginTop: 2 }}>{s.reason}</div>
@@ -305,7 +305,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                           })}
                         </td>
                         <td style={{ padding: '14px 16px', minWidth: 180 }}>
-                          <div className="row row-gap-2" style={{ flexWrap: 'wrap' }}>
+                          <div className="row row-gap-2 flex-wrap">
                             <span className="font-medium text-sm">{log.actor_name || trText(lang, 'ui.system_2')}</span>
                             {roleText && (
                               <span className="pill-meta" style={{ fontSize: 12 }}>{roleText}</span>
@@ -333,7 +333,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                           {changeEntries.length === 0 ? (
                             <span className="muted text-xs">—</span>
                           ) : (
-                            <div className="row row-wrap" style={{ gap: 8 }}>
+                            <div className="row row-wrap gap-2">
                               {changeEntries.map(([field, diff]) => (
                                 <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                                   <strong>{field}:</strong>{' '}
@@ -402,7 +402,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                       </span>
                     </div>
                     {changeEntries.length > 0 && (
-                      <div className="row row-wrap" style={{ gap: 8 }}>
+                      <div className="row row-wrap gap-2">
                         {changeEntries.map(([field, diff]) => (
                           <span key={field} className="chip" style={{ fontSize: 12, padding: '2px 8px' }}>
                             <strong>{field}:</strong>{' '}
