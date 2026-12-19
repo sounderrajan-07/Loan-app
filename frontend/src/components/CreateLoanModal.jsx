@@ -81,7 +81,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid-12" style={{ gap: 12 }}>
+          <div className="grid-12 gap-3">
             <div className="col-6 form-group">
               <label className="form-label" htmlFor="cl-customer">{trText(lang, 'ui.borrower_required')}</label>
               <select id="cl-customer" className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
@@ -136,7 +136,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           </div>
 
           {preview && (
-            <div className="callout" style={{ marginBottom: 16 }}>
+            <div className="callout mb-4">
               <div className="split-row">
                 <div className="split-item">
                   <span className="split-label">{trText(lang, 'ui.calculated_emi')}</span>
