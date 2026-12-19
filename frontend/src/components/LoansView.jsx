@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import {
@@ -580,8 +581,8 @@ export default function LoansView({
 
       {/* Edit Loan / Notes Modal */}
       {editLoanModal && (
-        <div className="modal-backdrop" onClick={() => setEditLoanModal(null)}>
-          <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditLoanModal(null); } }} className="modal modal-md">
+          
             {(() => {
               const isLocked = ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
                 editLoanModal.pipeline_stage || editLoanModal.status
@@ -684,8 +685,8 @@ export default function LoansView({
                 </>
               );
             })()}
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

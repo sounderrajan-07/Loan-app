@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { UserPlus, X } from './icons';
 import { apiFetch } from '../api/client';
 import { translations, trText } from '../i18n/translations';
@@ -120,8 +121,8 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal modal-lg">
+      
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
@@ -275,7 +276,7 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      
+    </FpDialog>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
@@ -437,8 +438,8 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
 
       {/* Submit Handover Modal */}
       {showModal && (
-        <div className="modal-backdrop" onClick={() => !submitting && setShowModal(false)}>
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { !submitting && setShowModal(false); } }} className="modal modal-sm">
+          
             <div className="modal-header">
               <h2 className="modal-title">{ct.submitHandover}</h2>
               <Button
@@ -516,8 +517,8 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

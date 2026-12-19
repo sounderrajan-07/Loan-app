@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from './components/ui/button';
+import { FpSheet } from './components/ui/fp-sheet';
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -1245,18 +1246,11 @@ export default function App() {
 
       {/* Mobile "More" Bottom Sheet (only items not in bottom nav) */}
       {navItems.length > 4 && moreSheetOpen && (
-        <>
-          <div
-            className="more-sheet-backdrop"
-            onClick={() => setMoreSheetOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            className="more-sheet glass"
-            role="dialog"
-            aria-modal="true"
-            aria-label={trText(lang, 'ui.nav_more')}
-          >
+        <FpSheet
+          open={moreSheetOpen}
+          onOpenChange={setMoreSheetOpen}
+          title={trText(lang, 'ui.nav_more')}
+        >
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
@@ -1291,8 +1285,7 @@ export default function App() {
                 );
               })}
             </div>
-          </div>
-        </>
+        </FpSheet>
       )}
 
       {/* Mobile Context-Aware Floating Action Button (FAB) */}

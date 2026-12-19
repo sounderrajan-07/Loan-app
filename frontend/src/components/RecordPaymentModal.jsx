@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
@@ -190,8 +191,8 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   }, [receipt, selectedLoan, workspace]);
 
   return (
-    <div className="modal-backdrop" onClick={() => !submitting && onClose()}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <FpDialog open onOpenChange={(open) => { if (!open) { !submitting && onClose(); } }} className="modal">
+      
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
@@ -417,7 +418,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             </div>
           </div>
         )}
-      </div>
-    </div>
+      
+    </FpDialog>
   );
 }

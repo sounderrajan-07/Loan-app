@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import {
@@ -543,8 +544,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
 
       {/* Organization Detail Modal */}
       {(detailData || detailLoading) && (
-        <div className="modal-backdrop" onClick={() => setDetailData(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setDetailData(null); } }} className="modal modal-lg">
+          
             {detailLoading ? (
               <div style={{ padding: 24 }}>
                 <Skeleton height={28} width="50%" />
@@ -702,14 +703,14 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </>
               )
             )}
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Organization Modal */}
       {editOrg && (
-        <div className="modal-backdrop" onClick={() => setEditOrg(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditOrg(null); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_organization')}</h2>
@@ -826,14 +827,14 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Create Organization & Business Admin Modal */}
       {showCreateOrg && (
-        <div className="modal-backdrop" onClick={() => setShowCreateOrg(false)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setShowCreateOrg(false); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
@@ -973,14 +974,14 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Staff / Business Owner inside Org Detail */}
       {editStaff && detailData && (
-        <div className="modal-backdrop" onClick={() => setEditStaff(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditStaff(null); } }} className="modal" style={{ maxWidth: 460 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_user')}</h2>
@@ -1057,8 +1058,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {reasonModalState && (
@@ -1080,8 +1081,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       )}
 
       {supportTargetOrg && (
-        <div className="modal-backdrop" onClick={() => !supportBusy && setSupportTargetOrg(null)}>
-          <div className="modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { !supportBusy && setSupportTargetOrg(null); } }} className="modal" style={{ maxWidth: 460 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">
@@ -1148,8 +1149,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

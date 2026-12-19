@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -391,11 +392,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
       {/* Reverse Payment Confirmation Modal */}
       {reverseTarget && (
-        <div
-          className="modal-backdrop"
-          onClick={() => !reversing && setReverseTarget(null)}
-        >
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { !reversing && setReverseTarget(null); } }} className="modal modal-sm">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{pt.reverseTitle}</h2>
@@ -475,8 +473,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

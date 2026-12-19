@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -338,8 +339,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
 
       {/* Customer 360 Ledger Modal */}
       {detail && (
-        <div className="modal-backdrop" onClick={() => setDetail(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setDetail(null); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -605,14 +606,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 )}
               </div>
             )}
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Customer Modal */}
       {editTarget && (
-        <div className="modal-backdrop" onClick={() => setEditTarget(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditTarget(null); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
@@ -702,14 +703,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* One-Time Temporary Portal Credentials Modal */}
       {portalCreds && (
-        <div className="modal-backdrop" onClick={() => setPortalCreds(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 440 }}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setPortalCreds(null); } }} className="modal" style={{ maxWidth: 440 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
@@ -754,8 +755,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 {trText(lang, 'ui.done')}
               </Button>
             </div>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Mandatory Reason Modal for Customer Delete / Deactivate */}
