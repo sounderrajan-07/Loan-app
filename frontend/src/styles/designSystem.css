@@ -3128,3 +3128,13 @@ html, body {
   transform: none;
   margin-left: var(--space-2);
 }
+
+/* Progress / trust bars: visible muted track and matching pill radius (B13) */
+.kpi-bar-track {
+  background: var(--border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+.kpi-bar-track [data-slot="progress-indicator"] {
+  border-radius: var(--radius-full);
+}
