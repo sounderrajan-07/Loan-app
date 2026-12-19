@@ -196,6 +196,11 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
   const reduced = useReducedMotion();
   // data: [{ label, value, color }]
   const total = data.reduce((s, d) => s + (d.value || 0), 0);
+  const shares = data.map((d) => (total > 0 ? Math.round(((d.value || 0) / total) * 100) : 0));
+  if (total > 0 && shares.length > 0) {
+    const others = shares.slice(0, -1).reduce((s, n) => s + n, 0);
+    shares[shares.length - 1] = Math.max(0, 100 - others);
+  }
   const radius = (size - thickness) / 2;
   const cx = size / 2;
   const cy = size / 2;
@@ -264,7 +269,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                 {d.label}
               </span>
               <span className="tabular text-sm font-semibold">
-                {total > 0 ? Math.round((d.value / total) * 100) : 0}%
+                {shares[i]}%
               </span>
             </div>
           ))}
