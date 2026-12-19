@@ -862,9 +862,9 @@ export default function App() {
             role="tooltip"
             className="sidebar-collapsed-tooltip tamil-text"
             style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
-            initial={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -4 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -4 }}
+            initial={reducedMotion ? { opacity: 1, y: '-50%' } : { opacity: 0, x: -4, y: '-50%' }}
+            animate={{ opacity: 1, x: 0, y: '-50%' }}
+            exit={reducedMotion ? { opacity: 1, y: '-50%' } : { opacity: 0, x: -4, y: '-50%' }}
             transition={motionTransition(reducedMotion, TWEEN.popover)}
           >
             {sidebarTooltip.label}
