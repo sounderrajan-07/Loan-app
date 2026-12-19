@@ -168,11 +168,11 @@ export default function CustomerPortalView({
                 {trText(lang, 'ui.set_your_new_password')}
               </h1>
             </div>
-            <p className="text-sm muted tamil-text" style={{ marginBottom: 16 }}>
+            <p className="text-sm muted tamil-text mb-4">
               {trText(lang, 'ui.please_replace_your_one_time_temporary_password')}
             </p>
             {pwError && (
-              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger mb-3" role="alert">
                 <AlertTriangle size={16} />
                 <span>{pwError}</span>
               </div>
@@ -460,7 +460,7 @@ export default function CustomerPortalView({
 
               {tab === 'profile' && (
                 <Card className="shadow-none card">
-                  <div className="row row-between row-wrap row-gap-3" style={{ marginBottom: 16 }}>
+                  <div className="row row-between row-wrap row-gap-3 mb-4">
                     <div>
                       <h2 className="card-title tamil-text">{cust?.full_name}</h2>
                       <div className="text-sm muted tamil-text">
@@ -482,7 +482,7 @@ export default function CustomerPortalView({
                       </Badge>
                     )}
                   </div>
-                  <div className="grid-12" style={{ gap: 12 }}>
+                  <div className="grid-12 gap-3">
                     <div className="col-6">
                       <div className="text-xs muted">{trText(lang, 'ui.mobile_number')}</div>
                       <div className="font-semibold tabular">{cust?.phone}</div>
