@@ -3236,3 +3236,49 @@ html, body {
 .payment-card-amount {
   text-align: right;
 }
+
+
+/* Shared date field: explicit dd/mm/yyyy order instead of browser-locale native placeholder (D5) */
+.date-field {
+  position: relative;
+  width: 100%;
+}
+.date-field .date-field-input {
+  padding-right: calc(var(--space-8) + var(--space-2));
+}
+.date-field-btn {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  right: var(--space-1);
+  width: var(--space-8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.date-field-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+.date-field-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+.date-field-native {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}

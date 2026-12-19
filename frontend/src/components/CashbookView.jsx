@@ -7,6 +7,7 @@ import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { EmptyState, Skeleton, Money } from './ui/primitives';
+import { DateField } from './ui/date-field';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
 
@@ -171,23 +172,11 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             )}
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" htmlFor="cb-from">{ct.fromDate}</label>
-              <input
-                id="cb-from"
-                type="date"
-                className="input"
-                value={fromDate}
-                onChange={(e) => setFromDate(e.target.value)}
-              />
+              <DateField id="cb-from" value={fromDate} onChange={setFromDate} lang={lang} />
             </div>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" htmlFor="cb-to">{ct.toDate}</label>
-              <input
-                id="cb-to"
-                type="date"
-                className="input"
-                value={toDate}
-                onChange={(e) => setToDate(e.target.value)}
-              />
+              <DateField id="cb-to" value={toDate} onChange={setToDate} lang={lang} />
             </div>
           </div>
 

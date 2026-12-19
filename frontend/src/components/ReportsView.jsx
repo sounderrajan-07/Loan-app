@@ -7,6 +7,7 @@ import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
 import { formatINR, formatPaymentMode, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { DateField } from './ui/date-field';
 import { DonutChart, BarChart } from './ui/charts';
 import { generateReportPDF } from '../utils/pdfReport';
 
@@ -332,11 +333,11 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               <>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-from">{t.cashbook.fromDate}</label>
-                  <input id="rep-from" type="date" className="input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+                  <DateField id="rep-from" value={fromDate} onChange={setFromDate} lang={lang} />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-to">{t.cashbook.toDate}</label>
-                  <input id="rep-to" type="date" className="input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+                  <DateField id="rep-to" value={toDate} onChange={setToDate} lang={lang} />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-mode">{t.payments.modeLabel}</label>
@@ -352,7 +353,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             {tab === 'overdue' && (
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="rep-asof">{rt.asOfDate}</label>
-                <input id="rep-asof" type="date" className="input" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+                <DateField id="rep-asof" value={asOfDate} onChange={setAsOfDate} lang={lang} />
               </div>
             )}
             {agents.length > 0 && (

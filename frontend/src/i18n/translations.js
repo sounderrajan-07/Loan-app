@@ -802,6 +802,7 @@ export const translations = {
       status_revoked: 'Revoked',
       status_expired: 'Expired',
       error_access_denied_audit: 'Access denied: missing audit:view permission',
+      open_calendar: 'Open calendar',
     },
   },
   ta: {
@@ -1607,6 +1608,7 @@ export const translations = {
       status_revoked: 'ரத்து செய்யப்பட்டது',
       status_expired: 'காலாவதியானது',
       error_access_denied_audit: 'அணுகல் மறுக்கப்பட்டது: audit:view அனுமதி இல்லை',
+      open_calendar: 'நாட்காட்டியைத் திற',
     },
   },
 };
