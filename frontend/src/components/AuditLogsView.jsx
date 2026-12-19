@@ -5,7 +5,7 @@ import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './i
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton } from './ui/primitives';
-import { trText, isTamil } from '../i18n/translations';
+import { trText, isTamil, formatAuditAction } from '../i18n/translations';
 
 const PAGE_SIZE = 15;
 
@@ -31,47 +31,18 @@ function formatRoleLabel(role = '', lang = 'en') {
 
 function getActionMeta(action = '', lang = 'en') {
   const a = String(action || '').toLowerCase();
-  const humanize = (raw) =>
-    String(raw || '')
-      .replace(/[._]+/g, ' ')
-      .trim()
-      .split(/\s+/)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-      .join(' ');
-
-  if (a === 'support_access_started') {
-    return { label: trText(lang, 'ui.support_access_started'), cls: 'badge-info', raw: action };
+  const label = formatAuditAction(action, lang);
+  let cls = 'badge-info';
+  if (a.includes('deleted') || a.includes('deactivated') || a.includes('rejected') || a.includes('revoked') || a.includes('disabled')) {
+    cls = 'badge-overdue';
+  } else if (a.includes('reactivated') || a.includes('approved') || a.includes('verified') || a.includes('fulfilled')) {
+    cls = 'badge-active';
+  } else if (a.includes('updated') || a.includes('changed') || a.includes('stage') || a.includes('logged') || a.includes('exported')) {
+    cls = 'badge-pending';
+  } else if (a.includes('created') || a.includes('started') || a.includes('login') || a.includes('onboard') || a.includes('recorded') || a.includes('provisioned')) {
+    cls = 'badge-info';
   }
-  if (a === 'support_access_revoked') {
-    return { label: trText(lang, 'ui.support_access_revoked'), cls: 'badge-overdue', raw: action };
-  }
-  if (a === 'organization.onboard') {
-    return { label: trText(lang, 'ui.organization_onboarded'), cls: 'badge-active', raw: action };
-  }
-  if (a === 'user.login') {
-    return { label: trText(lang, 'ui.user_login'), cls: 'badge-info', raw: action };
-  }
-  const labelFor = (key) => (isTamil(lang) ? trText(lang, key) : humanize(action));
-  if (a.includes('deleted')) {
-    return { label: labelFor('ui.audit_action_deleted'), cls: 'badge-overdue', raw: action };
-  }
-  if (a.includes('deactivated') || a.includes('rejected') || a.includes('revoked')) {
-    return { label: labelFor('ui.audit_action_deactivated'), cls: 'badge-overdue', raw: action };
-  }
-  if (a.includes('reactivated') || a.includes('approved')) {
-    return {
-      label: labelFor(a.includes('approved') ? 'ui.audit_action_approved' : 'ui.audit_action_reactivated'),
-      cls: 'badge-active',
-      raw: action,
-    };
-  }
-  if (a.includes('updated') || a.includes('stage')) {
-    return { label: labelFor('ui.audit_action_updated'), cls: 'badge-pending', raw: action };
-  }
-  if (a.includes('created') || a.includes('provisioned') || a.includes('recorded')) {
-    return { label: labelFor('ui.audit_action_created'), cls: 'badge-info', raw: action };
-  }
-  return { label: humanize(action), cls: 'badge-info', raw: action };
+  return { label, cls, raw: action };
 }
 
 function formatDiffVal(v) {
@@ -149,7 +120,7 @@ export default function AuditLogsView({ lang = 'en' }) {
         if (resourceFilter !== 'all' && l.resource_type !== resourceFilter) return false;
         if (
           q &&
-          !`${l.action} ${l.actor_name || ''} ${l.actor_email || ''} ${l.actor_role || ''} ${l.reason || ''} ${l.resource_type || ''}`
+          !`${l.action} ${formatAuditAction(l.action, lang)} ${l.actor_name || ''} ${l.actor_email || ''} ${l.actor_role || ''} ${l.reason || ''} ${l.resource_type || ''}`
             .toLowerCase()
             .includes(q)
         ) {
@@ -161,7 +132,7 @@ export default function AuditLogsView({ lang = 'en' }) {
         const diff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         return diff !== 0 ? diff : Number(b.id || 0) - Number(a.id || 0);
       });
-  }, [logs, actionFilter, resourceFilter]);
+  }, [logs, actionFilter, resourceFilter, lang]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -295,7 +266,6 @@ export default function AuditLogsView({ lang = 'en' }) {
                     const meta = getActionMeta(log.action, lang);
                     const changeEntries = log.changes && typeof log.changes === 'object' ? Object.entries(log.changes) : [];
                     const roleText = log.actor_role ? formatRoleLabel(log.actor_role, lang) : null;
-                    const showRawCode = meta.raw && meta.label.toLowerCase() !== meta.raw.toLowerCase();
                     return (
                       <tr key={log.id}>
                         <td className="text-sm tabular" style={{ padding: '14px 16px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
@@ -314,14 +284,9 @@ export default function AuditLogsView({ lang = 'en' }) {
                           {log.actor_email && <div className="cell-sub">{log.actor_email}</div>}
                         </td>
                         <td style={{ padding: '14px 16px', minWidth: 170 }}>
-                          <span className={`badge badge-dot ${meta.cls}`} title={meta.raw}>
+                          <span className={`badge badge-dot ${meta.cls}`} title={meta.label}>
                             {meta.label}
                           </span>
-                          {showRawCode && (
-                            <div className="cell-sub mono" style={{ fontSize: 12, marginTop: 3 }}>
-                              {log.action}
-                            </div>
-                          )}
                         </td>
                         <td className="text-sm" style={{ padding: '14px 16px', whiteSpace: 'nowrap' }}>
                           <span className="chip">
@@ -373,7 +338,6 @@ export default function AuditLogsView({ lang = 'en' }) {
                 const meta = getActionMeta(log.action, lang);
                 const changeEntries = log.changes && typeof log.changes === 'object' ? Object.entries(log.changes) : [];
                 const roleText = log.actor_role ? formatRoleLabel(log.actor_role, lang) : null;
-                const showRawCode = meta.raw && meta.label.toLowerCase() !== meta.raw.toLowerCase();
                 return (
                   <div key={log.id} className="audit-mobile-card">
                     <div className="row row-between row-wrap row-gap-2">
@@ -385,9 +349,6 @@ export default function AuditLogsView({ lang = 'en' }) {
                         })}
                       </span>
                     </div>
-                    {showRawCode && (
-                      <div className="text-xs muted mono">{log.action}</div>
-                    )}
                     <div>
                       <div className="row row-gap-2 row-wrap">
                         <strong className="text-sm">{log.actor_name || trText(lang, 'ui.system_2')}</strong>

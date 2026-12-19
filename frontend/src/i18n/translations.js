@@ -1613,6 +1613,81 @@ export const translations = {
   },
 };
 
+const AUDIT_ACTION_LABELS = {
+  auth_login: ['User Login', 'பயனர் உள்நுழைவு'],
+  user_login: ['User Login', 'பயனர் உள்நுழைவு'],
+  support_access_started: ['Support Access Started', 'ஆதரவு அணுகல் தொடங்கியது'],
+  support_access_revoked: ['Support Access Revoked', 'ஆதரவு அணுகல் ரத்து'],
+  organization_onboard: ['Organization Onboarded', 'நிறுவனம் இணைக்கப்பட்டது'],
+  organization_onboarded: ['Organization Onboarded', 'நிறுவனம் இணைக்கப்பட்டது'],
+  organization_created: ['Organization created', 'நிறுவனம் உருவாக்கப்பட்டது'],
+  organization_updated: ['Organization updated', 'நிறுவனம் புதுப்பிக்கப்பட்டது'],
+  organization_settings_updated: ['Organization settings updated', 'நிறுவன அமைப்புகள் புதுப்பிக்கப்பட்டன'],
+  kyc_verify: ['KYC verified', 'KYC சரிபார்க்கப்பட்டது'],
+  kyc_verified: ['KYC verified', 'KYC சரிபார்க்கப்பட்டது'],
+  customer_verification_recorded: ['KYC verified', 'KYC சரிபார்க்கப்பட்டது'],
+  customer_created: ['Customer created', 'வாடிக்கையாளர் உருவாக்கப்பட்டார்'],
+  customer_updated: ['Customer updated', 'வாடிக்கையாளர் புதுப்பிக்கப்பட்டார்'],
+  customer_deleted: ['Customer deleted', 'வாடிக்கையாளர் நீக்கப்பட்டார்'],
+  customer_deactivated: ['Customer deactivated', 'வாடிக்கையாளர் செயலிழக்கப்பட்டார்'],
+  customer_reactivated: ['Customer reactivated', 'வாடிக்கையாளர் மீண்டும் செயலில்'],
+  customer_relationship_created: ['Customer relationship created', 'வாடிக்கையாளர் உறவு உருவாக்கப்பட்டது'],
+  loan_created: ['Loan created', 'கடன் உருவாக்கப்பட்டது'],
+  loan_updated: ['Loan updated', 'கடன் புதுப்பிக்கப்பட்டது'],
+  loan_stage_changed: ['Loan stage changed', 'கடன் நிலை மாற்றப்பட்டது'],
+  loan_collateral_created: ['Loan collateral added', 'கடன் பிணைப்பு சேர்க்கப்பட்டது'],
+  loan_product_created: ['Loan product created', 'கடன் தயாரிப்பு உருவாக்கப்பட்டது'],
+  loan_product_updated: ['Loan product updated', 'கடன் தயாரிப்பு புதுப்பிக்கப்பட்டது'],
+  payment_record: ['Payment recorded', 'வசூல் பதிவு செய்யப்பட்டது'],
+  payment_recorded: ['Payment recorded', 'வசூல் பதிவு செய்யப்பட்டது'],
+  payment_reverse: ['Payment reversed', 'வசூல் ரத்து செய்யப்பட்டது'],
+  payment_reversed: ['Payment reversed', 'வசூல் ரத்து செய்யப்பட்டது'],
+  communication_logged: ['Communication logged', 'தொடர்பு பதிவு செய்யப்பட்டது'],
+  promise_to_pay_updated: ['Promise to pay updated', 'வாக்குறுதி புதுப்பிக்கப்பட்டது'],
+  report_exported: ['Report exported', 'அறிக்கை ஏற்றுமதி'],
+  role_updated: ['Role updated', 'பங்கு புதுப்பிக்கப்பட்டது'],
+  user_provisioned: ['User provisioned', 'பயனர் உருவாக்கப்பட்டார்'],
+  user_created: ['User created', 'பயனர் உருவாக்கப்பட்டார்'],
+  user_updated: ['User updated', 'பயனர் புதுப்பிக்கப்பட்டார்'],
+  user_deleted: ['User deleted', 'பயனர் நீக்கப்பட்டார்'],
+  user_deactivated: ['User deactivated', 'பயனர் செயலிழக்கப்பட்டார்'],
+  user_reactivated: ['User reactivated', 'பயனர் மீண்டும் செயலில்'],
+  user_role_changed: ['User role changed', 'பயனர் பங்கு மாற்றப்பட்டது'],
+  customer_portal_login: ['Customer portal login', 'வாடிக்கையாளர் போர்டல் உள்நுழைவு'],
+  customer_portal_password_changed: ['Customer portal password changed', 'வாடிக்கையாளர் போர்டல் கடவுச்சொல் மாற்றப்பட்டது'],
+  customer_portal_password_reset: ['Customer portal password reset', 'வாடிக்கையாளர் போர்டல் கடவுச்சொல் மீட்டமைக்கப்பட்டது'],
+  customer_portal_disabled: ['Customer portal disabled', 'வாடிக்கையாளர் போர்டல் முடக்கப்பட்டது'],
+  customer_portal_enabled: ['Customer portal enabled', 'வாடிக்கையாளர் போர்டல் இயக்கப்பட்டது'],
+  customer_portal_provisioned: ['Customer portal access created', 'வாடிக்கையாளர் போர்டல் அணுகல் உருவாக்கப்பட்டது'],
+  cash_handover_created: ['Cash handover created', 'ரொக்க ஒப்படைப்பு உருவாக்கப்பட்டது'],
+  cash_handover_verified: ['Cash handover verified', 'ரொக்க ஒப்படைப்பு சரிபார்க்கப்பட்டது'],
+};
+
+const AUDIT_ACRONYMS = { kyc: 'KYC', emi: 'EMI', upi: 'UPI', id: 'ID', otp: 'OTP', api: 'API', pdf: 'PDF', csv: 'CSV', utr: 'UTR' };
+
+function humanizeAuditAction(raw = '') {
+  const words = String(raw || '')
+    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+    .split(/[._\-\s]+/)
+    .filter(Boolean);
+  return words
+    .map((w, i) => {
+      const low = w.toLowerCase();
+      if (AUDIT_ACRONYMS[low]) return AUDIT_ACRONYMS[low];
+      return i === 0 ? low.charAt(0).toUpperCase() + low.slice(1) : low;
+    })
+    .join(' ');
+}
+
+export function formatAuditAction(action, lang = 'en') {
+  const raw = action == null ? '' : String(action).trim();
+  if (!raw) return '—';
+  const norm = raw.toLowerCase().replace(/[.\-\s]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  const entry = AUDIT_ACTION_LABELS[norm];
+  if (entry) return isTamil(lang) ? entry[1] : entry[0];
+  return humanizeAuditAction(raw);
+}
+
 const LOAN_TYPE_PHRASES_TA = [
   ['business working capital', 'வணிக இயக்க மூலதனம்'],
   ['consumer durable loan', 'நுகர்வோர் கடன்'],
