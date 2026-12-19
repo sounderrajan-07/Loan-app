@@ -149,7 +149,7 @@ export default function CustomerPortalView({
 
   if (session?.mustChangePassword) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-main)', padding: '24px 16px' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg-main)', padding: '24px 16px' }}>
         <div style={{ maxWidth: 420, margin: '48px auto' }}>
           <Card className="shadow-none card">
             <div className="row row-between" style={{ marginBottom: 14 }}>
@@ -226,7 +226,7 @@ export default function CustomerPortalView({
 
   return (
     <div className="app-shell">
-      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Customer Portal Sidebar */}
       <aside id="portal-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
