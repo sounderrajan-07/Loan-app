@@ -966,13 +966,14 @@ a:hover { text-decoration: underline; }
   border-radius: var(--radius);
   font-family: inherit;
   font-size: var(--fs-base);
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), opacity var(--dur) var(--ease);
   white-space: nowrap;
   user-select: none;
 }
+.btn svg { flex-shrink: 0; }
 .btn:focus-visible {
   outline: none;
   box-shadow: var(--ring-focus);
