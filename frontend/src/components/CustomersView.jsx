@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState, ProgressBar, Money } from './legacy-ui';
+import { Skeleton, EmptyState, ProgressBar, Money } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
@@ -192,7 +195,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
 
   return (
     <div className="grid-12">
-      <div className="col-12 card card-flush">
+      <Card className="shadow-none col-12 card card-flush">
         <div className="table-toolbar">
           <form
             onSubmit={(e) => {
@@ -211,9 +214,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <button className="btn btn-secondary" type="submit">
+            <Button className="btn btn-secondary" type="submit">
               {trText(lang, 'ui.search')}
-            </button>
+            </Button>
           </form>
           <div className="row row-gap-2 row-wrap">
             {!loading && (
@@ -222,18 +225,18 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               </span>
             )}
             {can('customers', 'create') && (
-              <button className="btn btn-primary desktop-only" onClick={onOpenAddCustomer}>
+              <Button className="btn btn-primary desktop-only" onClick={onOpenAddCustomer}>
                 <UserPlus size={16} strokeWidth={2} />
                 {t.actions.addCustomer}
-              </button>
+              </Button>
             )}
           </div>
         </div>
-      </div>
+      </Card>
 
       {loading ? (
         Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="col-4 card">
+          <Card key={i} className="shadow-none col-4 card">
             <div className="row row-gap-2" style={{ marginBottom: 14 }}>
               <Skeleton width={40} height={40} radius={20} />
               <div style={{ flex: 1 }}>
@@ -243,17 +246,17 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             </div>
             <Skeleton width="100%" height={14} />
             <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
-          </div>
+          </Card>
         ))
       ) : customers.length === 0 ? (
-        <div className="col-12 card">
+        <Card className="shadow-none col-12 card">
           <EmptyState icon={Inbox} title={trText(lang, 'ui.no_customers_found')} />
-        </div>
+        </Card>
       ) : (
         customers.map((c) => (
-          <div
+          <Card
             key={c.id}
-            className="col-4 card card-interactive"
+            className="shadow-none col-4 card card-interactive"
             role="button"
             tabIndex={0}
             onClick={() => openDetail(c.id)}
@@ -275,25 +278,25 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 const kycStatus = c.kyc_status || (c.kyc_verified ? 'verified' : 'pending');
                 if (kycStatus === 'verified') {
                   return (
-                    <span className="badge badge-paid">
+                    <Badge className="badge badge-paid">
                       <ShieldCheck size={12} />
                       {trText(lang, 'ui.kyc_verified_2')}
-                    </span>
+                    </Badge>
                   );
                 }
                 if (kycStatus === 'rejected') {
                   return (
-                    <span className="badge badge-overdue">
+                    <Badge className="badge badge-overdue">
                       <ShieldAlert size={12} />
                       {trText(lang, 'ui.kyc_rejected_2')}
-                    </span>
+                    </Badge>
                   );
                 }
                 return (
-                  <span className="badge badge-warning">
+                  <Badge className="badge badge-warning">
                     <ShieldAlert size={12} />
                     {trText(lang, 'ui.kyc_pending')}
-                  </span>
+                  </Badge>
                 );
               })()}
             </div>
@@ -329,7 +332,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 height={3}
               />
             </div>
-          </div>
+          </Card>
         ))
       )}
 
@@ -344,12 +347,12 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   {(() => {
                     const kycStatus = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
                     if (kycStatus === 'verified') {
-                      return <span className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</span>;
+                      return <Badge className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</Badge>;
                     }
                     if (kycStatus === 'rejected') {
-                      return <span className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</span>;
+                      return <Badge className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</Badge>;
                     }
-                    return <span className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</span>;
+                    return <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</Badge>;
                   })()}
                 </h2>
                 <div className="modal-subtitle tamil-text">
@@ -364,7 +367,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               </div>
               <div className="row row-gap-2">
                 {canEditCustomer && (
-                  <button
+                  <Button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     onClick={() => {
@@ -382,10 +385,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   >
                     <Pencil size={14} />
                     {trText(lang, 'ui.edit')}
-                  </button>
+                  </Button>
                 )}
                 {canDeleteCustomer && detail.customer.can_hard_delete === true && (
-                  <button
+                  <Button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     style={{ color: 'var(--danger)' }}
@@ -396,10 +399,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   >
                     <Trash2 size={14} />
                     {trText(lang, 'ui.delete')}
-                  </button>
+                  </Button>
                 )}
                 {canDeleteCustomer && detail.customer.can_hard_delete === false && (
-                  <button
+                  <Button
                     type="button"
                     className="btn btn-secondary btn-sm"
                     title={
@@ -418,9 +421,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     {detail.customer.is_active !== false
                       ? (trText(lang, 'ui.deactivate'))
                       : (trText(lang, 'ui.reactivate'))}
-                  </button>
+                  </Button>
                 )}
-                <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setDetail(null)} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
+                <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setDetail(null)} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></Button>
               </div>
             </div>
 
@@ -488,16 +491,16 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     {(() => {
                       const ks = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
                       if (ks === 'verified') {
-                        return <span className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</span>;
+                        return <Badge className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</Badge>;
                       }
                       if (ks === 'rejected') {
-                        return <span className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</span>;
+                        return <Badge className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</Badge>;
                       }
-                      return <span className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</span>;
+                      return <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</Badge>;
                     })()}
                   </div>
                   <div className="row row-gap-2 row-wrap">
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-sm btn-primary"
                       disabled={kycBusy}
@@ -505,8 +508,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     >
                       <ShieldCheck size={13} />
                       {lang === 'ta' ? 'KYC சரிபார்' : 'Verify KYC'}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className="btn btn-sm btn-secondary"
                       style={{ color: 'var(--danger)' }}
@@ -515,7 +518,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     >
                       <ShieldAlert size={13} />
                       {lang === 'ta' ? 'KYC நிராகரி' : 'Reject KYC'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 {kycError && (
@@ -555,7 +558,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                     )}
                   </div>
                   <div className="row row-gap-2 row-wrap">
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-sm btn-primary"
                       disabled={portalBusy}
@@ -565,9 +568,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                       {detail.portal_account
                         ? (trText(lang, 'ui.reset_temp_password'))
                         : (trText(lang, 'ui.enable_portal_login'))}
-                    </button>
+                    </Button>
                     {detail.portal_account && (
-                      <button
+                      <Button
                         type="button"
                         className="btn btn-sm btn-secondary"
                         disabled={portalBusy}
@@ -582,7 +585,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                         {detail.portal_account.is_active
                           ? (trText(lang, 'ui.disable_access'))
                           : (trText(lang, 'ui.re_enable_access'))}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -619,9 +622,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 </h2>
                 <div className="modal-subtitle">{editTarget.customer_code}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleSaveEditCustomer}>
               {editError && (
@@ -691,12 +694,12 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 {trText(lang, 'ui.kyc_status_and_trust_score_are_derived_automatic')}
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setEditTarget(null)} disabled={savingEdit}>
+                <Button type="button" className="btn btn-secondary" onClick={() => setEditTarget(null)} disabled={savingEdit}>
                   {trText(lang, 'ui.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={savingEdit}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={savingEdit}>
                   {savingEdit ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -716,9 +719,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   {trText(lang, 'ui.shown_once_share_securely_with_the_customer')}
                 </div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setPortalCreds(null)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setPortalCreds(null)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div className="stack stack-gap-2" style={{ marginBottom: 16 }}>
               <div className="list-item row row-between">
@@ -734,7 +737,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               {trText(lang, 'ui.the_customer_will_be_required_to_set_a_new_passw')}
             </p>
             <div className="modal-footer">
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => {
@@ -746,10 +749,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               >
                 {copiedPortalCreds ? <Check size={14} /> : <Copy size={14} />}
                 {copiedPortalCreds ? (trText(lang, 'ui.copied_2')) : (trText(lang, 'ui.copy_credentials'))}
-              </button>
-              <button type="button" className="btn btn-primary" onClick={() => setPortalCreds(null)}>
+              </Button>
+              <Button type="button" className="btn btn-primary" onClick={() => setPortalCreds(null)}>
                 {trText(lang, 'ui.done')}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
