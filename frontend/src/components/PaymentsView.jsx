@@ -349,12 +349,12 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       <Badge className="badge badge-paid">{t.status.completed}</Badge>
                     )}
                   </div>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                  <div className="payment-card-info">
                     <div>
                       <div className="cell-strong">{p.customer_name}</div>
                       <div className="cell-sub">{p.loan_number} • {String(p.payment_date).slice(0, 10)} • {p.payment_mode}</div>
                     </div>
-                    <div style={{ textAlign: 'right', ...strikeStyle }}>
+                    <div className="payment-card-amount" style={strikeStyle}>
                       <Money amount={p.amount} tone={tone} decimals className="cell-strong" />
                     </div>
                   </div>

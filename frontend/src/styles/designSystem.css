@@ -3225,3 +3225,14 @@ html, body {
     display: none;
   }
 }
+
+
+/* Payments mobile cards: amount on its own row below the customer name (F3) */
+.payment-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.payment-card-amount {
+  text-align: right;
+}
