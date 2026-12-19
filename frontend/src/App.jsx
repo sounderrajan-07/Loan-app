@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Button } from './components/ui/button';
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -46,7 +47,7 @@ import AuditLogsView from './components/AuditLogsView';
 import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
-import { Avatar, Breadcrumb } from './components/legacy-ui';
+import { Avatar, Breadcrumb } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
 
 const NAV_ICON_MAP = {
@@ -577,10 +578,10 @@ export default function App() {
         <p className="text-sm" style={{ color: 'var(--text-muted)', maxWidth: 420, textAlign: 'center' }}>
           {workspaceError}
         </p>
-        <button className="btn btn-secondary" onClick={handleSignOut} style={{ marginTop: 8 }}>
+        <Button className="btn btn-secondary" onClick={handleSignOut} style={{ marginTop: 8 }}>
           <LogOut size={15} />
           {t.actions.signOut}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -778,7 +779,7 @@ export default function App() {
               </>
             )}
           </div>
-          <button
+          <Button
             type="button"
             className="btn btn-sm btn-secondary btn-block sidebar-signout-btn"
             onClick={handleSignOut}
@@ -790,7 +791,7 @@ export default function App() {
           >
             <LogOut size={18} />
             <span className="sidebar-footer-label">{t.actions.signOut}</span>
-          </button>
+          </Button>
           <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
             {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
@@ -1018,9 +1019,9 @@ export default function App() {
                 <ShieldAlert size={16} />
                 <span>{supportNotice}</span>
               </div>
-              <button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice} aria-label={trText(lang, 'ui.close')}>
                 <X size={13} />
-              </button>
+              </Button>
             </div>
           )}
           {isManagingTenant && (
@@ -1054,7 +1055,7 @@ export default function App() {
                   )}
                 </strong>
               </div>
-              <button
+              <Button
                 type="button"
                 className="btn btn-xs btn-secondary"
                 onClick={async () => {
@@ -1063,7 +1064,7 @@ export default function App() {
                 }}
               >
                 {trText(lang, 'ui.revoke_exit')}
-              </button>
+              </Button>
             </div>
           )}
           {activeTab === 'dashboard' && (
@@ -1259,14 +1260,14 @@ export default function App() {
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary btn-sm btn-icon"
                 onClick={() => setMoreSheetOpen(false)}
                 aria-label={trText(lang, 'ui.close')}
               >
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div className="more-sheet-list">
               {navItems.slice(4).map((item) => {
