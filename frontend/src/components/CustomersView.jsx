@@ -268,7 +268,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               }
             }}
           >
-            <div className="row row-between" style={{ alignItems: 'flex-start', marginBottom: 12 }}>
+            <div className="row row-between items-start mb-3">
               <div>
                 <div className="text-lg font-semibold">{c.full_name}</div>
                 {c.tamil_name && (
@@ -308,15 +308,15 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             </div>
 
             <div className="row row-between" style={{ paddingTop: 12, borderTop: '1px solid var(--border-inner)' }}>
-              <div className="stack" style={{ gap: 2 }}>
+              <div className="stack gap-[2px]">
                 <div className="split-label">{trText(lang, 'ui.principal')}</div>
                 <Money amount={c.principal_outstanding} tone="outstanding" className="font-semibold" />
               </div>
-              <div className="stack" style={{ gap: 2 }}>
+              <div className="stack gap-[2px]">
                 <div className="split-label">{trText(lang, 'ui.interest')}</div>
                 <Money amount={c.interest_outstanding} tone="outstanding" className="font-semibold" />
               </div>
-              <div className="stack" style={{ gap: 2, textAlign: 'right' }}>
+              <div className="stack gap-[2px] text-right">
                 <div className="split-label">{trText(lang, 'ui.trust')}</div>
                 <div className="tabular font-semibold" style={{ color: 'var(--text-secondary)' }}>
                   {c.trust_score === null || c.trust_score === undefined
@@ -343,7 +343,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
           
             <div className="modal-header">
               <div>
-                <h2 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h2 className="modal-title flex items-center gap-2 flex-wrap">
                   <span>{detail.customer.full_name}</span>
                   {(() => {
                     const kycStatus = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
@@ -462,7 +462,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             <div className="stack stack-gap-2">
               {detail.communications.map((cm) => (
                 <div key={cm.id} className="list-item" style={{ background: 'var(--surface-subtle)' }}>
-                  <div className="row row-between font-semibold text-sm" style={{ marginBottom: 4 }}>
+                  <div className="row row-between font-semibold text-sm mb-1">
                     <span>{cm.channel} ({cm.outcome})</span>
                     <span className="muted text-xs">{String(cm.created_at).slice(0, 10)}</span>
                   </div>
@@ -523,7 +523,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   </div>
                 </div>
                 {kycError && (
-                  <div className="alert alert-danger" style={{ marginTop: 8 }}>
+                  <div className="alert alert-danger mt-2">
                     <AlertTriangle size={14} />
                     <span>{kycError}</span>
                   </div>
@@ -542,7 +542,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   background: 'var(--bg-elevated)',
                 }}
               >
-                <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 8 }}>
+                <div className="row row-between row-wrap row-gap-2 mb-2">
                   <div className="row row-gap-2">
                     <KeyRound size={16} style={{ color: 'var(--primary)' }} />
                     <strong className="text-md tamil-text">
@@ -591,7 +591,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                   </div>
                 </div>
                 {portalError && (
-                  <div className="alert alert-danger" style={{ marginTop: 8 }}>
+                  <div className="alert alert-danger mt-2">
                     <AlertTriangle size={14} />
                     <span>{portalError}</span>
                   </div>
@@ -629,12 +629,12 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
             </div>
             <form onSubmit={handleSaveEditCustomer}>
               {editError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{editError}</span>
                 </div>
               )}
-              <div className="grid-12" style={{ gap: 12, marginBottom: 12 }}>
+              <div className="grid-12 gap-3 mb-3">
                 <div className="col-6 form-group">
                   <label className="form-label">{trText(lang, 'ui.full_name_english_2')}</label>
                   <input
@@ -724,7 +724,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
                 <X size={16} aria-hidden="true" />
               </Button>
             </div>
-            <div className="stack stack-gap-2" style={{ marginBottom: 16 }}>
+            <div className="stack stack-gap-2 mb-4">
               <div className="list-item row row-between">
                 <span className="muted text-sm">{trText(lang, 'ui.login_phone_2')}</span>
                 <strong className="tabular">{portalCreds.loginPhone}</strong>
