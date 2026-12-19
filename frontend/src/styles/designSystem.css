@@ -1012,7 +1012,6 @@ a:hover { text-decoration: underline; }
   background: var(--bg-card);
   border-color: var(--border-strong);
 }
-:hover:not(:disabled) { filter: brightness(1.06); }
 
 .btn-danger {
   background: var(--danger);
@@ -1029,7 +1028,6 @@ a:hover { text-decoration: underline; }
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
-:hover:not(:disabled) { text-decoration: underline; }
 
 /* Icon-only button (square) */
 .btn-icon {
@@ -1038,14 +1036,16 @@ a:hover { text-decoration: underline; }
 }
 .btn-icon.btn-sm { width: 30px; }
 
-/* --------------------------------------------------------------------------- 8. DROPDOWNS / MENUS --------------------------------------------------------------------------- */ { position: relative; }
+/* ---------------------------------------------------------------------------
+   8. DROPDOWNS / MENUS
+--------------------------------------------------------------------------- */
 
 .glass {
   background: var(--glass-bg);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  /* No backdrop-filter here: glass surfaces are content and must stay crisp;
+     blur belongs to the overlay layer behind them. */
 }
 
 .dropdown-menu {
@@ -1057,8 +1057,6 @@ a:hover { text-decoration: underline; }
   border: var(--glass-border);
   border-radius: var(--radius-md);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   padding: var(--space-1);
   z-index: 50;
   display: flex;
@@ -1272,7 +1270,7 @@ a:hover { text-decoration: underline; }
   line-height: var(--lh-normal);
 }
 
-.input:focus, .select:focus, .textarea:focus, :focus {
+.input:focus, .select:focus, .textarea:focus {
   outline: none;
   border-color: var(--primary);
   box-shadow: var(--ring-focus);
@@ -1303,23 +1301,6 @@ select.select, select {
 }
 .search-input-wrap .input { padding-left: 34px; }
 
-/* Form validation states */ {
-  border-color: var(--danger);
-}
-:focus { box-shadow: 0 0 0 3px var(--danger-soft); }
-
-/* Checkbox */ {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  cursor: pointer;
-  background: transparent;
-  transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
-}
-:hover { background: var(--bg-elevated); }
 .checked {
   background: var(--primary-tint);
   border-color: transparent;
@@ -1607,7 +1588,11 @@ input[type="checkbox"] {
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  z-index: 60;
+  /* Overlay sits below dialog content (z-50) and is the only blurred layer,
+     so modal content is never blurred along with the background. */
+  z-index: 49;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
   animation: backdrop-in var(--dur) var(--ease);
 }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
@@ -1617,8 +1602,6 @@ input[type="checkbox"] {
   border-radius: 24px;
   box-shadow: var(--glass-shadow);
   border: var(--glass-border);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   width: 100%;
   max-width: 620px;
   max-height: 90vh;
@@ -1950,11 +1933,9 @@ input[type="checkbox"] {
   padding: 6px 10px 2px;
 }
 
-/* --------------------------------------------------------------------------- 21. MISC UTILITIES --------------------------------------------------------------------------- */ {
-  height: 1px;
-  background: var(--border-inner);
-  margin: var(--space-4) 0;
-}
+/* ---------------------------------------------------------------------------
+   21. MISC UTILITIES
+--------------------------------------------------------------------------- */
 
 .text-xs { font-size: var(--fs-xs); }
 .text-sm { font-size: var(--fs-sm); }
@@ -2212,8 +2193,6 @@ html, body {
     border: var(--glass-border);
     border-radius: 24px;
     box-shadow: var(--glass-shadow);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
     padding: 8px;
     display: flex;
     flex-direction: column;
@@ -2282,6 +2261,7 @@ html, body {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
+  .modal-backdrop,
   .topbar,
   .sidebar,
   .dropdown-menu,
@@ -2295,6 +2275,7 @@ html, body {
 
 @media (prefers-reduced-transparency: reduce) {
   .glass,
+  .modal-backdrop,
   .topbar,
   .sidebar,
   .dropdown-menu,
