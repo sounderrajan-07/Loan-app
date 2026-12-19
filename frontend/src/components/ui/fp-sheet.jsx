@@ -1,21 +1,23 @@
 import React from 'react';
 import { cn } from 'cn';
-import { Sheet, SheetContent, SheetTitle } from './sheet';
+import { Drawer, DrawerContent, DrawerTitle } from './drawer';
 
-/** FinancePro bottom sheet with the existing More-sheet styling. */
+/**
+ * Velocity-aware bottom sheet (Vaul): swipe-to-dismiss with velocity, and the
+ * background scales back via shouldScaleBackground. Falls back to the existing
+ * More-sheet styling.
+ */
 export function FpSheet({ open, onOpenChange, className = '', title, children, ...props }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
+    <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground>
+      <DrawerContent
         overlayClassName="more-sheet-backdrop"
         className={cn('more-sheet glass block', 'shadow-lg', className)}
         {...props}
       >
-        {title && <SheetTitle className="sr-only">{title}</SheetTitle>}
+        {title && <DrawerTitle className="sr-only">{title}</DrawerTitle>}
         {children}
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }

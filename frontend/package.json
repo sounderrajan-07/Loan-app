@@ -13,6 +13,7 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
     "class-variance-authority": "^0.7.1",
+    "cmdk": "^1.1.1",
     "cn": "^0.5.2",
     "jspdf": "^4.2.1",
     "lucide-react": "^0.453.0",
@@ -22,7 +23,8 @@
     "react-dom": "^18.3.1",
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "vaul": "^1.1.2"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

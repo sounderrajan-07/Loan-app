@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
+import CommandPalette from './components/CommandPalette';
 import { Toaster } from './components/ui/sonner';
 import {
   DropdownMenu,
@@ -154,7 +155,18 @@ export default function App() {
   });
   const [sidebarTooltip, setSidebarTooltip] = useState(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const toggleSidebarCollapsed = () => {
     setSidebarTooltip(null);
@@ -654,6 +666,21 @@ export default function App() {
   return (
     <div className="app-shell">
       <Toaster />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        lang={lang}
+        navItems={navItems.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          onSelect: () => { setActiveTab(item.id); setSidebarOpen(false); },
+        }))}
+        quickActions={[
+          ...(fabConfig?.mode === 'menu' ? fabConfig.actions : []),
+          ...(fabConfig?.mode === 'direct' && fabConfig.label ? [{ id: 'fab-direct', label: fabConfig.label, icon: fabConfig.icon, onClick: fabConfig.onClick }] : []),
+        ]}
+      />
       {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
@@ -847,7 +874,7 @@ export default function App() {
 
       {/* Main Content */}
       <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''}`}>
-        <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
+        <motion.header animate={{ scale: topbarScrolled && !reducedMotion ? 0.995 : 1 }} transition={motionTransition(reducedMotion, TWEEN.fast)} className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
           <div className="topbar-left">
             <button
               className="mobile-menu-btn"
@@ -1037,7 +1064,7 @@ export default function App() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </header>
+        </motion.header>
 
         <main className="workspace">
           {supportNotice && !isManagingTenant && (
