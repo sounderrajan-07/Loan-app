@@ -149,7 +149,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
 
       {/* Filters & Submit Handover */}
       <Card className="shadow-none col-12 card">
-        <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <div className="row row-gap-2 row-wrap justify-between items-end">
           <div className="row row-gap-2 row-wrap">
             {!isSelfOnly && (
               <div className="form-group" style={{ marginBottom: 0, minWidth: 180 }}>
@@ -207,7 +207,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
           )}
         </div>
         {error && (
-          <div className="alert alert-danger" role="alert" style={{ marginTop: 12 }}>
+          <div className="alert alert-danger mt-3" role="alert">
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
@@ -309,7 +309,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
         </div>
 
         {/* Mobile Handover Cards */}
-        <div className="mobile-only" style={{ padding: 12 }}>
+        <div className="mobile-only p-3">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
@@ -343,9 +343,9 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                   <span className="cell-sub">{String(h.handover_date).slice(0, 10)}</span>
                   <Money amount={h.amount} tone="outstanding" decimals className="cell-strong" />
                 </div>
-                {h.reference_note && <div className="cell-sub" style={{ marginBottom: 8 }}>{h.reference_note}</div>}
+                {h.reference_note && <div className="cell-sub mb-2">{h.reference_note}</div>}
                 {canVerifyHandover && h.status === 'pending' && (
-                  <div className="row row-gap-2" style={{ justifyContent: 'flex-end' }}>
+                  <div className="row row-gap-2 justify-end">
                     <Button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -417,13 +417,13 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
           </table>
         </div>
 
-        <div className="mobile-only" style={{ padding: 12 }}>
+        <div className="mobile-only p-3">
           {cashPayments.length === 0 ? (
             <EmptyState icon={Inbox} title={ct.noCashPayments} />
           ) : (
             cashPayments.map((p) => (
               <div key={p.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                <div className="row justify-between mb-1">
                   <span className="cell-strong">{p.receipt_number}</span>
                   <Money amount={p.amount} tone="received" decimals className="cell-strong" />
                 </div>
@@ -497,7 +497,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
               </div>
 
               {hoError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertCircle size={16} />
                   <span>{hoError}</span>
                 </div>
