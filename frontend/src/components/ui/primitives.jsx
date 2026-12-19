@@ -1,6 +1,6 @@
-import React, { useId } from 'react';
-import { motion } from 'motion/react';
-import { SPRING, TWEEN, motionTransition, useReducedMotion } from '@/lib/motion';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { AnimatePresence, animate, motion } from 'motion/react';
+import { DUR, EASE, SPRING, TWEEN, motionTransition, staggerContainer, staggerItem, useReducedMotion } from '@/lib/motion';
 import { cn } from 'cn';
 import { ChevronLeft, ChevronRight, Inbox } from '../icons';
 import { trText } from '../../i18n/translations';
@@ -41,9 +41,65 @@ import {
    Legacy class names are kept alongside Tailwind utilities until Phase 3 removes
    designSystem.css. */
 
+
+function useAnimatedNumber(target, enabled) {
+  const reduced = useReducedMotion();
+  const value = Number(target || 0);
+  const [display, setDisplay] = useState(reduced || !enabled ? value : 0);
+  const previous = useRef(reduced || !enabled ? value : 0);
+  useEffect(() => {
+    if (reduced || !enabled) { setDisplay(value); previous.current = value; return undefined; }
+    const controls = animate(previous.current, value, {
+      duration: DUR.slow,
+      ease: EASE.out,
+      onUpdate: (v) => { previous.current = v; setDisplay(v); },
+    });
+    return () => controls.stop();
+  }, [value, enabled, reduced]);
+  return reduced || !enabled ? value : display;
+}
+
+/* Staggered reveal container/item (transform/opacity only). */
+export function Stagger({ className = '', children, style }) {
+  const reduced = useReducedMotion();
+  return (
+    <motion.div className={className} style={style} variants={staggerContainer(reduced)} initial="hidden" animate="show">
+      {children}
+    </motion.div>
+  );
+}
+
+export function StaggerItem({ className = '', children, style, as = 'div' }) {
+  const reduced = useReducedMotion();
+  const Tag = motion[as] || motion.div;
+  return (
+    <Tag className={className} style={style} variants={staggerItem(reduced)}>
+      {children}
+    </Tag>
+  );
+}
+
+/* Cross-fades skeleton -> data content. */
+export function SkeletonMorph({ loading, skeleton, children }) {
+  const reduced = useReducedMotion();
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div
+        key={loading ? 'skeleton' : 'data'}
+        initial={reduced ? { opacity: 1 } : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={reduced ? { opacity: 1 } : { opacity: 0, y: -6 }}
+        transition={motionTransition(reduced, TWEEN.out)}
+      >
+        {loading ? skeleton : children}
+      </motion.div>
+    </AnimatePresence>
+  );
+}
+
 /* ---------- INR display (whole + faint decimals) ---------- */
-export function INR({ amount, className = '', style }) {
-  const num = Number(amount || 0);
+export function INR({ amount, className = '', style, animateCount = true }) {
+  const num = useAnimatedNumber(amount, animateCount);
   const formatted = num.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -86,8 +142,9 @@ export function Money({
   alignRight = false,
   className = '',
   style,
+  animateCount = false,
 }) {
-  const num = Number(amount || 0);
+  const num = useAnimatedNumber(amount, animateCount);
   const resolvedTone = getMoneyTone({ amount: num, tone, status });
   const toneClass = resolvedTone === 'default' ? '' : (MONEY_TONE_CLASS[resolvedTone] || '');
   const alignClass = alignRight ? 'num-right' : '';
@@ -133,10 +190,14 @@ export function Avatar({ name = '', size = '', className = '' }) {
 
 /* ---------- Skeleton ---------- */
 export function Skeleton({ width = '100%', height = 14, radius, style }) {
+  const reduced = useReducedMotion();
   return (
-    <ShadcnSkeleton
+    <motion.div
+      data-slot="skeleton"
       className="skeleton animate-none rounded-sm bg-elevated"
       style={{ width, height, borderRadius: radius || undefined, ...style }}
+      animate={reduced ? undefined : { opacity: [0.55, 1, 0.55] }}
+      transition={reduced ? undefined : { duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
     />
   );
 }

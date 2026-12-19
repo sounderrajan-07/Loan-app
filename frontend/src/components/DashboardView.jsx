@@ -18,7 +18,7 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, EmptyState } from './ui/primitives';
+import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
 import { LineChart, DonutChart, Sparkline } from './ui/charts';
 
 function hourIsBefore(hour, limit) {
@@ -143,7 +143,7 @@ export default function DashboardView({
   ].filter((d) => d.value > 0);
 
   return (
-    <div className="grid-12">
+    <Stagger className="grid-12">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
           <h2
@@ -365,7 +365,8 @@ export default function DashboardView({
       )}
 
       {/* KPI row */}
-      <Card className="shadow-none col-3 card kpi-card">
+      <StaggerItem className="col-3">
+      <Card className="shadow-none card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.principal_disbursed')}</div>
@@ -384,13 +385,15 @@ export default function DashboardView({
           </div>
         </div>
       </Card>
+      </StaggerItem>
 
-      <Card className="shadow-none col-3 card kpi-card">
+      <StaggerItem className="col-3">
+      <Card className="shadow-none card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.totalCollected}</div>
             <div className="kpi-value">
-              <Money amount={kpis.total_collected} tone="received" decimals />
+              <Money amount={kpis.total_collected} animateCount tone="received" decimals />
             </div>
           </div>
           <div className="kpi-icon success"><CheckCircle2 size={17} strokeWidth={1.8} /></div>
@@ -403,13 +406,15 @@ export default function DashboardView({
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} • {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
+      </StaggerItem>
 
-      <Card className="shadow-none col-3 card kpi-card">
+      <StaggerItem className="col-3">
+      <Card className="shadow-none card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.overdueAmount}</div>
             <div className="kpi-value">
-              <Money amount={kpis.overdue_amount} tone="overdue" decimals />
+              <Money amount={kpis.overdue_amount} tone="overdue" decimals animateCount />
             </div>
           </div>
           <div className={`kpi-icon ${kpis.overdue_amount > 0 ? 'danger' : 'neutral'}`}>
@@ -423,12 +428,14 @@ export default function DashboardView({
           {kpis.overdue_loans} {trText(lang, 'ui.accounts')} • {kpis.overdue_installments} EMIs
         </div>
       </Card>
+      </StaggerItem>
 
-      <Card className="shadow-none col-3 card kpi-card">
+      <StaggerItem className="col-3">
+      <Card className="shadow-none card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
-            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals /></div>
+            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals animateCount /></div>
           </div>
           <div className="kpi-icon"><CalendarClock size={17} strokeWidth={1.8} /></div>
         </div>
@@ -437,6 +444,7 @@ export default function DashboardView({
           {upcoming_dues.length} {trText(lang, 'ui.dues')} • {kpis.total_customers} {t.kpis.customers}
         </div>
       </Card>
+      </StaggerItem>
 
       {/* Collection trend chart */}
       <Card className="shadow-none col-8 card">
@@ -644,6 +652,6 @@ export default function DashboardView({
           </div>
         </Card>
       </div>
-    </div>
+    </Stagger>
   );
 }

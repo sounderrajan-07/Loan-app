@@ -1,4 +1,6 @@
 import React from 'react';
+import { motion } from 'motion/react';
+import { DUR, EASE, useReducedMotion } from '@/lib/motion';
 import { trText } from '../../i18n/translations';
 
 /* ============================================================================
@@ -7,6 +9,7 @@ import { trText } from '../../i18n/translations';
 
 /* ---------- Sparkline ---------- */
 export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--primary)' }) {
+  const reduced = useReducedMotion();
   if (!data.length) return null;
   const min = Math.min(...data);
   const max = Math.max(...data);
@@ -28,8 +31,8 @@ export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={area} fill={`url(#${gid})`} />
-      <path d={path} className="chart-line" style={{ stroke: color }} />
+      <motion.path d={area} fill={`url(#${gid})`} initial={reduced ? undefined : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />
+      <motion.path d={path} className="chart-line" style={{ stroke: color }} initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />
     </svg>
   );
 }
@@ -44,6 +47,7 @@ export function LineChart({
   ariaLabel,
   lang = 'en',
 }) {
+  const reduced = useReducedMotion();
   // series: [{ name, color, data: [numbers] }]
   const width = 720;
   const padL = 52;
@@ -95,14 +99,14 @@ export function LineChart({
           const area = `${path} L ${xFor(s.data.length - 1)} ${padT + innerH} L ${xFor(0)} ${padT + innerH} Z`;
           return (
             <g key={si}>
-              {series.length === 1 && <path d={area} fill={`url(#${gid})`} />}
+              {series.length === 1 && <motion.path d={area} fill={`url(#${gid})`} initial={reduced ? undefined : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />}
               <defs>
                 <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={s.color} stopOpacity="0.3" />
                   <stop offset="100%" stopColor={s.color} stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              <motion.path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: si * 0.05 }} />
               {s.data.map((d, i) => (
                 <circle key={i} cx={xFor(i)} cy={yFor(d)} r="2.5" fill="var(--bg-card)" stroke={s.color} strokeWidth="1.5" />
               ))}
@@ -138,6 +142,7 @@ export function BarChart({
   ariaLabel,
   lang = 'en',
 }) {
+  const reduced = useReducedMotion();
   // data: [{ label, value, color? }]
   const width = 720;
   const padL = 52;
@@ -174,7 +179,7 @@ export function BarChart({
           const y = padT + innerH - h;
           return (
             <g key={i}>
-              <rect x={x} y={y} width={barW} height={h} rx="3" fill={d.color || color} />
+              <motion.rect x={x} y={y} width={barW} height={h} rx="3" fill={d.color || color} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} initial={reduced ? undefined : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.04 }} />
               <text className="chart-axis-label" x={x + barW / 2} y={height - 10} textAnchor="middle">
                 {d.label}
               </text>
@@ -188,6 +193,7 @@ export function BarChart({
 
 /* ---------- Donut chart ---------- */
 export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel, centerValue, ariaLabel, lang = 'en' }) {
+  const reduced = useReducedMotion();
   // data: [{ label, value, color }]
   const total = data.reduce((s, d) => s + (d.value || 0), 0);
   const radius = (size - thickness) / 2;
@@ -206,7 +212,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
               const frac = (d.value || 0) / total;
               const len = frac * circumference;
               const seg = (
-                <circle
+                <motion.circle
                   key={i}
                   cx={cx}
                   cy={cy}
@@ -215,8 +221,11 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   stroke={d.color}
                   strokeWidth={thickness}
                   strokeDasharray={`${len} ${circumference - len}`}
-                  strokeDashoffset={-offset}
                   transform={`rotate(-90 ${cx} ${cy})`}
+                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len, opacity: 0.4 }}
+                  whileInView={{ strokeDashoffset: -offset, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
                 />
               );
               offset += len;
