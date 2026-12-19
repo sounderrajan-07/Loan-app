@@ -312,7 +312,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         </div>
 
         {/* Mobile Card List (360px friendly) */}
-        <div className="mobile-only" style={{ padding: 12 }}>
+        <div className="mobile-only p-3">
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
@@ -348,11 +348,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                     </div>
                   </div>
                   {isReversed && p.reversal_reason && (
-                    <div className="cell-sub" style={{ marginBottom: 8 }}>
+                    <div className="cell-sub mb-2">
                       {pt.reversedReason}: {p.reversal_reason}
                     </div>
                   )}
-                  <div className="row row-gap-2" style={{ justifyContent: 'flex-end' }}>
+                  <div className="row row-gap-2 justify-end">
                     <Button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -414,7 +414,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
             <form onSubmit={handleConfirmReverse}>
               <div className="callout callout-neutral" style={{ marginBottom: 14 }}>
-                <div className="form-label" style={{ marginBottom: 8 }}>{pt.balanceImpact}</div>
+                <div className="form-label mb-2">{pt.balanceImpact}</div>
                 <div className="split-row">
                   <div className="split-item">
                     <span className="split-label">{pt.balanceBefore}</span>
@@ -449,7 +449,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               </div>
 
               {reverseError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertCircle size={16} />
                   <span>{reverseError}</span>
                 </div>
