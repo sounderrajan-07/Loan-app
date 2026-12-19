@@ -1,0 +1,325 @@
+import React from 'react';
+import { cn } from 'cn';
+import { ChevronLeft, ChevronRight, Inbox } from '../icons';
+import { trText } from '../../i18n/translations';
+
+import {
+  Avatar as ShadcnAvatar,
+  AvatarFallback,
+} from './avatar';
+import { Skeleton as ShadcnSkeleton } from './skeleton';
+import { Input as ShadcnInput } from './input';
+import { Progress as ShadcnProgress } from './progress';
+import { buttonVariants } from './button';
+import {
+  Pagination as ShadcnPagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+} from './pagination';
+import {
+  Breadcrumb as ShadcnBreadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from './breadcrumb';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from './empty';
+
+/* FinancePro wrappers around shadcn/ui primitives.
+   Props/API mirror the old src/components/ui.jsx so no caller has to change yet.
+   Legacy class names are kept alongside Tailwind utilities until Phase 3 removes
+   designSystem.css. */
+
+/* ---------- INR display (whole + faint decimals) ---------- */
+export function INR({ amount, className = '', style }) {
+  const num = Number(amount || 0);
+  const formatted = num.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const [whole, decimals] = formatted.split('.');
+  return (
+    <span className={cn('tabular', className)} style={style}>
+      ₹{whole}
+      <span className="inr-decimals">.{decimals}</span>
+    </span>
+  );
+}
+
+/* ---------- Semantic Money display ---------- */
+export function getMoneyTone({ amount, tone, status }) {
+  const num = Number(amount || 0);
+  if (num === 0 || status === 'closed') return 'muted';
+  if (tone) return tone;
+  if (status === 'overdue' || status === 'broken') return 'overdue';
+  if (status === 'paid' || status === 'fulfilled' || status === 'received') return 'received';
+  if (status === 'active' || status === 'upcoming' || status === 'pending' || status === 'partially_paid') {
+    return 'outstanding';
+  }
+  return 'muted';
+}
+
+const MONEY_TONE_CLASS = {
+  overdue: 'text-money-overdue money-overdue',
+  outstanding: 'text-money-outstanding money-outstanding',
+  received: 'text-money-received money-received',
+  muted: 'text-money-muted money-muted',
+};
+
+export function Money({
+  amount,
+  tone,
+  status,
+  decimals = false,
+  prefix = '',
+  alignRight = false,
+  className = '',
+  style,
+}) {
+  const num = Number(amount || 0);
+  const resolvedTone = getMoneyTone({ amount: num, tone, status });
+  const toneClass = resolvedTone === 'default' ? '' : (MONEY_TONE_CLASS[resolvedTone] || '');
+  const alignClass = alignRight ? 'num-right' : '';
+
+  if (decimals) {
+    const formatted = num.toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const [whole, dec] = formatted.split('.');
+    return (
+      <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
+        {prefix}₹{whole}
+        <span className="inr-decimals">.{dec}</span>
+      </span>
+    );
+  }
+
+  return (
+    <span className={cn('tabular', toneClass, alignClass, className)} style={style}>
+      {prefix}₹{num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
+    </span>
+  );
+}
+
+/* ---------- Avatar (initials) ---------- */
+export function Avatar({ name = '', size = '', className = '' }) {
+  const initials = name
+    .split(' ')
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  return (
+    <ShadcnAvatar className={cn('avatar after:hidden', size, className)}>
+      <AvatarFallback className="bg-primary text-on-primary group-data-[size=sm]/avatar:text-xs">
+        {initials || '?'}
+      </AvatarFallback>
+    </ShadcnAvatar>
+  );
+}
+
+/* ---------- Skeleton ---------- */
+export function Skeleton({ width = '100%', height = 14, radius, style }) {
+  return (
+    <ShadcnSkeleton
+      className="skeleton animate-none rounded-sm bg-elevated"
+      style={{ width, height, borderRadius: radius || undefined, ...style }}
+    />
+  );
+}
+
+/* ---------- Empty state ---------- */
+export function EmptyState({ icon: Icon = Inbox, title, hint, children }) {
+  return (
+    <Empty className="empty-state rounded-none">
+      <EmptyHeader>
+        <EmptyMedia variant="icon" className="empty-state-icon bg-elevated text-muted">
+          <Icon size={22} />
+        </EmptyMedia>
+        {title && <EmptyTitle className="font-medium text-md">{title}</EmptyTitle>}
+        {hint && <EmptyDescription className="text-sm">{hint}</EmptyDescription>}
+      </EmptyHeader>
+      {children && <EmptyContent>{children}</EmptyContent>}
+    </Empty>
+  );
+}
+
+/* ---------- Segmented control ---------- */
+export function SegmentedControl({ options, value, onChange, size = '' }) {
+  return (
+    <div className="segmented">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          className={cn(
+            buttonVariants({ variant: 'ghost', size: 'sm' }),
+            'segmented-btn',
+            size,
+            value === opt.value && 'active',
+          )}
+          onClick={() => onChange(opt.value)}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Search input ---------- */
+export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit, style, name }) {
+  const input = (
+    <ShadcnInput
+      className="input"
+      style={style}
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      name={name}
+    />
+  );
+  if (!Icon) return input;
+  return (
+    <div className="search-input-wrap grow">
+      <Icon size={15} />
+      {input}
+    </div>
+  );
+}
+
+/* ---------- Pagination ---------- */
+export function Pagination({ page, totalPages, total, pageSize, onPageChange, lang = 'en' }) {
+  if (totalPages <= 1) return null;
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
+
+  const pages = [];
+  const add = (p) => pages.push(p);
+  if (totalPages <= 7) {
+    for (let p = 1; p <= totalPages; p++) add(p);
+  } else {
+    add(1);
+    if (page > 3) add('…');
+    const start = Math.max(2, page - 1);
+    const end = Math.min(totalPages - 1, page + 1);
+    for (let p = start; p <= end; p++) add(p);
+    if (page < totalPages - 2) add('…');
+    add(totalPages);
+  }
+
+  const pageButton = cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'page-btn');
+
+  return (
+    <div className="table-footer">
+      <span>
+        {from}–{to} of {total}
+      </span>
+      <ShadcnPagination className="pagination w-auto">
+        <PaginationContent>
+          <PaginationItem>
+            <button
+              type="button"
+              className={pageButton}
+              disabled={page <= 1}
+              onClick={() => onPageChange(page - 1)}
+              aria-label={trText(lang, 'ui.previous_page')}
+            >
+              <ChevronLeft size={15} />
+            </button>
+          </PaginationItem>
+          {pages.map((p, i) =>
+            p === '…' ? (
+              <PaginationItem key={`e${i}`}>
+                <PaginationEllipsis className="page-btn cursor-default [&_svg]:hidden">…</PaginationEllipsis>
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={p}>
+                <button
+                  type="button"
+                  className={cn(pageButton, p === page && 'active')}
+                  onClick={() => onPageChange(p)}
+                >
+                  {p}
+                </button>
+              </PaginationItem>
+            )
+          )}
+          <PaginationItem>
+            <button
+              type="button"
+              className={pageButton}
+              disabled={page >= totalPages}
+              onClick={() => onPageChange(page + 1)}
+              aria-label={trText(lang, 'ui.next_page')}
+            >
+              <ChevronRight size={15} />
+            </button>
+          </PaginationItem>
+        </PaginationContent>
+      </ShadcnPagination>
+    </div>
+  );
+}
+
+/* ---------- Breadcrumb ---------- */
+export function Breadcrumb({ items = [], lang = 'en' }) {
+  return (
+    <ShadcnBreadcrumb className="breadcrumb" aria-label={trText(lang, 'ui.breadcrumb')}>
+      <BreadcrumbList>
+        {items.map((it, i) => {
+          const last = i === items.length - 1;
+          return (
+            <React.Fragment key={i}>
+              {i > 0 && (
+                <BreadcrumbSeparator className="opacity-60">
+                  <ChevronRight size={13} />
+                </BreadcrumbSeparator>
+              )}
+              <BreadcrumbItem>
+                {last ? (
+                  <BreadcrumbPage className="breadcrumb-current">{it.label}</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink
+                    href={it.href || '#'}
+                    onClick={(e) => {
+                      if (it.onClick) {
+                        e.preventDefault();
+                        it.onClick();
+                      }
+                    }}
+                  >
+                    {it.label}
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </React.Fragment>
+          );
+        })}
+      </BreadcrumbList>
+    </ShadcnBreadcrumb>
+  );
+}
+
+/* ---------- Horizontal progress bar ---------- */
+export function ProgressBar({ value = 0, max = 100, color = 'var(--primary)', height = 6 }) {
+  const pct = Math.min(100, max ? (value / max) * 100 : 0);
+  return (
+    <ShadcnProgress
+      value={pct}
+      className="kpi-bar-track bg-elevated [&_[data-slot=progress-indicator]]:bg-[var(--fp-progress-color)]"
+      style={{ height, '--fp-progress-color': color }}
+    />
+  );
+}

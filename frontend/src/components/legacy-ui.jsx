@@ -1,245 +1,26 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Inbox } from './icons';
 import { trText } from '../i18n/translations';
 
 /* ============================================================================
-   FinancePro — Shared UI primitives
-   Reusable, stateless building blocks used across every page.
+   FinancePro — Shared UI primitives (legacy facade)
+   Primitives now live in ./ui/primitives.jsx (shadcn/ui + Tailwind). This
+   facade keeps existing imports working until Phase 2 migrates callers and
+   Phase 3 removes this file. Charts remain here (out of scope for Phase 1).
    ============================================================================ */
 
-/* ---------- INR display (whole + faint decimals) ---------- */
-export function INR({ amount, className = '', style }) {
-  const num = Number(amount || 0);
-  const formatted = num.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const [whole, decimals] = formatted.split('.');
-  return (
-    <span className={`tabular ${className}`} style={style}>
-      ₹{whole}
-      <span className="inr-decimals">.{decimals}</span>
-    </span>
-  );
-}
-
-/* ---------- Semantic Money display ---------- */
-export function getMoneyTone({ amount, tone, status }) {
-  const num = Number(amount || 0);
-  if (num === 0 || status === 'closed') return 'muted';
-  if (tone) return tone;
-  if (status === 'overdue' || status === 'broken') return 'overdue';
-  if (status === 'paid' || status === 'fulfilled' || status === 'received') return 'received';
-  if (status === 'active' || status === 'upcoming' || status === 'pending' || status === 'partially_paid') {
-    return 'outstanding';
-  }
-  return 'muted';
-}
-
-export function Money({
-  amount,
-  tone,
-  status,
-  decimals = false,
-  prefix = '',
-  alignRight = false,
-  className = '',
-  style,
-}) {
-  const num = Number(amount || 0);
-  const resolvedTone = getMoneyTone({ amount: num, tone, status });
-  const toneClass = resolvedTone === 'default' ? '' : `money-${resolvedTone}`;
-  const alignClass = alignRight ? 'num-right' : '';
-
-  if (decimals) {
-    const formatted = num.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const [whole, dec] = formatted.split('.');
-    return (
-      <span className={`tabular ${toneClass} ${alignClass} ${className}`.trim()} style={style}>
-        {prefix}₹{whole}
-        <span className="inr-decimals">.{dec}</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className={`tabular ${toneClass} ${alignClass} ${className}`.trim()} style={style}>
-      {prefix}₹{num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-    </span>
-  );
-}
-
-/* ---------- Avatar (initials) ---------- */
-export function Avatar({ name = '', size = '', className = '' }) {
-  const initials = name
-    .split(' ')
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-  return <span className={`avatar ${size} ${className}`}>{initials || '?'}</span>;
-}
-
-/* ---------- Skeleton ---------- */
-export function Skeleton({ width = '100%', height = 14, radius, style }) {
-  return (
-    <div
-      className="skeleton"
-      style={{ width, height, borderRadius: radius || undefined, ...style }}
-    />
-  );
-}
-
-/* ---------- Empty state ---------- */
-export function EmptyState({ icon: Icon = Inbox, title, hint, children }) {
-  return (
-    <div className="empty-state">
-      <div className="empty-state-icon">
-        <Icon size={22} />
-      </div>
-      {title && <div className="font-medium text-md">{title}</div>}
-      {hint && <div className="text-sm">{hint}</div>}
-      {children}
-    </div>
-  );
-}
-
-/* ---------- Segmented control ---------- */
-export function SegmentedControl({ options, value, onChange, size = '' }) {
-  return (
-    <div className="segmented">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          className={`segmented-btn ${value === opt.value ? 'active' : ''}`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- Search input ---------- */
-export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit, style, name }) {
-  const input = (
-    <input
-      className="input"
-      style={style}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-      name={name}
-    />
-  );
-  if (!Icon) return input;
-  return (
-    <div className="search-input-wrap grow">
-      <Icon size={15} />
-      {input}
-    </div>
-  );
-}
-
-/* ---------- Pagination ---------- */
-export function Pagination({ page, totalPages, total, pageSize, onPageChange, lang = 'en' }) {
-  if (totalPages <= 1) return null;
-  const from = (page - 1) * pageSize + 1;
-  const to = Math.min(page * pageSize, total);
-
-  // Build a compact page list with ellipsis
-  const pages = [];
-  const add = (p) => pages.push(p);
-  if (totalPages <= 7) {
-    for (let p = 1; p <= totalPages; p++) add(p);
-  } else {
-    add(1);
-    if (page > 3) add('…');
-    const start = Math.max(2, page - 1);
-    const end = Math.min(totalPages - 1, page + 1);
-    for (let p = start; p <= end; p++) add(p);
-    if (page < totalPages - 2) add('…');
-    add(totalPages);
-  }
-
-  return (
-    <div className="table-footer">
-      <span>
-        {from}–{to} of {total}
-      </span>
-      <div className="pagination">
-        <button
-          className="page-btn"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          aria-label={trText(lang, 'ui.previous_page')}
-        >
-          <ChevronLeft size={15} />
-        </button>
-        {pages.map((p, i) =>
-          p === '…' ? (
-            <span key={`e${i}`} className="page-btn" style={{ cursor: 'default' }}>
-              …
-            </span>
-          ) : (
-            <button
-              key={p}
-              className={`page-btn ${p === page ? 'active' : ''}`}
-              onClick={() => onPageChange(p)}
-            >
-              {p}
-            </button>
-          )
-        )}
-        <button
-          className="page-btn"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          aria-label={trText(lang, 'ui.next_page')}
-        >
-          <ChevronRight size={15} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Breadcrumb ---------- */
-export function Breadcrumb({ items = [], lang = 'en' }) {
-  return (
-    <nav className="breadcrumb" aria-label={trText(lang, 'ui.breadcrumb')}>
-      {items.map((it, i) => {
-        const last = i === items.length - 1;
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && <ChevronRight size={13} style={{ opacity: 0.6 }} />}
-            {last ? (
-              <span className="breadcrumb-current">{it.label}</span>
-            ) : (
-              <a
-                href={it.href || '#'}
-                onClick={(e) => {
-                  if (it.onClick) {
-                    e.preventDefault();
-                    it.onClick();
-                  }
-                }}
-              >
-                {it.label}
-              </a>
-            )}
-          </React.Fragment>
-        );
-      })}
-    </nav>
-  );
-}
+export {
+  INR,
+  getMoneyTone,
+  Money,
+  Avatar,
+  Skeleton,
+  EmptyState,
+  SegmentedControl,
+  SearchInput,
+  Pagination,
+  Breadcrumb,
+  ProgressBar,
+} from './ui/primitives';
 
 /* ============================================================================
    CHARTS — lightweight, dependency-free SVG components
@@ -501,16 +282,6 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-/* ---------- Horizontal progress bar ---------- */
-export function ProgressBar({ value = 0, max = 100, color = 'var(--primary)', height = 6 }) {
-  const pct = Math.min(100, max ? (value / max) * 100 : 0);
-  return (
-    <div className="kpi-bar-track" style={{ height }}>
-      <div className="kpi-bar-fill" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }
