@@ -1263,6 +1263,8 @@ a:hover { text-decoration: underline; }
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 .input::placeholder, .textarea::placeholder { color: var(--text-muted); }
+.input { text-overflow: ellipsis; }
+.input::placeholder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .textarea {
   min-height: 88px;

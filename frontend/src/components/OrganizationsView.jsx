@@ -24,6 +24,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 import { trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const OPERATING_MODES = [
   { id: 'solo', labelKey: 'ui.mode_solo_lender' },
@@ -64,6 +65,7 @@ const ALL_MODULES = [
 ];
 
 export default function OrganizationsView({ lang = 'en', showSummary = false, onEnterWorkspace, openCreateTrigger = 0 }) {
+  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { user, refreshWorkspace, enterManagedOrg } = useWorkspace();
   const [orgs, setOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -405,7 +407,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 style={{ paddingLeft: 30, height: 36, fontSize: 13 }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={trText(lang, 'ui.search_org_or_owner')}
+                placeholder={trText(lang, narrowSearch ? 'ui.search_short_org' : 'ui.search_org_or_owner')}
               />
             </div>
             <select

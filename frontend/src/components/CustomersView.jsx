@@ -6,11 +6,13 @@ import { Badge } from './ui/badge';
 import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState, ProgressBar, Money } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
+  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user, isReadOnlyMode } = useWorkspace();
   const t = translations[lang];
   const [customers, setCustomers] = useState([]);
@@ -210,7 +212,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               <Search size={15} />
               <input
                 className="input"
-                placeholder={trText(lang, 'ui.search_name_tamil_name_city_phone')}
+                placeholder={trText(lang, narrowSearch ? 'ui.search_short_customers' : 'ui.search_name_tamil_name_city_phone')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />

@@ -19,6 +19,7 @@ import {
 } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
 
@@ -31,6 +32,7 @@ export default function LoansView({
   onOpenQuickReminder,
   refreshKey,
 }) {
+  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -174,7 +176,7 @@ export default function LoansView({
               <Search size={15} />
               <input
                 className="input"
-                placeholder={trText(lang, 'ui.search_loan_borrower_phone')}
+                placeholder={trText(lang, narrowSearch ? 'ui.search_short_loans' : 'ui.search_loan_borrower_phone')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
