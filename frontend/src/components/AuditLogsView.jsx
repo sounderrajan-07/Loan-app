@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
 import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Pagination, EmptyState, Skeleton } from './legacy-ui';
+import { Pagination, EmptyState, Skeleton } from './ui/primitives';
 import { trText, isTamil } from '../i18n/translations';
 
 const PAGE_SIZE = 15;
@@ -167,7 +169,7 @@ export default function AuditLogsView({ lang = 'en' }) {
   return (
     <div className="stack stack-gap-4">
       {canManageSupportSessions && supportSessions.length > 0 && (
-        <div className="card">
+        <Card className="shadow-none card">
           <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
             <div className="row row-gap-2">
               <Shield size={16} style={{ color: 'var(--primary)' }} />
@@ -176,7 +178,7 @@ export default function AuditLogsView({ lang = 'en' }) {
               </strong>
             </div>
             {supportSessions.some((s) => !s.revoked_at && new Date(s.expires_at).getTime() > Date.now()) && (
-              <button
+              <Button
                 type="button"
                 className="btn btn-xs btn-danger"
                 disabled={revokingSession}
@@ -185,7 +187,7 @@ export default function AuditLogsView({ lang = 'en' }) {
                 {revokingSession
                   ? (trText(lang, 'ui.revoking'))
                   : (trText(lang, 'ui.revoke_active_access'))}
-              </button>
+              </Button>
             )}
           </div>
           <div className="stack stack-gap-2">
@@ -216,9 +218,9 @@ export default function AuditLogsView({ lang = 'en' }) {
               );
             })}
           </div>
-        </div>
+        </Card>
       )}
-      <div className="card card-flush">
+      <Card className="shadow-none card card-flush">
         <div className="table-toolbar audit-filter-bar">
           <div className="search-input-wrap grow" style={{ maxWidth: 360 }}>
             <Search size={15} />
@@ -251,10 +253,10 @@ export default function AuditLogsView({ lang = 'en' }) {
           </select>
           <div className="row row-between row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
             <span className="pill-meta">{filtered.length} {trText(lang, 'ui.entries')}</span>
-            <button className="btn btn-secondary" onClick={fetchLogs} disabled={loading}>
+            <Button className="btn btn-secondary" onClick={fetchLogs} disabled={loading}>
               <RefreshCw size={15} />
               {trText(lang, 'ui.refresh')}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -440,7 +442,7 @@ export default function AuditLogsView({ lang = 'en' }) {
             lang={lang}
           />
         )}
-      </div>
+      </Card>
     </div>
   );
 }
