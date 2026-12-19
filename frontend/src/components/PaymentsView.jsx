@@ -3,7 +3,7 @@ import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from './icons';
+import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangle, RefreshCw } from './icons';
 import { apiFetch } from '../api/client';
 import { translations, formatPaymentMode } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
@@ -27,6 +27,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
   const [page, setPage] = useState(1);
   const [localRefresh, setLocalRefresh] = useState(0);
@@ -39,8 +40,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const loadPayments = useCallback(() => {
     setLoading(true);
+    setLoadError(false);
     apiFetch('/payments')
-      .then(setPayments)
+      .then((data) => {
+        setPayments(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        setPayments([]);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -163,15 +171,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
       {/* Summary tiles */}
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.totalCollected}</span>
-        <Money amount={totalCollected} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalCollected} tone="received" className="stat-tile-value" />
       </div>
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.principalComponent}</span>
-        <Money amount={totalPrincipal} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalPrincipal} tone="received" className="stat-tile-value" />
       </div>
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.interestComponent}</span>
-        <Money amount={totalInterest} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalInterest} tone="received" className="stat-tile-value" />
       </div>
 
       <Card className="shadow-none col-12 card card-flush">
@@ -187,9 +195,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             />
           )}
           <div className="row row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
-            <span className="pill-meta">
-              {filtered.length} {pt.transactions}
-            </span>
+            {!loadError && (
+              <span className="pill-meta">
+                {filtered.length} {pt.transactions}
+              </span>
+            )}
             {canCreatePayment && (
               <Button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
                 <Plus size={16} strokeWidth={2} />
@@ -199,6 +209,17 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
           </div>
         </div>
 
+        {loadError ? (
+          <div className="alert alert-danger payments-error-banner" role="alert">
+            <AlertTriangle size={18} />
+            <span className="grow">{pt.errors.loadFailed}</span>
+            <Button type="button" className="btn btn-secondary btn-sm" onClick={loadPayments}>
+              <RefreshCw size={14} />
+              {pt.errors.retry}
+            </Button>
+          </div>
+        ) : (
+        <>
         {/* Desktop Table */}
         <div className="table-wrap desktop-only">
           <table className="table">
@@ -389,7 +410,10 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
           )}
         </div>
 
-        {!loading && filtered.length > 0 && (
+        </>
+        )}
+
+        {!loading && !loadError && filtered.length > 0 && (
           <Pagination
             page={page}
             totalPages={totalPages}

@@ -3282,3 +3282,14 @@ html, body {
   padding: 0;
   margin: 0;
 }
+
+
+/* Payments load error banner with retry (C9) */
+.payments-error-banner {
+  margin: var(--space-4);
+  align-items: center;
+}
+.payments-error-banner .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}

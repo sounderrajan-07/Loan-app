@@ -120,6 +120,8 @@ export const translations = {
         reverseFailed: 'Failed to reverse payment',
         previewFailed: 'Unable to preview allocation',
         recordFailed: 'Failed to record payment',
+        loadFailed: 'Could not load payments',
+        retry: 'Retry',
       },
     },
     cashbook: {
@@ -926,6 +928,8 @@ export const translations = {
         reverseFailed: 'வசூலை ரத்து செய்ய முடியவில்லை',
         previewFailed: 'பங்கீட்டு முன்னோட்டம் காட்ட முடியவில்லை',
         recordFailed: 'வசூல் பதிவு செய்ய முடியவில்லை',
+        loadFailed: 'வசூல் பட்டியலை ஏற்ற முடியவில்லை',
+        retry: 'மீண்டும் முயற்சி',
       },
     },
     cashbook: {
