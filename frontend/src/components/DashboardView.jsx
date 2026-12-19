@@ -1,4 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import {
   IndianRupee,
   AlertTriangle,
@@ -15,7 +18,8 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, EmptyState, LineChart, DonutChart, Sparkline } from './legacy-ui';
+import { INR, Money, Skeleton, EmptyState } from './ui/primitives';
+import { LineChart, DonutChart, Sparkline } from './legacy-ui';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -105,18 +109,18 @@ export default function DashboardView({
           <Skeleton width={150} height={36} radius={8} />
         </div>
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="col-3 card kpi-card" style={{ height: 150 }}>
+          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ height: 150 }}>
             <Skeleton width="55%" height={12} />
             <Skeleton width="75%" height={28} />
             <Skeleton width="65%" height={12} />
-          </div>
+          </Card>
         ))}
-        <div className="col-8 card" style={{ height: 300 }}>
+        <Card className="shadow-none col-8 card" style={{ height: 300 }}>
           <Skeleton width="100%" height="100%" radius={10} />
-        </div>
-        <div className="col-4 card" style={{ height: 300 }}>
+        </Card>
+        <Card className="shadow-none col-4 card" style={{ height: 300 }}>
           <Skeleton width="100%" height="100%" radius={10} />
-        </div>
+        </Card>
       </div>
     );
   }
@@ -172,10 +176,10 @@ export default function DashboardView({
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}
           >
             {can('customers', 'create') && !isAgent && (
-              <button className="btn btn-secondary" onClick={onOpenAddCustomer}>
+              <Button className="btn btn-secondary" onClick={onOpenAddCustomer}>
                 <UserPlus size={15} strokeWidth={1.7} />
                 {t.actions.addCustomer}
-              </button>
+              </Button>
             )}
             {can('payments', 'create') && (
               <button className={isAgent ? 'btn btn-primary' : 'btn btn-secondary'} onClick={() => onOpenRecordPayment(null)}>
@@ -184,10 +188,10 @@ export default function DashboardView({
               </button>
             )}
             {can('loans', 'create') && !isAgent && (
-              <button className="btn btn-primary" onClick={onOpenCreateLoan}>
+              <Button className="btn btn-primary" onClick={onOpenCreateLoan}>
                 <span style={{ fontSize: 16, lineHeight: 0 }}>+</span>{' '}
                 {isOfficer ? (trText(lang, 'ui.new_application')) : t.actions.createLoan}
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -195,7 +199,7 @@ export default function DashboardView({
 
       {/* Role-Specific Priority Section: Collection Agent Route */}
       {isAgent && (
-        <div className="col-12 card">
+        <Card className="shadow-none col-12 card">
           <div className="card-header">
             <div>
               <h3 className="card-title tamil-text">
@@ -226,45 +230,45 @@ export default function DashboardView({
                   <div className="row row-gap-2 row-wrap">
                     <Money amount={due.total_due} status={due.status} className="font-bold text-md" />
                     {can('payments', 'create') && (
-                      <button
+                      <Button
                         type="button"
                         className="btn btn-sm btn-primary"
                         onClick={() => onOpenRecordPayment(due.loan_id)}
                       >
                         <IndianRupee size={14} />
                         {trText(lang, 'ui.record_payment')}
-                      </button>
+                      </Button>
                     )}
                     {can('communications', 'create') && (
-                      <button
+                      <Button
                         type="button"
                         className="btn btn-sm btn-secondary"
                         onClick={() => onOpenQuickReminder(due.loan_id)}
                       >
                         <MessageSquare size={14} />
                         {trText(lang, 'ui.remind')}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* Role-Specific Priority Section: Loan Officer Originations & Pending KYC */}
       {isOfficer && (
         <>
-          <div className="col-6 card">
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.pending_applications')} ({pendingApplications.length})
               </h3>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
+              <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
                 {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
-              </button>
+              </Button>
             </div>
             {pendingApplications.length === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_applications')} />
@@ -281,16 +285,16 @@ export default function DashboardView({
                 ))}
               </div>
             )}
-          </div>
-          <div className="col-6 card">
+          </Card>
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
                 {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCustomers.length})
               </h3>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
+              <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
                 {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
-              </button>
+              </Button>
             </div>
             {pendingKycCustomers.length === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.all_kyc_checks_completed')} />
@@ -302,32 +306,32 @@ export default function DashboardView({
                       <div className="cell-strong">{c.full_name}</div>
                       <div className="cell-sub">{c.customer_code} • {c.phone}</div>
                     </div>
-                    <span className="badge badge-dot badge-pending">{trText(lang, 'ui.pending_kyc')}</span>
+                    <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.pending_kyc')}</Badge>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Card>
         </>
       )}
 
       {/* Role-Specific Priority Section: Branch Manager Pending Approvals */}
       {isManager && (
-        <div className="col-12 card">
+        <Card className="shadow-none col-12 card">
           <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
             <div className="row row-between" style={{ alignItems: 'center', gap: 8, flexWrap: 'nowrap' }}>
               <h3 className="card-title tamil-text" style={{ margin: 0 }}>
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
                 <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
               </h3>
-              <button
+              <Button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
                 onClick={() => onNavigate('loans')}
               >
                 {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
-              </button>
+              </Button>
             </div>
             <div className="card-subtitle tabular">
               {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
@@ -347,9 +351,9 @@ export default function DashboardView({
                     </div>
                     <div className="row row-gap-2">
                       {exceedsLimit && (
-                        <span className="badge badge-pending">
+                        <Badge className="badge badge-pending">
                           {trText(lang, 'ui.exceeds_limit_escalate_to_owner')}
-                        </span>
+                        </Badge>
                       )}
                       <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
                     </div>
@@ -358,11 +362,11 @@ export default function DashboardView({
               })}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* KPI row */}
-      <div className="col-3 card kpi-card">
+      <Card className="shadow-none col-3 card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.principal_disbursed')}</div>
@@ -380,9 +384,9 @@ export default function DashboardView({
             <Money amount={kpis.interest_outstanding} tone="outstanding" className="split-value" />
           </div>
         </div>
-      </div>
+      </Card>
 
-      <div className="col-3 card kpi-card">
+      <Card className="shadow-none col-3 card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.totalCollected}</div>
@@ -399,9 +403,9 @@ export default function DashboardView({
           <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}%</span>
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} • {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
-      </div>
+      </Card>
 
-      <div className="col-3 card kpi-card">
+      <Card className="shadow-none col-3 card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.overdueAmount}</div>
@@ -419,9 +423,9 @@ export default function DashboardView({
         <div className="kpi-foot">
           {kpis.overdue_loans} {trText(lang, 'ui.accounts')} • {kpis.overdue_installments} EMIs
         </div>
-      </div>
+      </Card>
 
-      <div className="col-3 card kpi-card">
+      <Card className="shadow-none col-3 card kpi-card">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
@@ -433,10 +437,10 @@ export default function DashboardView({
         <div className="kpi-foot">
           {upcoming_dues.length} {trText(lang, 'ui.dues')} • {kpis.total_customers} {t.kpis.customers}
         </div>
-      </div>
+      </Card>
 
       {/* Collection trend chart */}
-      <div className="col-8 card">
+      <Card className="shadow-none col-8 card">
         <div className="card-header">
           <div>
             <h3 className="card-title">
@@ -447,9 +451,9 @@ export default function DashboardView({
               {trText(lang, 'ui.latest_recorded_repayments')}
             </div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
+          <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
             {trText(lang, 'ui.view_all')} <ArrowUpRight size={14} />
-          </button>
+          </Button>
         </div>
         <LineChart
           labels={recent_payments.slice(0, 7).reverse().map((p) => String(p.payment_date || '').slice(5, 10))}
@@ -459,10 +463,10 @@ export default function DashboardView({
           ariaLabel={trText(lang, 'ui.dash_chart_collection_trend')}
           formatValue={(v) => '₹' + (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
         />
-      </div>
+      </Card>
 
       {/* Loan status donut */}
-      <div className="col-4 card">
+      <Card className="shadow-none col-4 card">
         <div className="card-header">
           <h3 className="card-title">
             <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
@@ -478,10 +482,10 @@ export default function DashboardView({
             ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
           />
         </div>
-      </div>
+      </Card>
 
       {/* Actionable dues queue */}
-      <div className="col-8 card card-flush">
+      <Card className="shadow-none col-8 card card-flush">
         <div className="card-header" style={{ margin: 0, padding: 'var(--space-4) var(--space-4) var(--space-3)' }}>
           <div>
             <h3 className="card-title">
@@ -491,9 +495,9 @@ export default function DashboardView({
               {trText(lang, 'ui.send_instant_english_tamil_reminders_directly_fr')}
             </div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
+          <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
             {trText(lang, 'ui.view_all_loans')} <ArrowUpRight size={14} />
-          </button>
+          </Button>
         </div>
         <div className="table-wrap desktop-table-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
           <table className="table">
@@ -529,14 +533,14 @@ export default function DashboardView({
                   </td>
                   <td className="num-right">
                     <div className="table-actions">
-                      <button
+                      <Button
                         className="btn btn-secondary btn-sm nowrap"
                         title={t.actions.sendReminder}
                         onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
                       >
                         <MessageSquare size={14} strokeWidth={1.7} />
                         <span>{trText(lang, 'ui.remind_2')}</span>
-                      </button>
+                      </Button>
                     </div>
                   </td>
                 </tr>
@@ -570,31 +574,31 @@ export default function DashboardView({
                     <Money amount={d.total_due} status={d.status} className="cell-strong" />
                     <div className="cell-sub tabular">{String(d.due_date).slice(0, 10)}</div>
                   </div>
-                  <button
+                  <Button
                     className="btn btn-secondary btn-sm nowrap"
                     onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
                   >
                     <MessageSquare size={14} strokeWidth={1.7} />
                     <span>{trText(lang, 'ui.remind_2')}</span>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Right column: promises + recent payments */}
       <div className="col-4 stack stack-gap-4">
-        <div className="card">
+        <Card className="shadow-none card">
           <div className="card-header">
             <h3 className="card-title">
               <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.promise_to_pay_follow_ups_2')}
             </h3>
-            <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('communications')}>
+            <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('communications')}>
               {trText(lang, 'ui.hub')}
-            </button>
+            </Button>
           </div>
           {pending_promises.length === 0 ? (
             <p className="muted text-sm">{trText(lang, 'ui.no_pending_payment_promises')}</p>
@@ -610,21 +614,21 @@ export default function DashboardView({
                   </div>
                   <div className="row row-between" style={{ marginTop: 6 }}>
                     <span className="muted text-sm">{p.loan_number}</span>
-                    <span className="badge badge-pending">{trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}</span>
+                    <Badge className="badge badge-pending">{trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}</Badge>
                   </div>
                   {p.notes && <div className="muted text-sm" style={{ marginTop: 4 }}>{p.notes}</div>}
                 </div>
               ))}
             </div>
           )}
-        </div>
+        </Card>
 
-        <div className="card">
+        <Card className="shadow-none card">
           <div className="card-header">
             <h3 className="card-title">{trText(lang, 'ui.recent_collections')}</h3>
-            <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
+            <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
               {trText(lang, 'ui.all')}
-            </button>
+            </Button>
           </div>
           <div className="stack stack-gap-3">
             {recent_payments.map((pay) => (
@@ -639,7 +643,7 @@ export default function DashboardView({
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
