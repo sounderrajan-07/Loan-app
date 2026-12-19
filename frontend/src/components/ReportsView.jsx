@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { DonutChart, BarChart, EmptyState, Skeleton, SegmentedControl, Money } from './legacy-ui';
+import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { DonutChart, BarChart } from './legacy-ui';
 import { generateReportPDF } from '../utils/pdfReport';
 
 const STATUS_COLORS = {
@@ -300,23 +304,23 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   return (
     <div className="grid-12">
       {/* Tabs & Export Actions */}
-      <div className="col-12 card">
+      <Card className="shadow-none col-12 card">
         <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
           {canExport && (
             <div className="row row-gap-2 row-wrap desktop-only">
-              <button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
+              <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
                 <FileSpreadsheet size={16} />
                 {rt.exportXlsx}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
+              </Button>
+              <Button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
                 <FileText size={16} />
                 {rt.exportPdf}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
+              </Button>
+              <Button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
                 <Download size={16} />
                 {rt.exportCsv}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -364,16 +368,16 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {error && (
-        <div className="col-12 card">
+        <Card className="shadow-none col-12 card">
           <div className="alert alert-danger" role="alert"><AlertTriangle size={18} />{error}</div>
-        </div>
+        </Card>
       )}
 
       {loading ? (
-        <div className="col-12 card"><Skeleton height={220} /></div>
+        <Card className="shadow-none col-12 card"><Skeleton height={220} /></Card>
       ) : tab === 'collections' && collectionsData ? (
         <>
           <div className="col-3 stat-tile">
@@ -393,7 +397,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             <Money amount={collectionsData.summary.total_reversed} tone="muted" decimals className="stat-tile-value" />
           </div>
 
-          <div className="col-12 card card-flush">
+          <Card className="shadow-none col-12 card card-flush">
             <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
@@ -421,7 +425,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                           <div className="cell-strong" title={r.customer_name}>{r.customer_name}</div>
                           {r.customer_tamil_name && <div className="cell-sub tamil-text" title={r.customer_tamil_name}>{r.customer_tamil_name}</div>}
                         </td>
-                        <td className="table-nowrap"><span className="badge badge-soft">{r.payment_mode}</span></td>
+                        <td className="table-nowrap"><Badge className="badge badge-soft">{r.payment_mode}</Badge></td>
                         <td className="table-nowrap">
                           <span className={`badge ${r.status === 'reversed' ? 'badge-closed' : 'badge-paid'}`}>
                             {t.status[r.status] || r.status}
@@ -450,7 +454,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </>
       ) : tab === 'overdue' && overdueData ? (
         <>
@@ -463,7 +467,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             <Money amount={overdueData.summary.total_overdue_amount} tone="overdue" decimals className="stat-tile-value" />
           </div>
 
-          <div className="col-12 card card-flush">
+          <Card className="shadow-none col-12 card card-flush">
             <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
@@ -489,7 +493,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                         </td>
                         <td className="tabular table-nowrap">{r.phone}</td>
                         <td className="table-nowrap">{r.agent_name}</td>
-                        <td className="num-right tabular"><span className="badge badge-overdue">{r.days_past_due} {rt.days}</span></td>
+                        <td className="num-right tabular"><Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge></td>
                         <td className="num-right cell-strong">
                           <Money amount={r.overdue_amount} tone="overdue" decimals />
                         </td>
@@ -506,7 +510,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                 <div key={r.loan_id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
                   <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
                     <span className="cell-strong">{r.loan_number}</span>
-                    <span className="badge badge-overdue">{r.days_past_due} {rt.days}</span>
+                    <Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge>
                   </div>
                   <div className="row" style={{ justifyContent: 'space-between' }}>
                     <span className="cell-sub">{r.customer_name} • {r.phone}</span>
@@ -515,7 +519,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </>
       ) : portfolioData ? (
         <>
@@ -556,7 +560,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             />
           </div>
 
-          <div className="col-6 card">
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <div className="card-title">{rt.portfolioByStatus}</div>
             </div>
@@ -571,9 +575,9 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               lang={lang}
               ariaLabel={rt.portfolioByStatus}
             />
-          </div>
+          </Card>
 
-          <div className="col-6 card">
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <div className="card-title">{rt.collectionsByMode}</div>
             </div>
@@ -587,7 +591,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               lang={lang}
               ariaLabel={rt.collectionsByMode}
             />
-          </div>
+          </Card>
         </>
       ) : null}
     </div>
