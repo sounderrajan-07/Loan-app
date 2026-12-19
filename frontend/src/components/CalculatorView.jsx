@@ -66,7 +66,7 @@ export default function CalculatorView({ lang }) {
           <input id="calc-principal" type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} min={1000} step={5000} />
         </div>
 
-        <div className="grid-12" style={{ gap: 12 }}>
+        <div className="grid-12 gap-3">
           <div className="col-6 form-group">
             <label className="form-label" htmlFor="calc-rate">{trText(lang, 'ui.interest_rate')}</label>
             <input id="calc-rate" type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} />
@@ -92,7 +92,7 @@ export default function CalculatorView({ lang }) {
         </div>
 
         {result && (
-          <div className="callout" style={{ marginTop: 16 }}>
+          <div className="callout mt-4">
             <div className="split-label">{trText(lang, 'ui.monthly_emi')}</div>
             <div className="tabular text-4xl font-bold text-primary-accent" style={{ margin: '4px 0 12px' }}>
               {formatINR(result.emi_amount)}
@@ -118,7 +118,7 @@ export default function CalculatorView({ lang }) {
       <div className="col-7 stack stack-gap-4">
         {result && (
           <Card className="shadow-none card">
-            <div className="card-header no-border" style={{ marginBottom: 8 }}>
+            <div className="card-header no-border mb-2">
               <h3 className="card-title">
                 <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.principal_vs_interest_split')}
@@ -164,7 +164,7 @@ export default function CalculatorView({ lang }) {
                 ))}
                 {(!result || !result.schedule || result.schedule.length === 0) && (
                   <tr>
-                    <td colSpan={5} className="muted text-center" style={{ padding: 24 }}>
+                    <td colSpan={5} className="muted text-center p-6">
                       {trText(lang, 'ui.enter_values_to_see_the_schedule')}
                     </td>
                   </tr>
