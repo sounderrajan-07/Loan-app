@@ -136,12 +136,12 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
         </div>
         <form onSubmit={handleSubmit}>
           {error && (
-            <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+            <div className="alert alert-danger mb-3" role="alert">
               <span>{error}</span>
             </div>
           )}
           {duplicates.length > 0 && (
-            <div className="alert alert-warning" role="alert" style={{ marginBottom: 12, flexDirection: 'column', gap: 6 }}>
+            <div className="alert alert-warning mb-3 flex-col gap-[6px]" role="alert">
               <strong>
                 {lang === 'ta'
                   ? 'இந்த மொபைல் எண்ணுடன் ஏற்கனவே வாடிக்கையாளர் உள்ளார்:'
@@ -168,7 +168,7 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               </label>
             </div>
           )}
-          <div className="grid-12" style={{ gap: 12 }}>
+          <div className="grid-12 gap-3">
             <div className="col-6 form-group">
               <label className="form-label" htmlFor="ac-full-name">{trText(lang, 'ui.full_name_english')}</label>
               <input
