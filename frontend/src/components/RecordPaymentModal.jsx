@@ -230,7 +230,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               </select>
             </div>
 
-            <div className="grid-12" style={{ gap: 12 }}>
+            <div className="grid-12 gap-3">
               <div className="col-6 form-group">
                 <label className="form-label" htmlFor="rp-amount">{pt.amountLabel}</label>
                 <input
@@ -292,8 +292,8 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
 
             {/* Live Allocation Preview Card */}
             {(previewLoading || preview || previewError) && (
-              <div className="callout callout-neutral" style={{ marginTop: 8, marginBottom: 12 }}>
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <div className="callout callout-neutral mt-2 mb-3">
+                <div className="row justify-between mb-2">
                   <span className="form-label" style={{ margin: 0 }}>{pt.previewTitle}</span>
                   {preview?.will_close && (
                     <Badge className="badge badge-paid">{pt.willClose}</Badge>
@@ -336,7 +336,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             )}
 
             {submitError && (
-              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger mb-3" role="alert">
                 <AlertCircle size={18} />
                 <span>{submitError}</span>
               </div>
@@ -357,7 +357,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
           </form>
         ) : (
           <div>
-            <div className="alert alert-success" style={{ marginBottom: 16 }}>
+            <div className="alert alert-success mb-4">
               <CheckCircle2 size={20} />
               <div>
                 <strong>{pt.recordedSuccess}</strong>{' '}
@@ -365,7 +365,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               </div>
             </div>
 
-            <div className="callout callout-neutral" style={{ marginBottom: 16 }}>
+            <div className="callout callout-neutral mb-4">
               <div className="split-row">
                 <div className="split-item">
                   <span className="split-label">{pt.penalty}</span>
