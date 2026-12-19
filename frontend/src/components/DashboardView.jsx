@@ -402,7 +402,7 @@ export default function DashboardView({
           <div className="kpi-bar-fill" style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--text-muted)' }} />
         </div>
         <div className="kpi-foot">
-          <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}%</span>
+          <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}% {trText(lang, 'ui.collected')}</span>
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} • {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
