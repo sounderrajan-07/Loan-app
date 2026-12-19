@@ -18,7 +18,7 @@ import {
   AlertTriangle,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, formatLoanType, translations, trText } from '../i18n/translations';
+import { formatINR, formatLoanType, formatPaymentMode, translations, trText } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
@@ -543,7 +543,7 @@ export default function LoansView({
                           <tr key={p.id}>
                             <td className="tabular">{String(p.payment_date || p.created_at).slice(0, 10)}</td>
                             <td>
-                              <span className="chip">{p.payment_mode}</span>
+                              <span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span>
                             </td>
                             <td className="num-right">
                               <Money amount={p.amount_paid} tone="received" className="font-semibold" />

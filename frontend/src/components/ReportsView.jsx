@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
-import { formatINR, translations, trText } from '../i18n/translations';
+import { formatINR, formatPaymentMode, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
 import { DonutChart, BarChart } from './ui/charts';
@@ -425,7 +425,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                           <div className="cell-strong" title={r.customer_name}>{r.customer_name}</div>
                           {r.customer_tamil_name && <div className="cell-sub tamil-text" title={r.customer_tamil_name}>{r.customer_tamil_name}</div>}
                         </td>
-                        <td className="table-nowrap"><Badge className="badge badge-soft">{r.payment_mode}</Badge></td>
+                        <td className="table-nowrap"><Badge className="badge badge-soft">{formatPaymentMode(r.payment_mode, lang)}</Badge></td>
                         <td className="table-nowrap">
                           <span className={`badge ${r.status === 'reversed' ? 'badge-closed' : 'badge-paid'}`}>
                             {t.status[r.status] || r.status}
@@ -450,7 +450,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                     <span className="cell-strong">{r.receipt_number}</span>
                     <Money amount={r.amount} tone={r.status === 'reversed' ? 'muted' : 'received'} decimals className="cell-strong" />
                   </div>
-                  <div className="cell-sub">{r.customer_name} • {r.payment_mode} • {String(r.payment_date).slice(0, 10)}</div>
+                  <div className="cell-sub">{r.customer_name} • {formatPaymentMode(r.payment_mode, lang)} • {String(r.payment_date).slice(0, 10)}</div>
                 </div>
               ))}
             </div>
@@ -583,7 +583,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             </div>
             <BarChart
               data={portfolioData.by_payment_mode.map((m, i) => ({
-                label: m.payment_mode,
+                label: formatPaymentMode(m.payment_mode, lang),
                 value: m.total_amount,
                 color: MODE_COLORS[i % MODE_COLORS.length],
               }))}

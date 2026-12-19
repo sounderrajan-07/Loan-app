@@ -15,7 +15,7 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { translations, formatINR, formatLoanType, trText, isTamil, BRAND } from '../i18n/translations';
+import { translations, formatINR, formatLoanType, formatPaymentMode, trText, isTamil, BRAND } from '../i18n/translations';
 import { Money, EmptyState, Skeleton } from './ui/primitives';
 import { useModalA11y } from './ModalA11y';
 
@@ -445,7 +445,7 @@ export default function CustomerPortalView({
                               <td className="cell-strong">{p.receipt_number}</td>
                               <td>{p.loan_number}</td>
                               <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
-                              <td><span className="chip">{p.payment_mode}</span></td>
+                              <td><span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span></td>
                               <td className="num-right">
                                 <Money amount={p.amount} tone="received" className="font-semibold" />
                               </td>

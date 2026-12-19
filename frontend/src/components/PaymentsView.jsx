@@ -5,7 +5,7 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, formatPaymentMode } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
 import { toast } from 'sonner';
@@ -92,7 +92,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const modeOptions = modes.map((m) => ({
     value: m,
-    label: m === 'all' ? pt.allModes : m,
+    label: m === 'all' ? pt.allModes : formatPaymentMode(m, lang),
   }));
 
   async function handleDownloadPdf(p) {
@@ -254,7 +254,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       </td>
                       <td className="tabular table-nowrap">{String(p.payment_date).slice(0, 10)}</td>
                       <td className="table-meta-cell">
-                        <Badge className="badge badge-soft">{p.payment_mode}</Badge>
+                        <Badge className="badge badge-soft">{formatPaymentMode(p.payment_mode, lang)}</Badge>
                         {p.reference_no && (
                           <div className="cell-sub mono" style={{ marginTop: 2 }} title={p.reference_no}>{p.reference_no}</div>
                         )}
@@ -352,7 +352,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   <div className="payment-card-info">
                     <div>
                       <div className="cell-strong">{p.customer_name}</div>
-                      <div className="cell-sub">{p.loan_number} • {String(p.payment_date).slice(0, 10)} • {p.payment_mode}</div>
+                      <div className="cell-sub">{p.loan_number} • {String(p.payment_date).slice(0, 10)} • {formatPaymentMode(p.payment_mode, lang)}</div>
                     </div>
                     <div className="payment-card-amount" style={strikeStyle}>
                       <Money amount={p.amount} tone={tone} decimals className="cell-strong" />

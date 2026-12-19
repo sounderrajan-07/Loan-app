@@ -16,7 +16,7 @@ import {
   ShieldAlert,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, formatCompactINR, translations, trText, trFormat, isTamil } from '../i18n/translations';
+import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
 import { LineChart, DonutChart, Sparkline } from './ui/charts';
@@ -646,7 +646,7 @@ export default function DashboardView({
                 <div className="stack gap-[2px]">
                   <div className="font-semibold text-md">{pay.full_name}</div>
                   <div className="muted text-xs">
-                    {pay.receipt_number} • {pay.payment_mode} • {String(pay.payment_date).slice(0, 10)}
+                    {pay.receipt_number} • {formatPaymentMode(pay.payment_mode, lang)} • {String(pay.payment_date).slice(0, 10)}
                   </div>
                 </div>
                 <Money amount={pay.amount} tone="received" prefix="+" className="font-semibold" />

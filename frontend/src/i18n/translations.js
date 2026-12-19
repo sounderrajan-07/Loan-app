@@ -1641,8 +1641,23 @@ export function formatLoanType(loanType, lang) {
   return out;
 }
 
+const PAYMENT_MODE_LABELS_TA = {
+  cash: 'ரொக்கம்',
+  upi: 'UPI',
+  neft: 'NEFT / IMPS',
+  imps: 'IMPS',
+  cheque: 'காசோலை',
+  bank: 'வங்கி பரிமாற்றம்',
+  rtgs: 'RTGS',
+  'bank transfer': 'வங்கி பரிமாற்றம்',
+  'net banking': 'வங்கி பரிமாற்றம்',
+  'bank/neft/cheque': 'வங்கி பரிமாற்றம்',
+};
+
 export function formatPaymentMode(mode, lang) {
-  return mode == null ? '' : String(mode);
+  const raw = mode == null ? '' : String(mode).trim();
+  if (!isTamil(lang) || !raw) return raw;
+  return PAYMENT_MODE_LABELS_TA[raw.toLowerCase()] || raw;
 }
 
 export const MISSING_AMOUNT = '—';
