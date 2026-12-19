@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
 import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { EmptyState, Skeleton, Money } from './legacy-ui';
+import { EmptyState, Skeleton, Money } from './ui/primitives';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
 
@@ -145,7 +147,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
       </div>
 
       {/* Filters & Submit Handover */}
-      <div className="col-12 card">
+      <Card className="shadow-none col-12 card">
         <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div className="row row-gap-2 row-wrap">
             {!isSelfOnly && (
@@ -189,7 +191,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
           </div>
 
           {canSubmitHandover && (
-            <button
+            <Button
               type="button"
               className="btn btn-primary desktop-only"
               onClick={() => {
@@ -200,7 +202,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             >
               <Plus size={16} />
               {ct.submitHandover}
-            </button>
+            </Button>
           )}
         </div>
         {error && (
@@ -209,10 +211,10 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             <span>{error}</span>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Handovers Table */}
-      <div className="col-12 card card-flush">
+      <Card className="shadow-none col-12 card card-flush">
         <div className="table-toolbar">
           <div className="row row-gap-2">
             <Wallet size={16} style={{ color: 'var(--primary)' }} />
@@ -276,7 +278,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                       <td className="num-right">
                         {h.status === 'pending' && (
                           <div className="table-actions">
-                            <button
+                            <Button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               disabled={verifyingId === h.id}
@@ -284,8 +286,8 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                             >
                               <Check size={14} />
                               {ct.verify}
-                            </button>
-                            <button
+                            </Button>
+                            <Button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               disabled={verifyingId === h.id}
@@ -293,7 +295,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                             >
                               <X size={14} />
                               {ct.reject}
-                            </button>
+                            </Button>
                           </div>
                         )}
                       </td>
@@ -343,32 +345,32 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                 {h.reference_note && <div className="cell-sub" style={{ marginBottom: 8 }}>{h.reference_note}</div>}
                 {canVerifyHandover && h.status === 'pending' && (
                   <div className="row row-gap-2" style={{ justifyContent: 'flex-end' }}>
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       disabled={verifyingId === h.id}
                       onClick={() => handleVerify(h.id, 'verified')}
                     >
                       <Check size={14} /> {ct.verify}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       disabled={verifyingId === h.id}
                       onClick={() => handleVerify(h.id, 'rejected')}
                     >
                       <X size={14} /> {ct.reject}
-                    </button>
+                    </Button>
                   </div>
                 )}
               </div>
             ))
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Cash Payments Ledger */}
-      <div className="col-12 card card-flush">
+      <Card className="shadow-none col-12 card card-flush">
         <div className="table-toolbar">
           <span className="cell-strong">{ct.cashPaymentsTitle}</span>
           <span className="pill-meta">{cashPayments.length}</span>
@@ -431,7 +433,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             ))
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Submit Handover Modal */}
       {showModal && (
@@ -439,7 +441,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
           <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2 className="modal-title">{ct.submitHandover}</h2>
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary btn-sm btn-icon"
                 onClick={() => setShowModal(false)}
@@ -447,7 +449,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                 aria-label={t.payments.cancel}
               >
                 <X size={16} />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleSubmitHandover}>
               {!isSelfOnly && (
@@ -501,17 +503,17 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
               )}
 
               <div className="modal-footer">
-                <button
+                <Button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => setShowModal(false)}
                   disabled={submitting}
                 >
                   {t.payments.cancel}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting ? ct.submitting : ct.confirmSubmit}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
