@@ -383,6 +383,9 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
 
   return (
     <div className="stack stack-gap-5">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{trText(lang, section === 'branches' ? 'nav.branches' : 'nav.settings')}</h1>
+      </div>
       {!isOwnerOrSuper && (
         <div className="row row-end">
           <span className="pill-meta">

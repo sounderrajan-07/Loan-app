@@ -30,6 +30,8 @@ export function usePathRoute() {
 
 export const PUBLIC_ROUTES = new Set([
   '/',
+  '/login',
+  '/customer-login',
   '/customer/login',
   '/staff/login',
   '/privacy',

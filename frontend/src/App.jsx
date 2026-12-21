@@ -30,7 +30,6 @@ import {
   Plus,
   UserPlus,
   ChevronDown,
-  Bell,
   X,
   Sun,
   Moon,
@@ -38,11 +37,13 @@ import {
   Wallet,
   PanelLeft,
 } from './components/icons';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
 import { ThemeToggle, useTheme } from './context/ThemeContext';
 import AuthScreen from './components/AuthScreen';
+import FinanceProLogo from './components/FinanceProLogo';
 import CustomerPortalView from './components/CustomerPortalView';
 import DashboardView from './components/DashboardView';
 import LoansView from './components/LoansView';
@@ -166,6 +167,11 @@ export default function App() {
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
+  const [mobileSearch, setMobileSearch] = useState('');
+  const [quickResults, setQuickResults] = useState(null);
+  const [loanDetailMobile, setLoanDetailMobile] = useState(false);
+  const [loanJumpId, setLoanJumpId] = useState(null);
+  const skipSearchResetRef = useRef(false);
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -224,6 +230,53 @@ export default function App() {
     };
   }, [sidebarOpen]);
 
+  // Mobile header search: reset per tab (unless a quick-result jump set it),
+  // and clear the loan-detail back state when leaving Loans.
+  useEffect(() => {
+    if (skipSearchResetRef.current) {
+      skipSearchResetRef.current = false;
+    } else {
+      setMobileSearch('');
+    }
+    setQuickResults(null);
+    if (activeTab !== 'loans') setLoanDetailMobile(false);
+  }, [activeTab]);
+
+  const SEARCHABLE_TABS = ['loans', 'customers', 'payments'];
+  useEffect(() => {
+    if (SEARCHABLE_TABS.includes(activeTab)) {
+      setQuickResults(null);
+      return undefined;
+    }
+    const q = mobileSearch.trim();
+    if (q.length < 2) {
+      setQuickResults(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const enc = encodeURIComponent(q);
+        const [loanData, customerData] = await Promise.all([
+          apiFetch(`/loans?search=${enc}`).catch(() => []),
+          apiFetch(`/customers?search=${enc}`).catch(() => []),
+        ]);
+        if (!cancelled) {
+          setQuickResults({
+            loans: Array.isArray(loanData) ? loanData.slice(0, 5) : [],
+            customers: Array.isArray(customerData) ? customerData.slice(0, 5) : [],
+          });
+        }
+      } catch {
+        if (!cancelled) setQuickResults(null);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mobileSearch, activeTab]);
+
   useEffect(() => {
     document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
     try {
@@ -238,7 +291,9 @@ export default function App() {
     const TITLE_KEYS = {
       '/': 'ui.page_title_home',
       '/customer/login': 'ui.page_title_customer_login',
+      '/customer-login': 'ui.page_title_customer_login',
       '/staff/login': 'ui.page_title_staff_login',
+      '/login': 'ui.page_title_staff_login',
       '/privacy': 'ui.page_title_privacy',
       '/terms': 'ui.page_title_terms',
       '/grievance': 'ui.page_title_grievance',
@@ -720,7 +775,7 @@ export default function App() {
       <AuthScreen
         lang={lang}
         setLang={setLang}
-        initialMode={routePath === '/staff/login' ? 'staff' : 'customer'}
+        initialMode={routePath === '/staff/login' || routePath === '/login' ? 'staff' : 'customer'}
         onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : '/customer/login')}
         onAuthenticated={async (_u, engine) => {
           if (engine) setDbEngine(engine);
@@ -788,20 +843,25 @@ export default function App() {
         aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
       >
         <div className="sidebar-brand">
-          <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
-          <div className="brand-text">
-            <div className="row row-gap-2 items-center">
-              <div className="brand-name">{BRAND.name}</div>
+          <div className="brand-lockup">
+            <div className="brand-mark">
+              {isDesktopCollapsed ? (
+                <FinanceProLogo variant="badge" size={32} />
+              ) : (
+                <FinanceProLogo variant="full" size={32} />
+              )}
+            </div>
+            <div className="brand-text">
               {effectiveRole === 'auditor' && (
                 <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
                   {trText(lang, 'ui.read_only')}
                 </span>
               )}
-            </div>
-            <div className="brand-sub tamil-text">
-              {navRole === 'super_admin'
-                ? `${trText(lang, 'ui.platform_console')} • ${BRAND.company}`
-                : (organization?.name || t.brandSub)}
+              <div className="brand-sub tamil-text">
+                {navRole === 'super_admin'
+                  ? `${trText(lang, 'ui.platform_console')} • ${BRAND.company}`
+                  : (organization?.name || t.brandSub)}
+              </div>
             </div>
           </div>
           <button
@@ -844,14 +904,6 @@ export default function App() {
                 aria-label={item.label}
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
-                {activeTab === item.id && (
-                  <motion.span
-                    layoutId="sidebar-active-indicator"
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
-                    transition={motionTransition(reducedMotion, SPRING.layout)}
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="nav-item-left relative">
                   <Icon size={18} strokeWidth={1.7} />
                   <span className="tamil-text">{item.label}</span>
@@ -886,14 +938,6 @@ export default function App() {
                     aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
-                    {activeTab === item.id && (
-                  <motion.span
-                    layoutId="sidebar-active-indicator"
-                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
-                    transition={motionTransition(reducedMotion, SPRING.layout)}
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="nav-item-left relative">
                       <Icon size={18} strokeWidth={1.7} />
                       <span className="tamil-text">{item.label}</span>
@@ -925,10 +969,10 @@ export default function App() {
                 <div className="sidebar-user-name">{user.name}</div>
                 <div className="sidebar-user-meta">
                   {effectiveRole === 'business_owner'
-                    ? `${user.name} • ${trText(lang, 'ui.business_owner_role')}`
+                    ? trText(lang, 'ui.business_owner_role')
                     : effectiveRole === 'auditor'
-                      ? `${user.name} • ${trText(lang, 'ui.internal_auditor_role')}`
-                      : `${user.name}${user.branch_name ? ` • ${user.branch_name}` : ''}`}
+                      ? trText(lang, 'ui.internal_auditor_role')
+                      : (user.branch_name || user.role || '')}
                 </div>
               </>
             )}
@@ -970,7 +1014,7 @@ export default function App() {
       </AnimatePresence>
 
       {/* Main Content */}
-      <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''} ${activeTab === 'dashboard' ? 'dashboard-shell' : ''}`}>
         <motion.header animate={{ scale: topbarScrolled && !reducedMotion ? 0.995 : 1 }} transition={motionTransition(reducedMotion, TWEEN.fast)} className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
           <div className="topbar-left">
             <button
@@ -983,7 +1027,73 @@ export default function App() {
             >
               <Menu size={19} strokeWidth={1.8} />
             </button>
+            {loanDetailMobile && activeTab === 'loans' ? (
+              <div className="mobile-header-back">
+                <button
+                  type="button"
+                  aria-label={trText(lang, 'ui.back')}
+                  onClick={() => setLoanDetailMobile(false)}
+                >
+                  <ArrowLeftIcon size={20} />
+                </button>
+                <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
+              </div>
+            ) : (
+              <FinanceProLogo variant="full" size={28} className="mobile-header-logo" />
+            )}
             <div key={activeTab} className="topbar-title tamil-text">{activeNavLabel}</div>
+            <form
+              role="search"
+              className="topbar-search-desktop"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <SearchIcon size={16} className="topbar-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                inputMode="search"
+                className="topbar-search-input"
+                value={mobileSearch}
+                onChange={(e) => setMobileSearch(e.target.value)}
+                placeholder={trText(lang, 'ui.search_placeholder')}
+                aria-label={trText(lang, 'ui.search')}
+              />
+              {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
+                <div className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
+                  {quickResults.loans.map((l) => (
+                    <button
+                      key={`dloan-${l.id}`}
+                      type="button"
+                      className="mobile-search-result"
+                      onClick={() => {
+                        skipSearchResetRef.current = true;
+                        setMobileSearch(l.loan_number);
+                        setActiveTab('loans');
+                        setQuickResults(null);
+                      }}
+                    >
+                      <span className="mobile-search-result-title tabular">{l.loan_number}</span>
+                      <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
+                    </button>
+                  ))}
+                  {quickResults.customers.map((c) => (
+                    <button
+                      key={`dcust-${c.id}`}
+                      type="button"
+                      className="mobile-search-result"
+                      onClick={() => {
+                        skipSearchResetRef.current = true;
+                        setMobileSearch(c.full_name);
+                        setActiveTab('customers');
+                        setQuickResults(null);
+                      }}
+                    >
+                      <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
+                      <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </form>
           </div>
 
           <div className="topbar-right">
@@ -1004,7 +1114,7 @@ export default function App() {
                     aria-haspopup="true"
                     aria-expanded={notifOpen}
                   >
-                    <Bell size={16} strokeWidth={1.75} />
+                    <BellIcon size={18} />
                     {notifications.length > 0 && <span className="icon-btn-dot" />}
                   </button>
                 </DropdownMenuTrigger>
@@ -1126,6 +1236,29 @@ export default function App() {
                     <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
                   </DropdownMenuItem>
                   <DropdownMenuSeparator className="dropdown-divider" />
+                  <div className="profile-lang-row">
+                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
+                    <div className="lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                      <button
+                        type="button"
+                        className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+                        onClick={() => setLang('en')}
+                        aria-label={trText(lang, 'ui.switch_to_english')}
+                        aria-pressed={lang === 'en'}
+                      >
+                        EN
+                      </button>
+                      <button
+                        type="button"
+                        className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                        onClick={() => setLang('ta')}
+                        aria-label={trText(lang, 'ui.switch_to_tamil')}
+                        aria-pressed={isTamil(lang)}
+                      >
+                        தமிழ்
+                      </button>
+                    </div>
+                  </div>
                   <div className="menu-label">{trText(lang, 'ui.theme')}</div>
                   <div className="theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
                     <button
@@ -1173,9 +1306,61 @@ export default function App() {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+
+          {/* Mobile search pill (Row 2, < 768px only) */}
+          <div className="mobile-search-row">
+            <form role="search" onSubmit={(e) => e.preventDefault()} className="mobile-search-form">
+              <SearchIcon size={18} className="mobile-search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                inputMode="search"
+                className="mobile-search-input"
+                value={mobileSearch}
+                onChange={(e) => setMobileSearch(e.target.value)}
+                placeholder={trText(lang, 'ui.search_placeholder')}
+                aria-label={trText(lang, 'ui.search')}
+              />
+            </form>
+            {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
+              <div className="mobile-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
+                {quickResults.loans.map((l) => (
+                  <button
+                    key={`loan-${l.id}`}
+                    type="button"
+                    className="mobile-search-result"
+                    onClick={() => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(l.loan_number);
+                      setActiveTab('loans');
+                      setQuickResults(null);
+                    }}
+                  >
+                    <span className="mobile-search-result-title tabular">{l.loan_number}</span>
+                    <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
+                  </button>
+                ))}
+                {quickResults.customers.map((c) => (
+                  <button
+                    key={`cust-${c.id}`}
+                    type="button"
+                    className="mobile-search-result"
+                    onClick={() => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(c.full_name);
+                      setActiveTab('customers');
+                      setQuickResults(null);
+                    }}
+                  >
+                    <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
+                    <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </motion.header>
 
-        <main className="workspace">
+        <main className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''}`}>
           {supportNotice && !isManagingTenant && (
             <div
               className="alert alert-danger row row-between row-gap-2"
@@ -1244,6 +1429,10 @@ export default function App() {
                 onOpenCreateLoan={() => setShowCreateLoan(true)}
                 onOpenRecordPayment={() => handleOpenRecordPayment(null)}
                 onOpenAddCustomer={() => setShowAddCustomer(true)}
+                onOpenLoan={(loanId) => {
+                  setLoanJumpId(loanId);
+                  setActiveTab('loans');
+                }}
               />
             </RequirePermission>
           )}
@@ -1255,6 +1444,11 @@ export default function App() {
                 onOpenCreateLoan={() => setShowCreateLoan(true)}
                 onOpenRecordPayment={handleOpenRecordPayment}
                 onOpenQuickReminder={handleOpenQuickReminder}
+                searchQuery={mobileSearch}
+                onSearchQueryChange={setMobileSearch}
+                jumpLoanId={loanJumpId}
+                mobileDetailOpen={loanDetailMobile}
+                onMobileDetailOpenChange={setLoanDetailMobile}
               />
             </RequirePermission>
           )}
@@ -1264,6 +1458,8 @@ export default function App() {
                 lang={lang}
                 refreshKey={refreshKey}
                 onOpenAddCustomer={() => setShowAddCustomer(true)}
+                searchQuery={mobileSearch}
+                onSearchQueryChange={setMobileSearch}
               />
             </RequirePermission>
           )}
@@ -1274,6 +1470,7 @@ export default function App() {
                 refreshKey={refreshKey}
                 onOpenRecordPayment={() => handleOpenRecordPayment(null)}
                 onDataChanged={triggerRefresh}
+                searchQuery={mobileSearch}
               />
             </RequirePermission>
           )}

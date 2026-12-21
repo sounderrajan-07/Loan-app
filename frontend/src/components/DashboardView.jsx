@@ -20,7 +20,10 @@ import { apiFetch } from '../api/client';
 import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
-import { LineChart, DonutChart, Sparkline } from './ui/charts';
+import { DonutChart } from './ui/charts';
+import { motion } from 'motion/react';
+import { PieChart } from 'lucide-react';
+import { DUR, EASE } from '../lib/motion';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -38,6 +41,7 @@ export default function DashboardView({
   onOpenRecordPayment,
   onOpenCreateLoan,
   onOpenAddCustomer,
+  onOpenLoan,
 }) {
   const { can, user, organization, approvalLimit } = useWorkspace();
   const t = translations[lang];
@@ -89,15 +93,77 @@ export default function DashboardView({
     return trFormat(lang, 'ui.good_evening_greeting', { name: displayName });
   }, [lang, user, organization]);
 
-  // Portfolio trend (synthesized from recent payments to keep logic-free & no mock schema changes)
-  const collectionTrend = useMemo(() => {
-    if (!data?.recent_payments) return [0];
-    const pts = data.recent_payments
-      .slice(0, 7)
-      .map((p) => Number(p.amount || 0))
-      .reverse();
-    return pts.length ? pts : [0];
+  // Collections by day over the last 7 days ending on the latest payment date.
+  // The dashboard summary only carries the 5 newest payments, so pull the full
+  // payments feed (same endpoint PaymentsView uses) and fall back to it.
+  const [weekPayments, setWeekPayments] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch('/payments')
+      .then((rows) => {
+        if (!cancelled) setWeekPayments(Array.isArray(rows) ? rows : []);
+      })
+      .catch(() => {
+        if (!cancelled) setWeekPayments([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const weekBars = useMemo(() => {
+    const dayKey = (d) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const source = (weekPayments && weekPayments.length ? weekPayments : data?.recent_payments || []).filter(
+      (p) => p.status !== 'reversed'
+    );
+    const anchor = new Date();
+    anchor.setHours(0, 0, 0, 0);
+    const anchorKey = dayKey(anchor);
+    const start = new Date(anchor);
+    start.setDate(anchor.getDate() - 6);
+    const totals = new Map();
+    source.forEach((p) => {
+      const key = String(p.payment_date || '').slice(0, 10);
+      totals.set(key, (totals.get(key) || 0) + Number(p.amount || 0));
+    });
+    const days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(start);
+      date.setDate(start.getDate() + i);
+      return {
+        date,
+        key: dayKey(date),
+        label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
+        total: totals.get(dayKey(date)) || 0,
+        isFuture: false,
+        isToday: dayKey(date) === anchorKey,
+      };
+    });
+    const collected = days.filter((d) => d.total > 0);
+    const maxCollected = Math.max(0, ...collected.map((d) => d.total));
+    const scaleMax = Math.max(maxCollected, 1);
+    return days.map((d) => ({
+      ...d,
+      heightPct: d.total > 0 ? Math.max(14, (d.total / scaleMax) * 100) : 14,
+      isPeak: d.total === maxCollected && maxCollected > 0,
+    }));
+  }, [data, lang, weekPayments]);
+
+  const topPromise = useMemo(() => {
+    const list = data?.pending_promises || [];
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    return (
+      list.find((p) => p.status === 'pending' && String(p.promised_date || '').slice(0, 10) === todayKey) ||
+      list.find((p) => p.status === 'pending') ||
+      null
+    );
   }, [data]);
+
+  const overdueDues = useMemo(
+    () => (data?.upcoming_dues || []).filter((d) => d.status === 'overdue'),
+    [data]
+  );
 
   if (!data) {
     return (
@@ -145,7 +211,7 @@ export default function DashboardView({
   const statusDonutTotal = statusDonut.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
   return (
-    <Stagger className="grid-12">
+    <Stagger className="grid-12 kpi-grid">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
           <h2
@@ -154,7 +220,7 @@ export default function DashboardView({
               margin: 0,
               fontSize: 20,
               fontWeight: 600,
-              lineHeight: 1.3,
+              lineHeight: 1.25,
               letterSpacing: '-0.015em',
               color: 'var(--text-primary)',
             }}
@@ -164,7 +230,7 @@ export default function DashboardView({
           <p
             className="tamil-text"
             style={{
-              margin: '2px 0 0',
+              margin: '4px 0 0',
               fontSize: 13,
               color: 'var(--text-secondary)',
             }}
@@ -177,19 +243,19 @@ export default function DashboardView({
             className="page-actions desktop-only flex flex-wrap items-center gap-3"
           >
             {can('customers', 'create') && !isAgent && (
-              <Button className="btn btn-secondary" onClick={onOpenAddCustomer}>
+              <Button className="btn btn-secondary dashboard-action-btn dashboard-action-outline" onClick={onOpenAddCustomer}>
                 <UserPlus size={16} strokeWidth={1.8} />
                 {t.actions.addCustomer}
               </Button>
             )}
             {can('payments', 'create') && (
-              <button className={isAgent ? 'btn btn-primary' : 'btn btn-secondary'} onClick={() => onOpenRecordPayment(null)}>
+              <button className={isAgent ? 'btn btn-primary dashboard-action-btn' : 'btn btn-secondary dashboard-action-btn dashboard-action-outline'} onClick={() => onOpenRecordPayment(null)}>
                 <IndianRupee size={16} strokeWidth={1.8} />
                 {t.actions.recordPayment}
               </button>
             )}
             {can('loans', 'create') && !isAgent && (
-              <Button className="btn btn-primary" onClick={onOpenCreateLoan}>
+              <Button className="btn btn-primary dashboard-action-btn dashboard-action-fill" onClick={onOpenCreateLoan}>
                 <Plus size={16} strokeWidth={2} />
                 {isOfficer ? (trText(lang, 'ui.new_application')) : t.actions.createLoan}
               </Button>
@@ -368,39 +434,37 @@ export default function DashboardView({
 
       {/* KPI row */}
       <StaggerItem className="col-3">
-      <Card className="shadow-none card kpi-card kpi-hero">
+      <Card
+        className="shadow-none card kpi-card kpi-hero kpi-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={trText(lang, 'ui.hero_kpi_action')}
+        onClick={() => onNavigate('loans')}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate('loans'); } }}
+      >
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.principal_disbursed')}</div>
             <div className="kpi-value"><INR amount={kpis.total_disbursed} /></div>
           </div>
-          <div className="row row-gap-2">
-            <div className="kpi-icon"><IndianRupee size={17} strokeWidth={1.8} /></div>
-            <button
-              type="button"
-              className="kpi-action"
-              onClick={() => onNavigate('loans')}
-              aria-label={trText(lang, 'ui.hero_kpi_action')}
-            >
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
         </div>
-        <div className="split-row">
-          <div className="split-item">
-            <span className="split-label">{trText(lang, 'ui.principal_out')}</span>
-            <Money amount={kpis.principal_outstanding} tone="outstanding" className="split-value" style={{ color: '#FFFFFF' }} />
-          </div>
-          <div className="split-item">
-            <span className="split-label">{trText(lang, 'ui.interest_out')}</span>
-            <Money amount={kpis.interest_outstanding} tone="outstanding" className="split-value" style={{ color: '#FFFFFF' }} />
-          </div>
+        <div className="kpi-foot kpi-hero-foot">
+          <span className="whitespace-nowrap">{trText(lang, 'ui.principal_out')} {formatINR(kpis.principal_outstanding)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="whitespace-nowrap">{trText(lang, 'ui.interest_out')} {formatINR(kpis.interest_outstanding)}</span>
         </div>
       </Card>
       </StaggerItem>
 
       <StaggerItem className="col-3">
-      <Card className="shadow-none card kpi-card">
+      <Card
+        className="shadow-none card kpi-card kpi-standard kpi-collected kpi-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={trText(lang, 'ui.kpi_action')}
+        onClick={() => onNavigate('payments')}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate('payments'); } }}
+      >
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.totalCollected}</div>
@@ -408,25 +472,26 @@ export default function DashboardView({
               <Money amount={kpis.total_collected} animateCount tone="received" decimals />
             </div>
           </div>
-          <div className="row row-gap-2">
-            <div className="kpi-icon success"><CheckCircle2 size={17} strokeWidth={1.8} /></div>
-            <button type="button" className="kpi-action" onClick={() => onNavigate('payments')} aria-label={trText(lang, 'ui.kpi_action')}>
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
         </div>
         <div className="kpi-bar-track">
-          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--text-muted)' }} />
+          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--money-received)' }} />
         </div>
-        <div className="kpi-foot">
+        <div className="kpi-foot kpi-meta-stack">
           <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}% {trText(lang, 'ui.collected')}</span>
-          <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} • {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
+          <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} · {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
       </StaggerItem>
 
       <StaggerItem className="col-3">
-      <Card className="shadow-none card kpi-card">
+      <Card
+        className="shadow-none card kpi-card kpi-standard kpi-overdue kpi-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={trText(lang, 'ui.kpi_action')}
+        onClick={() => onNavigate('loans')}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate('loans'); } }}
+      >
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{t.kpis.overdueAmount}</div>
@@ -434,69 +499,164 @@ export default function DashboardView({
               <Money amount={kpis.overdue_amount} tone="overdue" decimals animateCount />
             </div>
           </div>
-          <div className="row row-gap-2">
-            <div className={`kpi-icon ${kpis.overdue_amount > 0 ? 'danger' : 'neutral'}`}>
-              <AlertTriangle size={17} strokeWidth={1.8} />
-            </div>
-            <button type="button" className="kpi-action" onClick={() => onNavigate('loans')} aria-label={trText(lang, 'ui.kpi_action')}>
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
         </div>
         <div className="kpi-bar-track">
-          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, overduePct)}%`, background: 'var(--text-muted)' }} />
+          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, overduePct)}%`, background: 'var(--money-overdue)' }} />
         </div>
         <div className="kpi-foot">
-          {kpis.overdue_loans} {trText(lang, 'ui.accounts')} • {kpis.overdue_installments} EMIs
+          {kpis.overdue_loans} {trText(lang, 'ui.accounts')} · {kpis.overdue_installments} EMIs
         </div>
       </Card>
       </StaggerItem>
 
       <StaggerItem className="col-3">
-      <Card className="shadow-none card kpi-card">
+      <Card
+        className="shadow-none card kpi-card kpi-standard kpi-expected kpi-clickable"
+        role="button"
+        tabIndex={0}
+        aria-label={trText(lang, 'ui.kpi_action')}
+        onClick={() => onNavigate('payments')}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigate('payments'); } }}
+      >
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
             <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals animateCount /></div>
           </div>
-          <div className="row row-gap-2">
-            <div className="kpi-icon"><CalendarClock size={17} strokeWidth={1.8} /></div>
-            <button type="button" className="kpi-action" onClick={() => onNavigate('payments')} aria-label={trText(lang, 'ui.kpi_action')}>
-              <ArrowUpRight size={16} />
-            </button>
-          </div>
         </div>
-        <Sparkline data={collectionTrend} width={220} height={36} color="var(--primary)" />
+        <div className="kpi-bar-track">
+          <div className="kpi-bar-fill" style={{ width: '100%', background: 'var(--primary)' }} />
+        </div>
         <div className="kpi-foot">
-          {upcoming_dues.length} {trText(lang, 'ui.dues')} • {kpis.total_customers} {t.kpis.customers}
+          {upcoming_dues.length} {trText(lang, 'ui.dues')} · {kpis.total_customers} {t.kpis.customers}
         </div>
       </Card>
       </StaggerItem>
 
-      {/* Collection trend chart */}
-      <Card className="shadow-none col-8 card">
-        <div className="card-header">
+      {/* Collections this week */}
+      <Card className="shadow-none col-8 card dashboard-collection-chart">
+        <div className="card-header" style={{ marginBottom: 0 }}>
           <div>
             <h3 className="card-title">
               <Activity size={18} style={{ color: 'var(--primary)' }} />
-              {trText(lang, 'ui.recent_collection_trend')}
+              {trText(lang, 'ui.collections_this_week')}
             </h3>
             <div className="card-subtitle">
-              {trText(lang, 'ui.latest_recorded_repayments')}
+              {trText(lang, 'ui.chart_solid_hatched')}
             </div>
           </div>
-          <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
-            {trText(lang, 'ui.view_all')} <ArrowUpRight size={14} />
-          </Button>
         </div>
-        <LineChart
-          labels={recent_payments.slice(0, 7).reverse().map((p) => String(p.payment_date || '').slice(5, 10))}
-          series={[{ name: trText(lang, 'ui.collected'), color: 'var(--primary)', data: collectionTrend }]}
-          height={220}
-          lang={lang}
-          ariaLabel={trText(lang, 'ui.dash_chart_collection_trend')}
-          formatValue={(v) => formatCompactINR(v)}
-        />
+        <div className="week-chart" role="img" aria-label={trText(lang, 'ui.collections_this_week')}>
+          {weekBars.map((d, i) => (
+            <div key={d.key} className="week-bar-col">
+              <div className="week-bar-wrap">
+                {d.isPeak && !d.isFuture && (
+                  <span className="week-bar-tip tabular">{formatCompactINR(d.total)}</span>
+                )}
+                <motion.div
+                  className={d.total > 0 ? 'week-bar week-bar-solid' : d.isFuture ? 'week-bar hatched-bar' : 'week-bar week-bar-baseline'}
+                  style={{
+                    height: `${Math.max(8, d.heightPct)}%`,
+                    background: d.total > 0 && !d.isFuture
+                      ? d.isToday
+                        ? 'linear-gradient(180deg, var(--accent-highlight), var(--primary-hover))'
+                        : 'linear-gradient(180deg, var(--accent-highlight), var(--primary))'
+                      : undefined,
+                    transformOrigin: 'bottom',
+                  }}
+                  initial={{ scaleY: 0.15, opacity: 0.3 }}
+                  whileInView={{ scaleY: 1, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
+                />
+              </div>
+              <span className={`week-bar-day${d.isToday ? ' week-bar-day-today' : ''}`}>{d.label}</span>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      {/* Promise-to-Pay today */}
+      <Card className="shadow-none col-4 card dashboard-promise-card">
+        <div className="card-header" style={{ marginBottom: 0 }}>
+          <h3 className="card-title">
+            <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
+            {trText(lang, 'ui.promise_to_pay_today')}
+          </h3>
+        </div>
+        {topPromise ? (
+          <>
+            <div className="dashboard-promise-name tamil-text">
+              {isTamil(lang) && topPromise.tamil_name ? topPromise.tamil_name : topPromise.full_name}
+            </div>
+            <div className="dashboard-promise-amount tabular">
+              {formatINR(topPromise.promised_amount)}
+              {String(topPromise.promised_date || '').includes('T')
+                ? ` · ${String(topPromise.promised_date).slice(11, 16)}`
+                : ` · ${String(topPromise.promised_date || '').slice(0, 10)}`}
+            </div>
+            <div className="dashboard-promise-sub tabular">
+              {topPromise.loan_number}
+              {(() => {
+                const n = upcoming_dues.filter((d) => d.loan_id === topPromise.loan_id && d.status === 'overdue').length;
+                return n > 0 ? ` · ${n} ${t.status.overdue}` : '';
+              })()}
+            </div>
+            <div className="dashboard-call-wrap">
+              {topPromise.phone ? (
+                <a className="btn btn-primary dashboard-call-btn" href={`tel:${topPromise.phone}`}>
+                  {trText(lang, 'ui.call_now')}
+                </a>
+              ) : (
+                <Button
+                  className="btn btn-primary dashboard-call-btn"
+                  onClick={() => onOpenQuickReminder(topPromise.loan_id, 'firm')}
+                >
+                  {trText(lang, 'ui.call_now')}
+                </Button>
+              )}
+            </div>
+          </>
+        ) : (
+          <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
+        )}
+      </Card>
+
+      {/* Overdue queue */}
+      <Card className="shadow-none col-8 card">
+        <div className="card-header">
+          <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
+          <span className="text-xs muted tabular">
+            {overdueDues.length} of {kpis.overdue_installments} EMIs
+          </span>
+        </div>
+        {overdueDues.length === 0 ? (
+          <EmptyState title={trText(lang, 'ui.overdue_empty')} />
+        ) : (
+          <div className="overdue-list">
+            {overdueDues.map((d) => {
+              const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
+              const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
+              const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
+              const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="overdue-row"
+                  onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
+                >
+                  <span className="overdue-avatar" aria-hidden="true">{initials}</span>
+                  <span className="overdue-row-main">
+                    <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
+                    <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
+                  </span>
+                  <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Card>
 
       {/* Loan status donut */}
@@ -504,7 +664,7 @@ export default function DashboardView({
         <Card className="shadow-none col-4 card">
           <div className="card-header">
             <h3 className="card-title">
-              <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
+              <PieChart size={18} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.loan_status_mix')}
             </h3>
           </div>
@@ -519,168 +679,6 @@ export default function DashboardView({
           </div>
         </Card>
       )}
-
-      {/* Actionable dues queue */}
-      <Card className="shadow-none col-8 card card-flush">
-        <div className="card-header" style={{ margin: 0, padding: 'var(--space-4) var(--space-4) var(--space-3)' }}>
-          <div>
-            <h3 className="card-title">
-              {trText(lang, 'ui.actionable_dues_overdue_queue')}
-            </h3>
-            <div className="card-subtitle">
-              {trText(lang, 'ui.send_instant_english_tamil_reminders_directly_fr')}
-            </div>
-          </div>
-          <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-            {trText(lang, 'ui.view_all_loans')} <ArrowUpRight size={14} />
-          </Button>
-        </div>
-        <div className="table-wrap desktop-table-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>{trText(lang, 'ui.loan_borrower')}</th>
-                <th>{trText(lang, 'ui.due_date')}</th>
-                <th className="num-right">{trText(lang, 'ui.principal_interest')}</th>
-                <th>{trText(lang, 'ui.status')}</th>
-                <th className="num-right">{trText(lang, 'ui.action_2')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {upcoming_dues.map((d) => (
-                <tr key={d.id}>
-                  <td className="table-name-cell">
-                    <div className="cell-strong table-nowrap">{d.loan_number}</div>
-                    <div className="cell-sub tamil-text" title={isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}>
-                      {isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}
-                    </div>
-                  </td>
-                  <td className="tabular table-nowrap">{String(d.due_date).slice(0, 10)}</td>
-                  <td className="num-right">
-                    <Money amount={d.total_due} status={d.status} className="cell-strong" />
-                    <div className="cell-sub tabular">
-                      {trText(lang, 'ui.dash_p_short')} {formatINR(d.principal_due)} | {trText(lang, 'ui.dash_i_short')} {formatINR(d.interest_due)}
-                    </div>
-                  </td>
-                  <td className="table-nowrap">
-                    <span className={`badge badge-dot badge-${d.status}`}>
-                      {t.status[d.status] || d.status}
-                    </span>
-                  </td>
-                  <td className="num-right">
-                    <div className="table-actions">
-                      <Button
-                        className="btn btn-secondary btn-sm nowrap"
-                        title={t.actions.sendReminder}
-                        onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
-                      >
-                        <MessageSquare size={14} strokeWidth={1.7} />
-                        <span>{trText(lang, 'ui.remind_2')}</span>
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-              {upcoming_dues.length === 0 && (
-                <tr>
-                  <td colSpan={5}>
-                    <EmptyState title={trText(lang, 'ui.all_installments_are_up_to_date')} />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="mobile-card-list" style={{ padding: '0 var(--space-4) var(--space-4)' }}>
-          {upcoming_dues.length === 0 ? (
-            <EmptyState title={trText(lang, 'ui.all_installments_are_up_to_date')} />
-          ) : (
-            upcoming_dues.map((d) => (
-              <div key={`m-due-${d.id}`} className="list-item">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, marginBottom: 6 }}>
-                  <div style={{ minWidth: 0 }}>
-                    <div className="cell-strong">{d.loan_number}</div>
-                    <div className="cell-sub tamil-text">{isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name}</div>
-                  </div>
-                  <span className={`badge badge-dot badge-${d.status}`}>{t.status[d.status] || d.status}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 6, borderTop: '1px solid var(--border-inner)' }}>
-                  <div>
-                    <Money amount={d.total_due} status={d.status} className="cell-strong" />
-                    <div className="cell-sub tabular">{String(d.due_date).slice(0, 10)}</div>
-                  </div>
-                  <Button
-                    className="btn btn-secondary btn-sm nowrap"
-                    onClick={() => onOpenQuickReminder(d.loan_id, d.status === 'overdue' ? 'firm' : 'polite')}
-                  >
-                    <MessageSquare size={14} strokeWidth={1.7} />
-                    <span>{trText(lang, 'ui.remind_2')}</span>
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </Card>
-
-      {/* Right column: promises + recent payments */}
-      <div className="col-4 stack stack-gap-4">
-        <Card className="shadow-none card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
-              {trText(lang, 'ui.promise_to_pay_follow_ups_2')}
-            </h3>
-            <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('communications')}>
-              {trText(lang, 'ui.hub')}
-            </Button>
-          </div>
-          {pending_promises.length === 0 ? (
-            <p className="muted text-sm">{trText(lang, 'ui.no_pending_payment_promises')}</p>
-          ) : (
-            <div className="stack stack-gap-3">
-              {pending_promises.map((p) => (
-                <div key={p.id} className={`list-item ${p.status === 'pending' ? 'warning' : ''}`}>
-                  <div className="row row-between">
-                    <span className="font-semibold text-md tamil-text">
-                      {isTamil(lang) && p.tamil_name ? p.tamil_name : p.full_name}
-                    </span>
-                    <Money amount={p.promised_amount} status={p.status || 'pending'} className="font-semibold" />
-                  </div>
-                  <div className="row row-between" style={{ marginTop: 6 }}>
-                    <span className="muted text-sm">{p.loan_number}</span>
-                    <Badge className="badge badge-pending">{trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}</Badge>
-                  </div>
-                  {p.notes && <div className="muted text-sm mt-1">{p.notes}</div>}
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-
-        <Card className="shadow-none card">
-          <div className="card-header">
-            <h3 className="card-title">{trText(lang, 'ui.recent_collections')}</h3>
-            <Button className="btn btn-ghost btn-sm" onClick={() => onNavigate('payments')}>
-              {trText(lang, 'ui.all')}
-            </Button>
-          </div>
-          <div className="stack stack-gap-3">
-            {recent_payments.map((pay) => (
-              <div key={pay.id} className="row row-between" style={{ paddingBottom: 12, borderBottom: '1px solid var(--border-inner)' }}>
-                <div className="stack gap-[2px]">
-                  <div className="font-semibold text-md">{pay.full_name}</div>
-                  <div className="muted text-xs">
-                    {pay.receipt_number} • {formatPaymentMode(pay.payment_mode, lang)} • {String(pay.payment_date).slice(0, 10)}
-                  </div>
-                </div>
-                <Money amount={pay.amount} tone="received" prefix="+" className="font-semibold" />
-              </div>
-            ))}
-          </div>
-        </Card>
-      </div>
     </Stagger>
   );
 }

@@ -48,6 +48,9 @@ export default function CalculatorView({ lang }) {
 
   return (
     <div className="grid-12">
+      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{trText(lang, 'nav.calculator')}</h1>
+      </div>
       {isReadOnlyMode && (
         <div className="col-12 alert alert-info" role="status">
           {trText(lang, 'ui.calculator_read_only_notice')}

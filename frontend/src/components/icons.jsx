@@ -10,6 +10,7 @@ import {
   faArrowUpRightFromSquare,
   faChartColumn,
   faBell,
+  faBriefcase,
   faBuilding,
   faCalculator,
   faCalendar,
@@ -119,6 +120,7 @@ export const ArrowRightCircle = makeFaIcon(faCircleArrowRight);
 export const ArrowUpRight = makeFaIcon(faArrowUpRightFromSquare);
 export const BarChart3 = makeFaIcon(faChartColumn);
 export const Bell = makeFaIcon(faBell, faBellRegular);
+export const Briefcase = makeFaIcon(faBriefcase);
 export const Building2 = makeFaIcon(faBuilding, faBuildingRegular);
 export const Calculator = makeFaIcon(faCalculator);
 export const Calendar = makeFaIcon(faCalendar, faCalendarRegular);

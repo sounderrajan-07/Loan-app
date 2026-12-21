@@ -1,14 +1,29 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Eye, EyeOff, ShieldCheck, MessageSquare, FileText } from './icons';
+import { ShieldAlert, Eye, EyeOff, ShieldCheck, MessageSquare, FileText, User, Lock, ArrowRight, ArrowLeft } from './icons';
 import { apiFetch, setToken } from '../api/client';
 import { ThemeToggle } from '../context/ThemeContext';
-import { trText, isTamil, BRAND } from '../i18n/translations';
+import { trText, isTamil } from '../i18n/translations';
 import { COMPANY, companyValue } from '../config/company';
 import { navigate } from '../lib/router';
+import FinanceProLogo from './FinanceProLogo';
+import RupeeScattering from './RupeeScattering';
 
 export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, lang, setLang, initialMode = 'customer', onModeChange }) {
   const [loginMode, setLoginMode] = useState(initialMode === 'staff' ? 'staff' : 'customer');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => {
+    try {
+      return localStorage.getItem('fp_remember_email') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [rememberMe, setRememberMe] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem('fp_remember_email'));
+    } catch {
+      return false;
+    }
+  });
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -71,6 +86,12 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
         body: JSON.stringify({ email: email.trim(), password }),
       });
       setToken(data.token);
+      try {
+        if (rememberMe) localStorage.setItem('fp_remember_email', email.trim());
+        else localStorage.removeItem('fp_remember_email');
+      } catch {
+        // Ignore storage errors
+      }
       onAuthenticated(data.user, data.dbEngine);
     } catch (err) {
       setError(err.message);
@@ -82,7 +103,17 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
   const supportPhone = companyValue('phone');
 
   return (
-    <div className="auth-shell relative isolate flex flex-col items-center justify-center min-h-screen bg-[var(--bg-main)] p-5">
+    <div className="auth-shell">
+      <RupeeScattering />
+      <button
+        type="button"
+        className="auth-home-pill"
+        onClick={() => navigate('/')}
+        aria-label={trText(lang, 'ui.back_home')}
+      >
+        <ArrowLeft size={14} aria-hidden="true" />
+        {trText(lang, 'ui.back_home')}
+      </button>
       <div className="auth-top-controls" style={{ position: 'fixed', top: 20, right: 24, display: 'flex', alignItems: 'center', gap: 8, zIndex: 10 }}>
         <div className="lang-toggle" role="group" aria-label={isTamil(lang) ? trText(lang, 'ui.switch_to_english') : trText(lang, 'ui.switch_to_tamil')}>
           <button type="button" className={`lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
@@ -94,14 +125,20 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
       <div className="auth-layout">
         <aside className="auth-brand-panel">
           <div className="auth-brand-mark">
-            <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#004FCB" /><g fill="#FFFFFF"><rect x="6" y="6" width="8" height="8" rx="2" /><rect x="17" y="6" width="9" height="8" rx="2" /><rect x="6" y="17" width="8" height="9" rx="2" /><rect x="17" y="17" width="9" height="9" rx="2" /></g></svg>
-            <span className="auth-brand-name">{BRAND.name}</span>
+            <FinanceProLogo variant="full" size={40} showTagline />
           </div>
-          <p className="tamil-text auth-brand-tagline">{trText(lang, 'ui.public_tagline')}</p>
+          <div className="auth-brand-copy">
+            <h2 className="tamil-text auth-brand-headline">
+              {trText(lang, loginMode === 'customer' ? 'ui.auth_customer_headline' : 'ui.auth_staff_headline')}
+            </h2>
+            <p className="tamil-text auth-brand-tagline">
+              {trText(lang, loginMode === 'customer' ? 'ui.auth_customer_intro' : 'ui.auth_staff_intro')}
+            </p>
+          </div>
           <ul className="auth-trust-list">
-            <li><FileText size={18} /><span className="tamil-text">{trText(lang, 'ui.home_trust_charges')}</span></li>
-            <li><MessageSquare size={18} /><span className="tamil-text">{trText(lang, 'ui.home_trust_support')}</span></li>
-            <li><ShieldCheck size={18} /><span className="tamil-text">{trText(lang, 'ui.home_trust_secure')}</span></li>
+            <li><span className="auth-trust-icon"><FileText size={20} /></span><span className="tamil-text">{trText(lang, loginMode === 'customer' ? 'ui.auth_customer_balance' : 'ui.auth_staff_records')}</span></li>
+            <li><span className="auth-trust-icon"><MessageSquare size={20} /></span><span className="tamil-text">{trText(lang, loginMode === 'customer' ? 'ui.auth_customer_emi' : 'ui.auth_staff_collections')}</span></li>
+            <li><span className="auth-trust-icon"><ShieldCheck size={20} /></span><span className="tamil-text">{trText(lang, loginMode === 'customer' ? 'ui.auth_customer_receipts' : 'ui.auth_staff_reports')}</span></li>
           </ul>
           {supportPhone && <p className="tamil-text text-sm">{trText(lang, 'ui.contact_phone_label')}: {COMPANY.phone}</p>}
           <nav className="auth-legal-links" aria-label="Legal">
@@ -113,15 +150,14 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
 
         <div className="card relative z-[1] auth-card">
           <div className="auth-brand-mark auth-card-brand">
-            <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#004FCB" /><g fill="#FFFFFF"><rect x="6" y="6" width="8" height="8" rx="2" /><rect x="17" y="6" width="9" height="8" rx="2" /><rect x="6" y="17" width="8" height="9" rx="2" /><rect x="17" y="17" width="9" height="9" rx="2" /></g></svg>
-            <span className="auth-brand-name">{BRAND.name}</span>
+            <FinanceProLogo variant="full" size={36} />
           </div>
 
           <h1 className="tamil-text auth-card-title">
             {loginMode === 'customer' ? trText(lang, 'ui.customer_portal') : trText(lang, 'ui.admin_team_login')}
           </h1>
           <p className="tamil-text auth-card-sub">
-            {loginMode === 'customer' ? trText(lang, 'ui.sign_in_with_your_registered_mobile_number') : trText(lang, 'ui.sign_in_to_financepro')}
+            {loginMode === 'customer' ? trText(lang, 'ui.sign_in_with_your_registered_mobile_number') : trText(lang, 'ui.auth_staff_signin_sub')}
           </p>
 
           {error && (
@@ -135,34 +171,40 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             {loginMode === 'staff' ? (
               <div className="form-group">
                 <label className="form-label tamil-text" htmlFor="auth-email">{trText(lang, 'ui.email')}</label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="email"
-                  className="input"
-                  placeholder={trText(lang, 'ui.email_placeholder')}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.email)}
-                  aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
-                />
+                <div className="auth-input-wrap">
+                  <User size={18} className="auth-field-icon" aria-hidden="true" />
+                  <input
+                    id="auth-email"
+                    type="email"
+                    autoComplete="email"
+                    className="input auth-input-with-icon"
+                    placeholder={trText(lang, 'ui.email_placeholder')}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    aria-describedby={fieldErrors.email ? 'auth-email-error' : undefined}
+                  />
+                </div>
                 {fieldErrors.email && <p id="auth-email-error" className="field-error tamil-text">{fieldErrors.email}</p>}
               </div>
             ) : (
               <div className="form-group">
                 <label className="form-label tamil-text" htmlFor="auth-phone">{trText(lang, 'ui.mobile_number_10_digits')}</label>
-                <input
-                  id="auth-phone"
-                  type="tel"
-                  inputMode="numeric"
-                  autoComplete="tel"
-                  className="input"
-                  placeholder={trText(lang, 'ui.mobile_placeholder_fictional')}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  aria-invalid={Boolean(fieldErrors.phone)}
-                  aria-describedby={fieldErrors.phone ? 'auth-phone-error' : undefined}
-                />
+                <div className="auth-phone-wrap">
+                  <span className="auth-phone-prefix" aria-hidden="true">+91</span>
+                  <input
+                    id="auth-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel"
+                    className="input"
+                    placeholder={trText(lang, 'ui.mobile_placeholder_fictional')}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.phone)}
+                    aria-describedby={fieldErrors.phone ? 'auth-phone-error' : undefined}
+                  />
+                </div>
                 {fieldErrors.phone && <p id="auth-phone-error" className="field-error tamil-text">{fieldErrors.phone}</p>}
               </div>
             )}
@@ -170,11 +212,12 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             <div className="form-group" style={{ marginBottom: 20 }}>
               <label className="form-label tamil-text" htmlFor="auth-password">{trText(lang, 'ui.password')}</label>
               <div className="auth-password-wrap">
+                <Lock size={18} className="auth-field-icon" aria-hidden="true" />
                 <input
                   id="auth-password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className="input"
+                  className="input auth-input-with-icon"
                   placeholder={trText(lang, 'ui.enter_password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -194,10 +237,39 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
               {fieldErrors.password && <p id="auth-password-error" className="field-error tamil-text">{fieldErrors.password}</p>}
             </div>
 
+            {loginMode === 'staff' && (
+              <div className="auth-remember-row">
+                <label className="auth-remember-label tamil-text">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                  />
+                  {trText(lang, 'ui.remember_me')}
+                </label>
+                <a
+                  href="/contact"
+                  className="auth-forgot-link tamil-text"
+                  onClick={(e) => { e.preventDefault(); navigate('/contact'); }}
+                >
+                  {trText(lang, 'ui.forgot_password')}
+                </a>
+              </div>
+            )}
+
             <button type="submit" className="btn btn-primary btn-block tamil-text" disabled={loading} aria-busy={loading}>
               {loading ? trText(lang, 'ui.signing_in') : trText(lang, 'ui.sign_in')}
+              {loginMode === 'staff' && !loading && <ArrowRight size={16} aria-hidden="true" />}
             </button>
           </form>
+
+          {loginMode === 'staff' && (
+            <div className="auth-or-divider" aria-hidden="true">
+              <span />
+              <span className="tamil-text">{trText(lang, 'ui.or_label')}</span>
+              <span />
+            </div>
+          )}
 
           <div className="auth-mode-row">
             <button

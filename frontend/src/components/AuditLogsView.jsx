@@ -63,6 +63,8 @@ export default function AuditLogsView({ lang = 'en' }) {
   const [actionFilter, setActionFilter] = useState('');
   const [resourceFilter, setResourceFilter] = useState('all');
   const [page, setPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
   const locale = isTamil(lang) ? 'ta-IN' : 'en-IN';
 
   const canManageSupportSessions =
@@ -72,6 +74,8 @@ export default function AuditLogsView({ lang = 'en' }) {
   async function fetchLogs() {
     setLoading(true);
     setError(null);
+    setVisibleCount(PAGE_SIZE);
+    setPage(1);
     try {
       const data = await apiFetch('/audit-logs?limit=200');
       setLogs(Array.isArray(data) ? data : []);
@@ -135,10 +139,27 @@ export default function AuditLogsView({ lang = 'en' }) {
   }, [logs, actionFilter, resourceFilter, lang]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice(0, visibleCount);
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    setVisibleCount(nextPage * PAGE_SIZE);
+  };
+
+  const handleLoadMore = () => {
+    if (loadingMore || visibleCount >= filtered.length) return;
+    setLoadingMore(true);
+    window.setTimeout(() => {
+      setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+      setLoadingMore(false);
+    }, 250);
+  };
 
   return (
     <div className="stack stack-gap-4">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{trText(lang, 'nav.audit')}</h1>
+      </div>
       {canManageSupportSessions && supportSessions.length > 0 && (
         <Card className="shadow-none card">
           <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
@@ -161,13 +182,13 @@ export default function AuditLogsView({ lang = 'en' }) {
               </Button>
             )}
           </div>
-          <div className="stack stack-gap-2">
+          <div className="support-session-list">
             {supportSessions.slice(0, 5).map((s) => {
               const isRevoked = Boolean(s.revoked_at);
               const isExpired = !isRevoked && new Date(s.expires_at).getTime() <= Date.now();
               const isActive = !isRevoked && !isExpired;
               return (
-                <div key={s.id} className="list-item" style={{ padding: '8px 10px' }}>
+                <div key={s.id} className="list-item" style={{ padding: '12px 14px' }}>
                   <div className="row row-between row-wrap row-gap-2">
                     <div className="text-sm">
                       <strong>{s.super_admin_name || s.super_admin_email}</strong>{' '}
@@ -203,6 +224,7 @@ export default function AuditLogsView({ lang = 'en' }) {
               onChange={(e) => {
                 setActionFilter(e.target.value);
                 setPage(1);
+                setVisibleCount(PAGE_SIZE);
               }}
             />
           </div>
@@ -214,6 +236,7 @@ export default function AuditLogsView({ lang = 'en' }) {
             onChange={(e) => {
               setResourceFilter(e.target.value);
               setPage(1);
+              setVisibleCount(PAGE_SIZE);
             }}
           >
             {resourceTypes.map((rt) => (
@@ -399,8 +422,11 @@ export default function AuditLogsView({ lang = 'en' }) {
             totalPages={totalPages}
             total={filtered.length}
             pageSize={PAGE_SIZE}
-            onPageChange={setPage}
+            onPageChange={handlePageChange}
             lang={lang}
+            shown={paged.length}
+            onLoadMore={handleLoadMore}
+            loadingMore={loadingMore}
           />
         )}
       </Card>

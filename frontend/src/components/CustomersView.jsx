@@ -3,20 +3,18 @@ import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Search, UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
+import { UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
-import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState, ProgressBar, Money } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 
-export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
-  const narrowSearch = useMediaQuery('(max-width: 480px)');
+export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, searchQuery, onSearchQueryChange }) {
   const { can, user, isReadOnlyMode } = useWorkspace();
   const t = translations[lang];
   const [customers, setCustomers] = useState([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearchState] = useState('');
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState(null);
   const [reasonAction, setReasonAction] = useState(null); // { mode: 'delete' | 'deactivate' | 'reactivate', customer }
@@ -70,6 +68,17 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
   useEffect(() => {
     loadCustomers();
   }, [refreshKey]);
+
+  // Mobile header search drives the same server search (debounced).
+  useEffect(() => {
+    if (searchQuery === undefined) return undefined;
+    const timer = setTimeout(() => {
+      setSearchState(searchQuery);
+      loadCustomers(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   async function loadCustomers(q = search) {
     setLoading(true);
@@ -198,45 +207,24 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
 
   return (
     <div className="grid-12">
-      <Card className="shadow-none col-12 card card-flush">
-        <div className="table-toolbar">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadCustomers(search);
-            }}
-            className="row row-gap-2 grow"
-            style={{ maxWidth: 460 }}
-          >
-            <div className="search-input-wrap grow">
-              <Search size={15} />
-              <input
-                className="input"
-                placeholder={trText(lang, narrowSearch ? 'ui.search_short_customers' : 'ui.search_name_tamil_name_city_phone')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Button className="btn btn-secondary" type="submit">
-              {trText(lang, 'ui.search')}
-            </Button>
-          </form>
-          <div className="row row-gap-2 row-wrap">
-            {!loading && (
-              <span className="pill-meta">
-                {customers.length} {trText(lang, 'ui.customers')}
-              </span>
-            )}
-            {can('customers', 'create') && (
-              <Button className="btn btn-primary desktop-only" onClick={onOpenAddCustomer}>
-                <UserPlus size={16} strokeWidth={2} />
-                {t.actions.addCustomer}
-              </Button>
-            )}
-          </div>
+      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
+        <div>
+          <h1 className="tamil-text">{t.nav.customers}</h1>
+          {!loading && (
+            <span className="pill-meta" style={{ marginTop: 4, display: 'inline-block' }}>
+              {customers.length} {trText(lang, 'ui.customers')}
+            </span>
+          )}
         </div>
-      </Card>
-
+        <div className="page-head-actions">
+          {can('customers', 'create') && (
+            <Button className="btn btn-pill-outline" onClick={onOpenAddCustomer}>
+              <UserPlus size={16} strokeWidth={2} />
+              {t.actions.addCustomer}
+            </Button>
+          )}
+        </div>
+      </div>
       {loading ? (
         Array.from({ length: 6 }).map((_, i) => (
           <Card key={i} className="shadow-none col-4 card">
@@ -259,7 +247,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
         customers.map((c) => (
           <Card
             key={c.id}
-            className="shadow-none col-4 card card-interactive"
+            className="shadow-none col-4 card card-interactive card-eq"
             role="button"
             tabIndex={0}
             onClick={() => openDetail(c.id)}
@@ -309,7 +297,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               <span className="row row-gap-2"><MapPin size={12} /> {c.city}</span>
             </div>
 
-            <div className="row row-between" style={{ paddingTop: 12, borderTop: '1px solid var(--border-inner)' }}>
+            <div className="row row-between mt-auto" style={{ paddingTop: 12, borderTop: '1px solid var(--border-inner)' }}>
               <div className="stack gap-[2px]">
                 <div className="split-label">{trText(lang, 'ui.principal')}</div>
                 <Money amount={c.principal_outstanding} tone="outstanding" className="font-semibold" />
@@ -331,7 +319,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
               <ProgressBar
                 value={c.trust_score ?? 0}
                 max={100}
-                color="var(--text-muted)"
+                color={(c.trust_score ?? 0) >= 70 ? 'var(--money-received)' : (c.trust_score ?? 0) >= 40 ? 'var(--primary)' : 'var(--money-overdue)'}
                 height={3}
               />
             </div>

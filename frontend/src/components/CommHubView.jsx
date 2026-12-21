@@ -144,8 +144,11 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
 
   return (
     <div className="grid-12">
-      <div className="col-12 row row-end">
-        <span className="pill-meta pill-meta-warning">{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
+      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{t.nav.communications}</h1>
+        <div className="page-head-actions">
+          <span className="pill-meta pill-meta-warning">{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
+        </div>
       </div>
 
       {/* Left: Smart Bilingual Reminder Studio */}
