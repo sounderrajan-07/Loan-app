@@ -618,6 +618,72 @@ a:hover { text-decoration: underline; }
   color: var(--accent-highlight);
 }
 
+/* Dashboard grid-2 icon: regular when inactive, solid when active */
+.fa-grid2-solid {
+  display: none !important;
+}
+.active .fa-grid2-solid {
+  display: block !important;
+}
+.active .fa-grid2-regular {
+  display: none !important;
+}
+
+/* Nav icons (all): regular when inactive, solid when active.
+   Outside nav contexts only the solid variant shows (regular stays hidden). */
+.fa-icon-regular {
+  display: none !important;
+}
+.nav-item .fa-icon-regular,
+.mobile-bottom-nav-item .fa-icon-regular,
+.more-sheet-item .fa-icon-regular,
+.lang-btn .fa-icon-regular,
+.theme-seg-btn .fa-icon-regular,
+.segmented-btn .fa-icon-regular,
+.page-btn .fa-icon-regular {
+  display: block !important;
+}
+.nav-item .fa-icon-has-regular,
+.mobile-bottom-nav-item .fa-icon-has-regular,
+.more-sheet-item .fa-icon-has-regular,
+.lang-btn .fa-icon-has-regular,
+.theme-seg-btn .fa-icon-has-regular,
+.segmented-btn .fa-icon-has-regular,
+.page-btn .fa-icon-has-regular {
+  display: none !important;
+}
+.nav-item.active .fa-icon-has-regular,
+.mobile-bottom-nav-item.active .fa-icon-has-regular,
+.more-sheet-item.active .fa-icon-has-regular,
+.lang-btn.active .fa-icon-has-regular,
+.theme-seg-btn.active .fa-icon-has-regular,
+.segmented-btn.active .fa-icon-has-regular,
+.page-btn.active .fa-icon-has-regular {
+  display: block !important;
+}
+.nav-item.active .fa-icon-regular,
+.mobile-bottom-nav-item.active .fa-icon-regular,
+.more-sheet-item.active .fa-icon-regular,
+.lang-btn.active .fa-icon-regular,
+.theme-seg-btn.active .fa-icon-regular,
+.segmented-btn.active .fa-icon-regular,
+.page-btn.active .fa-icon-regular {
+  display: none !important;
+}
+/* Any other .active ancestor also prefers the solid variant */
+.active .fa-icon-has-regular {
+  display: block !important;
+}
+.active .fa-icon-regular {
+  display: none !important;
+}
+/* Icons without a free regular glyph: outline simulation (stroke only) */
+.fa-icon-outline-sim path {
+  fill: none !important;
+  stroke: currentColor;
+  stroke-width: 34;
+}
+
 .nav-item-left {
   display: flex;
   align-items: center;
@@ -960,7 +1026,7 @@ a:hover { text-decoration: underline; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
   height: 44px;
   padding: 0 16px;
   border-radius: var(--radius);
@@ -984,13 +1050,15 @@ a:hover { text-decoration: underline; }
 }
 
 .btn-sm {
+  gap: 6px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 12px;
   font-size: var(--fs-sm);
 }
 .btn-xs {
+  gap: 6px;
   height: 26px;
-  padding: 0 8px;
+  padding: 0 10px;
   font-size: var(--fs-xs);
 }
 .btn-block { width: 100%; }
@@ -1150,6 +1218,10 @@ a:hover { text-decoration: underline; }
   gap: 2px;
 }
 .segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   border: none;
   background: transparent;
   padding: 5px 12px;
@@ -1161,6 +1233,12 @@ a:hover { text-decoration: underline; }
   font-family: inherit;
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
   white-space: nowrap;
+}
+.segmented-btn svg,
+.badge svg,
+.stat-tile-label svg,
+.card-title svg {
+  flex-shrink: 0;
 }
 .segmented-btn:hover { color: var(--text-primary); }
 .segmented-btn.active {
@@ -1325,10 +1403,6 @@ input[type="checkbox"] {
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-}
-
-.desktop-only {
-  display: block;
 }
 
 .mobile-only,

@@ -14,6 +14,7 @@ import {
   UserPlus,
   ClipboardCheck,
   ShieldAlert,
+  Plus,
 } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
@@ -177,19 +178,19 @@ export default function DashboardView({
           >
             {can('customers', 'create') && !isAgent && (
               <Button className="btn btn-secondary" onClick={onOpenAddCustomer}>
-                <UserPlus size={15} strokeWidth={1.7} />
+                <UserPlus size={16} strokeWidth={1.8} />
                 {t.actions.addCustomer}
               </Button>
             )}
             {can('payments', 'create') && (
               <button className={isAgent ? 'btn btn-primary' : 'btn btn-secondary'} onClick={() => onOpenRecordPayment(null)}>
-                <IndianRupee size={15} strokeWidth={1.7} />
+                <IndianRupee size={16} strokeWidth={1.8} />
                 {t.actions.recordPayment}
               </button>
             )}
             {can('loans', 'create') && !isAgent && (
               <Button className="btn btn-primary" onClick={onOpenCreateLoan}>
-                <span style={{ fontSize: 16, lineHeight: 0 }}>+</span>{' '}
+                <Plus size={16} strokeWidth={2} />
                 {isOfficer ? (trText(lang, 'ui.new_application')) : t.actions.createLoan}
               </Button>
             )}

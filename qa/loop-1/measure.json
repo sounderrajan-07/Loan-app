@@ -1,0 +1,7201 @@
+{
+  "generatedAt": "2026-12-21T04:43:00.473Z",
+  "database": "financepro_ui_qa (local PostgreSQL)",
+  "summary": {
+    "totalCaptures": 72,
+    "overflowPages": 0,
+    "clippedPages": 9,
+    "popupOobPages": 0,
+    "smallTouchPages": 10,
+    "forbiddenPages": 0,
+    "multiH1Pages": 63,
+    "axePagesWithViolations": 12,
+    "consoleErrors": 0,
+    "consoleWarnings": 0,
+    "failedRequests": 0
+  },
+  "roleNavMatrix": {
+    "super_admin": [
+      "Dashboard",
+      "Organizations",
+      "Platform Audit Logs",
+      "System Settings"
+    ],
+    "business_owner": [
+      "Dashboard",
+      "Customers",
+      "Loans 3",
+      "Payments",
+      "Cashbook",
+      "EMI Calculator",
+      "Comm Hub",
+      "Reports",
+      "Branches & Teams",
+      "Audit Logs",
+      "Workspace Settings"
+    ],
+    "branch_manager": [
+      "Dashboard",
+      "Customers",
+      "Loans 2",
+      "Payments",
+      "Cashbook",
+      "EMI Calculator",
+      "Comm Hub",
+      "Reports",
+      "Branch Team"
+    ],
+    "loan_officer": [
+      "Dashboard",
+      "Customers",
+      "Loans 1",
+      "EMI Calculator"
+    ],
+    "collection_agent": [
+      "Dashboard",
+      "My Customers",
+      "My Loans 1",
+      "Payments",
+      "Cashbook",
+      "Comm Hub"
+    ],
+    "auditor": [
+      "Dashboard",
+      "Customers",
+      "Loans 3",
+      "Payments",
+      "Cashbook",
+      "Reports",
+      "Audit Logs"
+    ],
+    "customer": []
+  },
+  "consoleLogs": [],
+  "failedReqs": [],
+  "results": [
+    {
+      "screen": "auth-staff",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "anon",
+      "shot": "auth-staff__1440x900__light__anon__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 30,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 2,
+          "violations": [
+            {
+              "id": "landmark-one-main",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Document should have one main landmark"
+            },
+            {
+              "id": "region",
+              "impact": "moderate",
+              "nodes": 7,
+              "sampleTarget": ".card > div:nth-child(1)",
+              "help": "All page content should be contained by landmarks"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "anon",
+      "shot": "auth-staff__1440x900__dark__anon__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 30,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 2,
+          "violations": [
+            {
+              "id": "landmark-one-main",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Document should have one main landmark"
+            },
+            {
+              "id": "region",
+              "impact": "moderate",
+              "nodes": 7,
+              "sampleTarget": ".card > div:nth-child(1)",
+              "help": "All page content should be contained by landmarks"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "anon",
+      "shot": "auth-staff__1440x900__ta-light__anon__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 30,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "நிர்வாகம் & குழு உள்நுழைவு"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "auth-customer",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "anon",
+      "shot": "auth-customer__1440x900__ta-light__anon__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 30,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "வாடிக்கையாளர் போர்டல்"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "anon",
+      "shot": "auth-staff__390x844__light__anon__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "390x844",
+      "mode": "dark",
+      "role": "anon",
+      "shot": "auth-staff__390x844__dark__anon__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "320x640",
+      "mode": "light",
+      "role": "anon",
+      "shot": "auth-staff__320x640__light__anon__default.png",
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "auth-staff",
+      "viewport": "320x640",
+      "mode": "dark",
+      "role": "anon",
+      "shot": "auth-staff__320x640__dark__anon__default.png",
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "btn btn-secondary btn-sm tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary btn-block tamil-text",
+            "h": 44,
+            "rad": "9999px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "10px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Admin & Team Login"
+        ],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "dashboard__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "dashboard__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "customers__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 205,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": {
+          "violationsCount": 3,
+          "violations": [
+            {
+              "id": "aria-progressbar-name",
+              "impact": "serious",
+              "nodes": 40,
+              "sampleTarget": ".col-4.card-interactive[role=\"button\"]:nth-child(2) > div:nth-child(4) > .h-1.w-full.overflow-x-hidden",
+              "help": "ARIA progressbar nodes must have an accessible name"
+            },
+            {
+              "id": "color-contrast",
+              "impact": "serious",
+              "nodes": 5,
+              "sampleTarget": ".col-4.card-interactive[role=\"button\"]:nth-child(36) > .items-start.mb-3.customer-card-head > .badge-paid.group\\/badge.h-5",
+              "help": "Elements must meet minimum color contrast ratio thresholds"
+            },
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "customers__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 205,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "loans__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Create New Loan",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "loans__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Create New Loan",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "payments__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "payments__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "cashbook",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "cashbook__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "cashbook",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "cashbook__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "calculator",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "calculator__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "calculator",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "calculator__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "communications",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "communications__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "communications",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "communications__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "reports",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "reports__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "reports",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "reports__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "branches",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "branches__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "branches",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "branches__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "audit",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "audit__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "audit",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "audit__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "settings",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "settings__1440x900__light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 2,
+          "violations": [
+            {
+              "id": "label",
+              "impact": "critical",
+              "nodes": 2,
+              "sampleTarget": "input[value=\"500000.00\"]",
+              "help": "Form elements must have labels"
+            },
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "settings",
+      "viewport": "1440x900",
+      "mode": "dark",
+      "role": "business_owner",
+      "shot": "settings__1440x900__dark__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": true,
+        "colorScheme": "dark",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 2,
+          "violations": [
+            {
+              "id": "label",
+              "impact": "critical",
+              "nodes": 2,
+              "sampleTarget": "input[value=\"500000.00\"]",
+              "help": "Form elements must have labels"
+            },
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "overlay-profile",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "state": "open",
+      "shot": "overlay-profile__1440x900__light__business_owner__open.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "overlay-notifications",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "state": "open",
+      "shot": "overlay-notifications__1440x900__light__business_owner__open.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "overlay-cmdk",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "state": "open",
+      "shot": "overlay-cmdk__1440x900__light__business_owner__open.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "label",
+            "cls": "",
+            "text": "Quick Action",
+            "sw": 78,
+            "cw": 1,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "dashboard__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "customers__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 196,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "loans__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "payments__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [
+          "NEFT / IMPS"
+        ],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "cashbook",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "cashbook__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "communications",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "communications__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "reports",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "reports__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "settings",
+      "viewport": "1440x900",
+      "mode": "ta-light",
+      "role": "business_owner",
+      "shot": "settings__1440x900__ta-light__business_owner__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-sm btn-secondary",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 39,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "ta",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1920x1080",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1920,
+        "vh": 1080,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "1920x1080",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1920,
+        "vh": 1080,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 290,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "1920x1080",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1920,
+        "vh": 1080,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Create New Loan",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1920x1080",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1920,
+        "vh": 1080,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1920,
+        "docClientWidth": 1920,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1024x768",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1024,
+        "vh": 768,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "1024x768",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1024,
+        "vh": 768,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 317,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "1024x768",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1024,
+        "vh": 768,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [
+          {
+            "label": "Create New Loan",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1024x768",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 1024,
+        "vh": 768,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1024,
+        "docClientWidth": 1024,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "768x1024",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "dashboard__768x1024__light__business_owner__default.png",
+      "metrics": {
+        "vw": 768,
+        "vh": 1024,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 768,
+        "docClientWidth": 768,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "768x1024",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 768,
+        "vh": 1024,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 768,
+        "docClientWidth": 768,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "768x1024",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 768,
+        "vh": 1024,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 768,
+        "docClientWidth": 768,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "768x1024",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 768,
+        "vh": 1024,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 768,
+        "docClientWidth": 768,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "dashboard__390x844__light__business_owner__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 10,
+        "overflowEls": [
+          {
+            "tag": "svg",
+            "cls": "[object SVGAnimatedString]",
+            "right": 589,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 579,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 390,
+            "text": ""
+          },
+          {
+            "tag": "circle",
+            "cls": "[object SVGAnimatedString]",
+            "right": 409,
+            "vw": 390,
+            "text": ""
+          }
+        ],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "customers__390x844__light__business_owner__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 211,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "loans__390x844__light__business_owner__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "payments__390x844__light__business_owner__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "overlay-more-sheet",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "business_owner",
+      "state": "open",
+      "shot": "overlay-more-sheet__390x844__light__business_owner__open.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 1,
+        "clippedText": [
+          {
+            "tag": "h2",
+            "cls": "font-heading text-base font-medium text-",
+            "text": "More",
+            "sw": 33,
+            "cw": 1,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "320x640",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": "dashboard__320x640__light__business_owner__default.png",
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 10,
+        "overflowEls": [
+          {
+            "tag": "svg",
+            "cls": "[object SVGAnimatedString]",
+            "right": 589,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 579,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 577,
+            "vw": 320,
+            "text": ""
+          },
+          {
+            "tag": "circle",
+            "cls": "[object SVGAnimatedString]",
+            "right": 409,
+            "vw": 320,
+            "text": ""
+          }
+        ],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customers",
+      "viewport": "320x640",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 2,
+        "clippedText": [
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "Venkateshwaran Thiruvengadamoorthy Ramac",
+            "sw": 173,
+            "cw": 141,
+            "hasEllipsis": false,
+            "hasTitle": false
+          },
+          {
+            "tag": "div",
+            "cls": "text-lg font-semibold",
+            "text": "KrishnamurthySubramanianVenkatramanPilla",
+            "sw": 355,
+            "cw": 141,
+            "hasEllipsis": false,
+            "hasTitle": false
+          }
+        ],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 40,
+        "axe": null
+      }
+    },
+    {
+      "screen": "loans",
+      "viewport": "320x640",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "320x640",
+      "mode": "light",
+      "role": "business_owner",
+      "shot": null,
+      "metrics": {
+        "vw": 320,
+        "vh": 640,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 320,
+        "docClientWidth": 320,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 4,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "சத",
+            "w": 36,
+            "h": 36
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "platform-dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "super_admin",
+      "shot": "platform-dashboard__1440x900__light__super_admin__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": {
+          "violationsCount": 1,
+          "violations": [
+            {
+              "id": "page-has-heading-one",
+              "impact": "moderate",
+              "nodes": 1,
+              "sampleTarget": "html",
+              "help": "Page should contain a level-one heading"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "screen": "organizations",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "super_admin",
+      "shot": "organizations__1440x900__light__super_admin__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "13px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "13px"
+          },
+          {
+            "tag": "select",
+            "h": 38,
+            "rad": "12px",
+            "fs": "13px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "platform-settings",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "super_admin",
+      "shot": "platform-settings__1440x900__light__super_admin__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "organizations",
+      "viewport": "390x844",
+      "mode": "light",
+      "role": "super_admin",
+      "shot": "organizations__390x844__light__super_admin__default.png",
+      "metrics": {
+        "vw": 390,
+        "vh": 844,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 390,
+        "docClientWidth": 390,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 9,
+        "smallTouchTargets": [
+          {
+            "tag": "button",
+            "cls": "icon-btn topbar-control",
+            "text": "Notifications",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn active",
+            "text": "EN",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "lang-btn tamil-text ",
+            "text": "த",
+            "w": 32,
+            "h": 28
+          },
+          {
+            "tag": "button",
+            "cls": "profile-chip topbar-profile",
+            "text": "PS",
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "button",
+            "cls": "group/button inline-flex shrink-0 items-",
+            "text": "Manage Workspace",
+            "w": 34,
+            "h": 44
+          },
+          {
+            "tag": "button",
+            "cls": "group/button inline-flex shrink-0 items-",
+            "text": "Manage Workspace",
+            "w": 34,
+            "h": 44
+          },
+          {
+            "tag": "button",
+            "cls": "group/button inline-flex shrink-0 items-",
+            "text": "Manage Workspace",
+            "w": 34,
+            "h": 44
+          },
+          {
+            "tag": "button",
+            "cls": "group/button inline-flex shrink-0 items-",
+            "text": "Manage Workspace",
+            "w": 34,
+            "h": 44
+          },
+          {
+            "tag": "button",
+            "cls": "group/button inline-flex shrink-0 items-",
+            "text": "Manage Workspace",
+            "w": 34,
+            "h": 44
+          }
+        ],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px"
+          },
+          {
+            "tag": "select",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px"
+          },
+          {
+            "tag": "select",
+            "h": 44,
+            "rad": "12px",
+            "fs": "13px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "branch_manager",
+      "shot": "dashboard__1440x900__light__branch_manager__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "loan_officer",
+      "shot": "dashboard__1440x900__light__loan_officer__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-secondary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [
+          {
+            "label": "Add Customer",
+            "gap": "10px",
+            "svgW": 0,
+            "svgH": 0,
+            "btnH": 44
+          }
+        ],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "collection_agent",
+      "shot": "dashboard__1440x900__light__collection_agent__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "btn btn-primary",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "dashboard",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "auditor",
+      "shot": "dashboard__1440x900__light__auditor__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 32,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "customer-portal",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "customer",
+      "shot": "customer-portal__1440x900__light__customer__default.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 26,
+            "rad": "12px",
+            "fs": "12px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          },
+          {
+            "tag": "input",
+            "h": 38,
+            "rad": "12px",
+            "fs": "14px"
+          }
+        ],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 1,
+        "h1Texts": [
+          "Set Your New Password"
+        ],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    },
+    {
+      "screen": "payments",
+      "viewport": "1440x900",
+      "mode": "light",
+      "role": "business_owner",
+      "state": "error-500",
+      "shot": "payments__1440x900__light__business_owner__error-500.png",
+      "metrics": {
+        "vw": 1440,
+        "vh": 900,
+        "docOverflow": false,
+        "bodyOverflow": false,
+        "docScrollWidth": 1440,
+        "docClientWidth": 1440,
+        "overflowCount": 0,
+        "overflowEls": [],
+        "clippedCount": 0,
+        "clippedText": [],
+        "popupOutOfBoundsCount": 0,
+        "popupOutOfBounds": [],
+        "smallTouchCount": 0,
+        "smallTouchTargets": [],
+        "btnSamples": [
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 44,
+            "rad": "12px",
+            "fs": "14px",
+            "fw": "600",
+            "gap": "10px"
+          },
+          {
+            "cls": "group/button inline-flex shrink-0 items-",
+            "h": 30,
+            "rad": "12px",
+            "fs": "13px",
+            "fw": "600",
+            "gap": "10px"
+          }
+        ],
+        "inputSamples": [],
+        "plusGaps": [],
+        "forbiddenHits": [],
+        "langAttr": "en",
+        "latinLeftovers": [],
+        "h1Count": 0,
+        "h1Texts": [],
+        "skippedHeading": false,
+        "isDark": false,
+        "colorScheme": "light",
+        "unlabeledProgress": 0,
+        "axe": null
+      }
+    }
+  ]
+}
