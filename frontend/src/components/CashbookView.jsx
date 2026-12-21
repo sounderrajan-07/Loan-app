@@ -129,6 +129,9 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
 
   return (
     <div className="grid-12">
+      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{t.nav.cashbook}</h1>
+      </div>
       {/* KPI Cards */}
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{ct.cashCollected}</span>
@@ -298,10 +301,10 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
         </div>
 
         {/* Mobile Handover Cards */}
-        <div className="mobile-only p-3">
+        <div className="card-list">
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+              <div key={i} className="audit-mobile-card">
                 <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                   <Skeleton width="45%" height={14} />
                   <Skeleton width={56} height={18} radius={8} />
@@ -313,7 +316,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             <EmptyState icon={Inbox} title={ct.noHandovers} />
           ) : (
             handovers.map((h) => (
-              <div key={h.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+              <div key={h.id} className="audit-mobile-card">
                 <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                   <span className="cell-strong">{h.agent_name}</span>
                   <span
@@ -406,12 +409,12 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
           </table>
         </div>
 
-        <div className="mobile-only p-3">
+        <div className="card-list">
           {cashPayments.length === 0 ? (
             <EmptyState icon={Inbox} title={ct.noCashPayments} />
           ) : (
             cashPayments.map((p) => (
-              <div key={p.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+              <div key={p.id} className="audit-mobile-card">
                 <div className="row justify-between mb-1">
                   <span className="cell-strong">{p.receipt_number}</span>
                   <Money amount={p.amount} tone="received" decimals className="cell-strong" />

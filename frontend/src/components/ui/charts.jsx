@@ -58,6 +58,8 @@ export function LineChart({
   height = 220,
   formatValue = (v) => v,
   formatX = (l) => l,
+  tooltipFormat,
+  tooltipLabels = [],
   ariaLabel,
   lang = 'en',
 }) {
@@ -114,34 +116,62 @@ export function LineChart({
           const area = `${path} L ${xFor(s.data.length - 1)} ${padT + innerH} L ${xFor(0)} ${padT + innerH} Z`;
           return (
             <g key={si}>
-              {series.length === 1 && <motion.path d={area} fill={`url(#${gid})`} initial={reduced ? undefined : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />}
+              {series.length === 1 && (
+                <path className={reduced ? '' : 'chart-area-fill'} d={area} fill={`url(#${gid})`} />
+              )}
               <defs>
                 <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={s.color} stopOpacity="0.3" />
                   <stop offset="100%" stopColor={s.color} stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <motion.path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: si * 0.05 }} />
+              <path
+                className={reduced ? '' : 'chart-line-draw'}
+                d={path}
+                pathLength="1"
+                fill="none"
+                stroke={s.color}
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                style={reduced ? undefined : { animationDelay: `${si * 60}ms` }}
+              />
               {s.data.map((d, i) => {
                 const isActive = active?.si === si && active?.i === i;
-                const label = `${labels[i] || `#${i + 1}`} · ${formatValue(d)}`;
+                const label = `${tooltipLabels[i] || labels[i] || `#${i + 1}`} · ${(tooltipFormat || formatValue)(d)}`;
                 return (
-                  <circle
-                    key={i}
-                    cx={xFor(i)}
-                    cy={yFor(d)}
-                    r={isActive ? 5 : 2.5}
-                    fill={isActive ? s.color : 'var(--bg-card)'}
-                    stroke={s.color}
-                    strokeWidth="1.5"
-                    tabIndex={0}
-                    aria-label={label}
-                    onPointerEnter={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
-                    onPointerLeave={() => setActive(null)}
-                    onFocus={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
-                    onBlur={() => setActive(null)}
-                    onClick={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
-                  />
+                  <g key={i}>
+                    {isActive && (
+                      <line className="chart-guide" x1={xFor(i)} x2={xFor(i)} y1={padT} y2={padT + innerH} />
+                    )}
+                    {isActive && (
+                      <circle
+                        className="chart-point-ring"
+                        cx={xFor(i)}
+                        cy={yFor(d)}
+                        r="9"
+                        fill="none"
+                        stroke={s.color}
+                        strokeWidth="1.5"
+                        opacity="0.4"
+                      />
+                    )}
+                    <circle
+                      cx={xFor(i)}
+                      cy={yFor(d)}
+                      r={isActive ? 5 : 2.5}
+                      fill={isActive ? s.color : 'var(--bg-card)'}
+                      stroke={s.color}
+                      strokeWidth="1.5"
+                      tabIndex={0}
+                      aria-label={label}
+                      onPointerEnter={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                      onPointerLeave={() => setActive(null)}
+                      onFocus={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                      onBlur={() => setActive(null)}
+                      onClick={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                    />
+                  </g>
                 );
               })}
             </g>
@@ -271,10 +301,13 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
   const cx = size / 2;
   const cy = size / 2;
   const circumference = 2 * Math.PI * radius;
+  const activeDatum = active !== null ? data[active] : null;
+  const displayValue = activeDatum ? String(activeDatum.value) : centerValue;
+  const displayLabel = activeDatum ? `${activeDatum.label} · ${shares[active]}%` : centerLabel;
 
   let offset = 0;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', justifyContent: 'center' }}>
+    <div className="donut-chart-row" style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap', justifyContent: 'center' }}>
       <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
         <svg width={size} height={size} role="img" aria-label={ariaLabel || centerLabel || trText(lang, 'ui.chart')}>
           <circle cx={cx} cy={cy} r={radius} className="donut-track" strokeWidth={thickness} />
@@ -304,7 +337,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len }}
                   whileInView={{ strokeDashoffset: -offset }}
                   viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
+                  transition={{ duration: 0.6, ease: EASE.out, delay: i * 0.06 }}
                 />
               );
               offset += len;
@@ -316,7 +349,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
           top={0}
           text={active !== null ? `${data[active].label} · ${data[active].value} · ${shares[active]}%` : null}
         />
-        {(centerLabel || centerValue) && (
+        {(displayLabel || displayValue) && (
           <div
             style={{
               position: 'absolute',
@@ -326,21 +359,22 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
+              pointerEvents: 'none',
             }}
           >
-            {centerValue && (
+            {displayValue && (
               <div className="tabular" style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.1 }}>
-                {centerValue}
+                {displayValue}
               </div>
             )}
-            {centerLabel && (
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{centerLabel}</div>
+            {displayLabel && (
+              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{displayLabel}</div>
             )}
           </div>
         )}
       </div>
       {data.length > 0 && (
-        <div className="stack stack-gap-2" style={{ minWidth: 140 }}>
+        <div className="stack stack-gap-2 donut-legend">
           {data.map((d, i) => (
             <div
               key={i}

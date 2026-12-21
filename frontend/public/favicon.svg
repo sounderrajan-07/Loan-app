@@ -1,1 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#004FCB"/><g fill="#FFFFFF"><rect x="6" y="6" width="8" height="8" rx="2"/><rect x="17" y="6" width="9" height="8" rx="2"/><rect x="6" y="17" width="8" height="9" rx="2"/><rect x="17" y="17" width="9" height="9" rx="2"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0E2A5C" />
+      <stop offset="65%" stop-color="#1D4ED8" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient id="arrow" x1="8" y1="48" x2="56" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#60A5FA" />
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="54" x2="0" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#60A5FA" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" />
+  <path d="M15 53V20C15 13.4 20.4 8 27 8H50L43 17H27C25.3 17 24 18.3 24 20V26H39L34 34H24V53H15Z" fill="#FFFFFF" />
+  <rect x="29" y="44" width="6" height="10" rx="1.5" fill="url(#bar)" />
+  <rect x="38" y="38" width="6" height="16" rx="1.5" fill="url(#bar)" />
+  <rect x="47" y="31" width="6" height="23" rx="1.5" fill="url(#bar)" />
+  <path d="M10 50C17 37 31 28 48 23L44 19L57 20.5L51 31.5L49 27C35 31 23 39 15 52.5C13 53 10.5 52 10 50Z" fill="url(#arrow)" />
+</svg>

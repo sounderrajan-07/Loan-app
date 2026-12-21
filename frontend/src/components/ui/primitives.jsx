@@ -2,9 +2,9 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, animate, motion } from 'motion/react';
 import { DUR, EASE, SPRING, TWEEN, motionTransition, staggerContainer, staggerItem, useReducedMotion } from '@/lib/motion';
 import { cn } from 'cn';
-import { Check, ChevronLeft, ChevronRight, Inbox } from '../icons';
+import { Check, ChevronDown, Inbox } from '../icons';
 import { LoaderCircle } from 'lucide-react';
-import { trText } from '../../i18n/translations';
+import { trText, trFormat } from '../../i18n/translations';
 
 import {
   Avatar as ShadcnAvatar,
@@ -14,12 +14,6 @@ import { Skeleton as ShadcnSkeleton } from './skeleton';
 import { Input as ShadcnInput } from './input';
 import { Progress as ShadcnProgress } from './progress';
 import { Button, buttonVariants } from './button';
-import {
-  Pagination as ShadcnPagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-} from './pagination';
 import {
   Breadcrumb as ShadcnBreadcrumb,
   BreadcrumbItem,
@@ -353,75 +347,46 @@ export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit
 }
 
 /* ---------- Pagination ---------- */
-export function Pagination({ page, totalPages, total, pageSize, onPageChange, lang = 'en' }) {
-  if (totalPages <= 1) return null;
-  const from = (page - 1) * pageSize + 1;
-  const to = Math.min(page * pageSize, total);
+export function Pagination({
+  total,
+  pageSize,
+  lang = 'en',
+  shown,
+  onLoadMore,
+  loadingMore = false,
+}) {
+  const shownCount = shown ?? Math.min(pageSize || total || 0, total || 0);
+  const remaining = Math.max(0, (total || 0) - shownCount);
+  const showLoadMore = typeof onLoadMore === 'function' && remaining > 0;
 
-  const pages = [];
-  const add = (p) => pages.push(p);
-  if (totalPages <= 7) {
-    for (let p = 1; p <= totalPages; p++) add(p);
-  } else {
-    add(1);
-    if (page > 3) add('…');
-    const start = Math.max(2, page - 1);
-    const end = Math.min(totalPages - 1, page + 1);
-    for (let p = start; p <= end; p++) add(p);
-    if (page < totalPages - 2) add('…');
-    add(totalPages);
-  }
-
-  const pageButton = cn(buttonVariants({ variant: 'ghost', size: 'icon' }), 'page-btn');
+  if (!total) return null;
 
   return (
-    <div className="table-footer">
-      <span>
-        {from}–{to} of {total}
+    <div className="table-footer pagination-footer">
+      <span className="pagination-showing tabular" aria-live="polite">
+        {trFormat(lang, 'ui.showing_x_of_y', { shown: shownCount, total })}
       </span>
-      <ShadcnPagination className="pagination w-auto">
-        <PaginationContent>
-          <PaginationItem>
-            <button
-              type="button"
-              className={pageButton}
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-              aria-label={trText(lang, 'ui.previous_page')}
-            >
-              <ChevronLeft size={15} />
-            </button>
-          </PaginationItem>
-          {pages.map((p, i) =>
-            p === '…' ? (
-              <PaginationItem key={`e${i}`}>
-                <PaginationEllipsis className="page-btn cursor-default [&_svg]:hidden">…</PaginationEllipsis>
-              </PaginationItem>
-            ) : (
-              <PaginationItem key={p}>
-                <button
-                  type="button"
-                  className={cn(pageButton, p === page && 'active')}
-                  onClick={() => onPageChange(p)}
-                >
-                  {p}
-                </button>
-              </PaginationItem>
-            )
+      {showLoadMore && (
+        <button
+          type="button"
+          className="btn btn-secondary load-more-btn"
+          onClick={onLoadMore}
+          disabled={loadingMore}
+          aria-live="polite"
+        >
+          {loadingMore ? (
+            <>
+              <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />
+              {trText(lang, 'ui.loading_more')}
+            </>
+          ) : (
+            <>
+              {trText(lang, 'ui.more')}
+              <ChevronDown size={14} aria-hidden="true" />
+            </>
           )}
-          <PaginationItem>
-            <button
-              type="button"
-              className={pageButton}
-              disabled={page >= totalPages}
-              onClick={() => onPageChange(page + 1)}
-              aria-label={trText(lang, 'ui.next_page')}
-            >
-              <ChevronRight size={15} />
-            </button>
-          </PaginationItem>
-        </PaginationContent>
-      </ShadcnPagination>
+        </button>
+      )}
     </div>
   );
 }

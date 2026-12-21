@@ -15,8 +15,9 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { translations, formatINR, formatLoanType, formatPaymentMode, trText, trFormat, isTamil, BRAND } from '../i18n/translations';
+import { translations, formatINR, formatLoanType, formatPaymentMode, trText, trFormat, isTamil } from '../i18n/translations';
 import { navigate } from '../lib/router';
+import FinanceProLogo from './FinanceProLogo';
 
 function formatDueDate(value) {
   if (!value) return '—';
@@ -171,7 +172,7 @@ export default function CustomerPortalView({
           <Card className="shadow-none card">
             <div className="row row-between" style={{ marginBottom: 14 }}>
               <div className="row row-gap-2">
-                <div className="brand-mark" style={{ width: 30, height: 30, fontSize: 12 }} aria-hidden="true">{BRAND.short}</div>
+                <FinanceProLogo variant="badge" size={30} />
                 <strong className="text-md">{orgName}</strong>
               </div>
               <Button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
@@ -248,10 +249,13 @@ export default function CustomerPortalView({
       {/* Customer Portal Sidebar */}
       <aside id="portal-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
         <div className="sidebar-brand">
-          <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
-          <div className="brand-text">
-            <div className="brand-name">{BRAND.name}</div>
-            <div className="brand-sub tamil-text">{orgName}</div>
+          <div className="brand-lockup">
+            <div className="brand-mark">
+              <FinanceProLogo variant="full" size={32} />
+            </div>
+            <div className="brand-text">
+              <div className="brand-sub tamil-text">{orgName}</div>
+            </div>
           </div>
         </div>
 

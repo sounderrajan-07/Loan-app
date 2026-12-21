@@ -6,17 +6,16 @@ import { FEATURES } from '../../config/features';
 import { LEGAL_DOCS } from '../../content/legal';
 import { calculatePublicEmi } from '../../lib/emi';
 import { navigate } from '../../lib/router';
-import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText } from '../../components/icons';
+import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
+import FinanceProLogo from '../../components/FinanceProLogo';
 
 function PublicHeader({ lang, setLang }) {
   const t = (key) => trText(lang, key);
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <header className="public-header">
-      <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>
-        <span className="public-brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" width="28" height="28"><rect width="32" height="32" rx="7" fill="#004FCB" /><g fill="#FFFFFF"><rect x="6" y="6" width="8" height="8" rx="2" /><rect x="17" y="6" width="9" height="8" rx="2" /><rect x="6" y="17" width="8" height="9" rx="2" /><rect x="17" y="17" width="9" height="9" rx="2" /></g></svg>
-        </span>
-        <span className="public-brand-name">FinancePro</span>
+      <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} aria-label="FinancePro">
+        <FinanceProLogo variant="full" size={32} />
       </a>
       <nav className="public-nav" aria-label={t('ui.footer_calculator')}>
         <a href="/calculator" onClick={(e) => { e.preventDefault(); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
@@ -30,7 +29,35 @@ function PublicHeader({ lang, setLang }) {
           <button type="button" className={`lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} onClick={() => setLang('ta')}>தமிழ்</button>
         </div>
         <ThemeToggle lang={lang} />
+        <button
+          type="button"
+          className="btn btn-primary public-get-started"
+          onClick={() => navigate('/customer/login')}
+        >
+          {t('ui.get_started')}
+        </button>
+        <button
+          type="button"
+          className="public-menu-btn"
+          aria-label={menuOpen ? t('ui.close') : t('ui.footer_calculator')}
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
       </div>
+      {menuOpen && (
+        <nav className="public-mobile-menu" aria-label={t('ui.footer_calculator')}>
+          <a href="/calculator" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
+          <a href="/loans" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/loans'); }}>{t('ui.products_title')}</a>
+          <a href="/faq" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
+          <a href="/contact" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
+          <div className="public-hero-actions">
+            <button type="button" className="btn btn-primary" onClick={() => { setMenuOpen(false); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { setMenuOpen(false); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</button>
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
@@ -43,9 +70,11 @@ function PublicFooter({ lang }) {
     <footer className="public-footer">
       <div className="public-wrap public-footer-inner">
         <div>
-          <div className="public-footer-company">{legalName || 'FinancePro'}</div>
+          <FinanceProLogo variant="full" size={32} />
+          {legalName && legalName !== 'FinancePro' && <div className="public-footer-company">{legalName}</div>}
           {registration && <div className="text-sm text-muted">{registration}</div>}
           <div className="text-sm text-muted">{t('ui.powered_by_atriowings_technologies')}</div>
+          <div className="text-sm text-muted">© 2026 {legalName || 'FinancePro'}. {t('ui.all_rights_reserved') || ''}</div>
         </div>
         <nav className="public-footer-links" aria-label="Legal">
           <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('ui.footer_privacy')}</a>
@@ -70,28 +99,134 @@ export function PublicLayout({ lang, setLang, children }) {
 
 export function HomePage({ lang }) {
   const t = (key) => trText(lang, key);
+  const sample = useMemo(
+    () =>
+      calculatePublicEmi({
+        principal: 500000,
+        interestRate: 10.5,
+        ratePeriod: 'annual',
+        interestMethod: 'reducing',
+        tenureMonths: 24,
+      }),
+    []
+  );
+  const products = [
+    { key: 'personal', icon: <Users size={20} />, rateKey: 'ui.loan_personal_rate', cardClass: 'public-product-personal' },
+    { key: 'business', icon: <Briefcase size={20} />, rateKey: 'ui.loan_business_rate', cardClass: 'public-product-business' },
+    { key: 'gold', icon: <IndianRupee size={20} />, rateKey: 'ui.loan_gold_rate', cardClass: 'public-product-gold', gold: true },
+  ];
   return (
-    <div className="public-wrap">
-      <section className="public-hero">
-        <h1 className="tamil-text">{t('ui.home_hero_title')}</h1>
-        <p className="tamil-text public-hero-sub">{t('ui.home_hero_sub')}</p>
-        <p className="tamil-text text-muted">{t('ui.public_tagline')}</p>
-        <div className="public-hero-actions">
-          <button type="button" className="btn btn-primary" onClick={() => navigate('/calculator')}><CalculatorIcon size={16} /> {t('ui.home_calculator_cta')}</button>
-          <button type="button" className="btn btn-secondary" onClick={() => navigate('/customer/login')}><Users size={16} /> {t('ui.home_customer_login_cta')}</button>
-          <button type="button" className="btn btn-ghost" onClick={() => navigate('/staff/login')}>{t('ui.home_staff_login_cta')}</button>
-        </div>
-      </section>
-      <section className="public-trust-grid" aria-label={t('ui.home_trust_secure')}>
-        <div className="card public-trust-card"><FileText size={20} /><p className="tamil-text">{t('ui.home_trust_charges')}</p></div>
-        <div className="card public-trust-card"><MessageSquare size={20} /><p className="tamil-text">{t('ui.home_trust_support')}</p></div>
-        <div className="card public-trust-card"><ShieldCheck size={20} /><p className="tamil-text">{t('ui.home_trust_secure')}</p></div>
-      </section>
-      <section className="public-section">
-        <h2 className="tamil-text">{t('ui.products_title')}</h2>
-        <p className="tamil-text text-muted">{t('ui.products_note')}</p>
-        <button type="button" className="btn btn-secondary" onClick={() => navigate('/loans')}><Wallet size={16} /> {t('ui.home_products_cta')}</button>
-      </section>
+    <div className="public-home">
+      <span className="public-watermark public-watermark-1" aria-hidden="true">₹</span>
+      <span className="public-watermark public-watermark-2" aria-hidden="true">₹</span>
+      <div className="public-wrap">
+        <section className="public-hero">
+          <div className="public-hero-grid">
+            <div>
+              <h1 className="tamil-text public-hero-title">{t('ui.home_hero_title')}</h1>
+              <p className="tamil-text public-hero-sub">{t('ui.home_hero_sub')}</p>
+              <div className="public-hero-actions">
+                <button type="button" className="btn btn-primary" onClick={() => navigate('/calculator')}><CalculatorIcon size={16} /> {t('ui.home_calculator_cta')}</button>
+                <button type="button" className="btn btn-secondary" onClick={() => navigate('/customer/login')}><Users size={16} /> {t('ui.home_customer_login_cta')}</button>
+                <button type="button" className="btn btn-ghost" onClick={() => navigate('/staff/login')}>
+                  {t('ui.home_staff_login_cta')} <ArrowRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="public-visual" aria-hidden="true">
+              <div className="public-phone">
+                <div className="public-phone-bar" />
+                <div className="public-phone-line" style={{ width: '45%' }} />
+                <div className="public-phone-line" style={{ width: '70%' }} />
+                <div className="public-phone-donut">
+                  <svg width="112" height="112" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)' }}>
+                    <circle cx="50" cy="50" r="38" fill="none" stroke="var(--bg-elevated)" strokeWidth="11" />
+                    <circle className="public-phone-arc" cx="50" cy="50" r="38" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray="238.76" strokeDashoffset="42" />
+                  </svg>
+                </div>
+                <div className="public-phone-line" />
+                <div className="public-phone-line" style={{ width: '75%' }} />
+              </div>
+              <div className="public-summary-card">
+                <div className="public-summary-head">
+                  <span className="public-summary-dot" />
+                  <span className="tamil-text">{t('ui.landing_summary')}</span>
+                </div>
+                <dl>
+                  <div className="public-summary-row">
+                    <dt className="text-muted tamil-text">{t('ui.landing_principal')}:</dt>
+                    <dd className="tabular">{formatINR(500000)}</dd>
+                  </div>
+                  <div className="public-summary-row">
+                    <dt className="text-muted tamil-text">{t('ui.landing_interest')}:</dt>
+                    <dd className="tabular">{formatINR(sample.total_interest)}</dd>
+                  </div>
+                  <div className="public-summary-row">
+                    <dt className="text-muted tamil-text">{t('ui.landing_tenure')}:</dt>
+                    <dd className="tabular">24 {t('ui.landing_months')}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="public-section" aria-labelledby="home-why-title">
+          <h2 id="home-why-title" className="tamil-text">{t('ui.why_choose_title')}</h2>
+          <div className="public-trust-grid">
+            <div className="card public-trust-card">
+              <span className="public-trust-icon"><Eye size={22} /></span>
+              <div>
+                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_charges')}</p>
+                <p className="tamil-text text-muted text-sm">{t('ui.why1_desc')}</p>
+              </div>
+            </div>
+            <div className="card public-trust-card">
+              <span className="public-trust-icon"><MessageSquare size={22} /></span>
+              <div>
+                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_support')}</p>
+                <p className="tamil-text text-muted text-sm">{t('ui.why2_desc')}</p>
+              </div>
+            </div>
+            <div className="card public-trust-card">
+              <span className="public-trust-icon"><ShieldCheck size={22} /></span>
+              <div>
+                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_secure')}</p>
+                <p className="tamil-text text-muted text-sm">{t('ui.why3_desc')}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="public-section" aria-labelledby="home-products-title">
+          <h2 id="home-products-title" className="tamil-text">{t('ui.solutions_title')}</h2>
+          <p className="tamil-text text-muted">{t('ui.solutions_sub')}</p>
+          <div className="public-products-grid" style={{ marginTop: 'var(--space-4)' }}>
+            {products.map((product) => (
+              <div key={product.key} className={`public-product-card ${product.cardClass}`}>
+                <div className="public-product-left">
+                  <span className={`public-product-icon${product.gold ? ' public-product-icon-gold' : ''}`}>{product.icon}</span>
+                  <div>
+                    <h3 className="tamil-text">{t(`ui.loan_${product.key}`)}</h3>
+                    <p className="text-sm text-muted tamil-text">{t(product.rateKey)}</p>
+                  </div>
+                </div>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/calculator')}>
+                  {t('ui.apply_now')}
+                </button>
+              </div>
+            ))}
+          </div>
+          <div style={{ marginTop: 'var(--space-5)', textAlign: 'center' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => navigate('/loans')}>
+              <Wallet size={16} /> {t('ui.home_products_cta')} <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <p className="tamil-text text-muted text-sm" style={{ marginTop: 'var(--space-3)', textAlign: 'center' }}>
+            {t('ui.products_note')}
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

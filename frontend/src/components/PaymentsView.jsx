@@ -20,7 +20,7 @@ function computeRemainingBalance(p) {
   return +(pOut + iOut).toFixed(2);
 }
 
-export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, onDataChanged }) {
+export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, onDataChanged, searchQuery }) {
   const { workspace, activeManagedOrg, isReadOnlyMode, can } = useWorkspace();
   const t = translations[lang] || translations.en;
   const pt = t.payments;
@@ -30,7 +30,21 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
   const [page, setPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [localRefresh, setLocalRefresh] = useState(0);
+  const [textQuery, setTextQuery] = useState('');
+
+  // Mobile header search filters already-fetched payments by receipt/loan/borrower/phone.
+  useEffect(() => {
+    if (searchQuery === undefined) return;
+    setTextQuery(searchQuery);
+  }, [searchQuery]);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+    setPage(1);
+  }, [textQuery]);
 
   // Reverse modal state
   const [reverseTarget, setReverseTarget] = useState(null);
@@ -41,6 +55,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const loadPayments = useCallback(() => {
     setLoading(true);
     setLoadError(false);
+    setVisibleCount(PAGE_SIZE);
+    setPage(1);
     apiFetch('/payments')
       .then((data) => {
         setPayments(Array.isArray(data) ? data : []);
@@ -75,13 +91,33 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     return ['all', ...Array.from(set).sort()];
   }, [payments]);
 
-  const filtered = useMemo(
-    () => (mode === 'all' ? payments : payments.filter((p) => p.payment_mode === mode)),
-    [payments, mode]
-  );
+  const filtered = useMemo(() => {
+    const byMode = mode === 'all' ? payments : payments.filter((p) => p.payment_mode === mode);
+    const q = textQuery.trim().toLowerCase();
+    if (!q) return byMode;
+    return byMode.filter((p) =>
+      `${p.receipt_number || ''} ${p.loan_number || ''} ${p.customer_name || ''} ${p.phone || ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [payments, mode, textQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const paged = filtered.slice(0, visibleCount);
+
+  const handlePageChange = (nextPage) => {
+    setPage(nextPage);
+    setVisibleCount(nextPage * PAGE_SIZE);
+  };
+
+  const handleLoadMore = () => {
+    if (loadingMore || visibleCount >= filtered.length) return;
+    setLoadingMore(true);
+    window.setTimeout(() => {
+      setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+      setLoadingMore(false);
+    }, 250);
+  };
 
   // Only completed payments count toward collected totals
   const completedPayments = useMemo(
@@ -168,6 +204,9 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   return (
     <div className="grid-12">
+      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{t.nav.payments}</h1>
+      </div>
       {/* Summary tiles */}
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.totalCollected}</span>
@@ -191,6 +230,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               onChange={(v) => {
                 setMode(v);
                 setPage(1);
+                setVisibleCount(PAGE_SIZE);
               }}
             />
           )}
@@ -344,10 +384,10 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         </div>
 
         {/* Mobile Card List (360px friendly) */}
-        <div className="mobile-only p-3">
+        <div className="card-list">
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+              <div key={i} className="audit-mobile-card">
                 <Skeleton height={48} />
               </div>
             ))
@@ -359,7 +399,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               const tone = isReversed ? 'muted' : 'received';
               const strikeStyle = isReversed ? { textDecoration: 'line-through' } : undefined;
               return (
-                <div key={p.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
+                <div key={p.id} className="audit-mobile-card">
                   <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                     <span className="cell-strong">{p.receipt_number}</span>
                     {isReversed ? (
@@ -419,8 +459,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             totalPages={totalPages}
             total={filtered.length}
             pageSize={PAGE_SIZE}
-            onPageChange={setPage}
+            onPageChange={handlePageChange}
             lang={lang}
+            shown={paged.length}
+            onLoadMore={handleLoadMore}
+            loadingMore={loadingMore}
           />
         )}
       </Card>

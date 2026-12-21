@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
@@ -10,6 +10,7 @@ import {
   FileSpreadsheet,
   Inbox,
   ArrowLeft,
+  ChevronDown,
   Phone,
   Calendar,
   Pencil,
@@ -18,10 +19,10 @@ import {
   AlertTriangle,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, formatLoanType, formatPaymentMode, translations, trText } from '../i18n/translations';
+import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trFormat } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
+import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 
 const PAGE_SIZE = 8;
 
@@ -31,6 +32,11 @@ export default function LoansView({
   onOpenRecordPayment,
   onOpenQuickReminder,
   refreshKey,
+  searchQuery,
+  onSearchQueryChange,
+  jumpLoanId,
+  mobileDetailOpen: controlledMobileDetailOpen,
+  onMobileDetailOpenChange,
 }) {
   const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user } = useWorkspace();
@@ -51,18 +57,38 @@ export default function LoansView({
   const [savingLoanEdit, setSavingLoanEdit] = useState(false);
   const [loans, setLoans] = useState([]);
   const [status, setStatus] = useState('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearchState] = useState('');
+  const setSearch = (value) => {
+    setSearchState(value);
+    onSearchQueryChange?.(value);
+  };
   const [loading, setLoading] = useState(true);
   const [selectedLoanId, setSelectedLoanId] = useState(null);
   const [selectedLoanDetail, setSelectedLoanDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(false);
+  const [internalMobileDetailOpen, setInternalMobileDetailOpen] = useState(false);
+  const mobileDetailOpen = controlledMobileDetailOpen ?? internalMobileDetailOpen;
+  const setMobileDetailOpen = (open) => {
+    setInternalMobileDetailOpen(open);
+    onMobileDetailOpenChange?.(open);
+  };
   const [detailTab, setDetailTab] = useState('schedule');
-  const [page, setPage] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     loadLoans();
   }, [status, refreshKey]);
+
+  // Mobile header search drives the same server search (debounced).
+  useEffect(() => {
+    if (searchQuery === undefined) return undefined;
+    const timer = setTimeout(() => {
+      setSearchState(searchQuery);
+      loadLoans(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery]);
 
   async function loadLoans(customSearch = search) {
     setLoading(true);
@@ -72,7 +98,7 @@ export default function LoansView({
       if (customSearch) qs.set('search', customSearch);
       const data = await apiFetch(`/loans?${qs.toString()}`);
       setLoans(data);
-      setPage(1);
+      setVisibleCount(PAGE_SIZE);
       if (data.length > 0) {
         const keep = data.find((item) => item.id === selectedLoanId);
         const nextId = keep ? keep.id : data[0].id;
@@ -104,6 +130,14 @@ export default function LoansView({
     setMobileDetailOpen(true);
     fetchDetail(id);
   }
+
+  const handledJumpRef = useRef(null);
+  useEffect(() => {
+    if (!jumpLoanId || handledJumpRef.current === jumpLoanId || loans.length === 0) return;
+    handledJumpRef.current = jumpLoanId;
+    handleSelectLoan(jumpLoanId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jumpLoanId, loans]);
 
   async function handleSaveLoanEdit(e) {
     e.preventDefault();
@@ -137,8 +171,8 @@ export default function LoansView({
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(loans.length / PAGE_SIZE));
-  const paged = loans.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visibleLoans = loans.slice(0, visibleCount);
+  const hasMore = visibleCount < loans.length;
 
   const filterOptions = useMemo(
     () => [
@@ -161,6 +195,9 @@ export default function LoansView({
 
   return (
     <div className="stack stack-gap-4">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{t.nav.loans}</h1>
+      </div>
       {/* Filter & Search Bar */}
       <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
         <div className="row row-between row-wrap row-gap-3">
@@ -170,18 +207,17 @@ export default function LoansView({
               e.preventDefault();
               loadLoans(search);
             }}
-            className="row row-gap-2 grow"
+            className="row row-gap-2 grow view-search-form"
           >
-            <div className="search-input-wrap grow">
+            <div className="search-pill grow">
               <Search size={15} />
               <input
-                className="input"
                 placeholder={trText(lang, narrowSearch ? 'ui.search_short_loans' : 'ui.search_loan_borrower_phone')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <Button className="btn btn-secondary" type="submit">
+            <Button className="btn btn-pill-outline btn-pill-sm" type="submit">
               {trText(lang, 'ui.search')}
             </Button>
           </form>
@@ -206,12 +242,12 @@ export default function LoansView({
                 <Skeleton height={28} width="70%" />
               </div>
             ))
-          ) : paged.length === 0 ? (
+          ) : visibleLoans.length === 0 ? (
             <Card className="shadow-none card">
               <EmptyState icon={Inbox} title={trText(lang, 'ui.no_loans_match_the_filter')} />
             </Card>
           ) : (
-            paged.map((l) => {
+            visibleLoans.map((l) => {
               const isSelected = selectedLoanId === l.id;
               return (
                 <div
@@ -290,15 +326,22 @@ export default function LoansView({
           )}
 
           {!loading && loans.length > 0 && (
-            <Card className="shadow-none card" style={{ padding: '4px 12px' }}>
-              <Pagination
-                page={page}
-                totalPages={totalPages}
-                total={loans.length}
-                pageSize={PAGE_SIZE}
-                onPageChange={setPage}
-                lang={lang}
-              />
+            <Card className="shadow-none card loans-more-footer" style={{ padding: '12px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+                <span className="text-xs muted tabular">
+                  {trFormat(lang, 'ui.showing_x_of_y', { shown: visibleLoans.length, total: loans.length })}
+                </span>
+                {hasMore && (
+                  <Button
+                    type="button"
+                    className="btn btn-secondary btn-sm loans-load-more-btn"
+                    onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, loans.length))}
+                  >
+                    {trText(lang, 'ui.more')}
+                    <ChevronDown size={14} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             </Card>
           )}
         </div>
@@ -313,9 +356,10 @@ export default function LoansView({
             type="button"
             className="btn btn-secondary btn-sm mobile-detail-back"
             onClick={() => setMobileDetailOpen(false)}
+            aria-label={trText(lang, 'ui.back_to_loans')}
+            title={trText(lang, 'ui.back_to_loans')}
           >
-            <ArrowLeft size={15} />
-            <span className="tamil-text">{trText(lang, 'ui.back_to_loans')}</span>
+            <ArrowLeft size={18} aria-hidden="true" />
           </Button>
 
           {detailLoading ? (
