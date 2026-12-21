@@ -26,6 +26,7 @@ import {
   faDownload,
   faUpRightFromSquare,
   faEye,
+  faEyeSlash,
   faFileExcel,
   faFileLines,
   faCodeBranch,
@@ -134,6 +135,7 @@ export const Database = makeFaIcon(faDatabase);
 export const Download = makeFaIcon(faDownload);
 export const ExternalLink = makeFaIcon(faUpRightFromSquare);
 export const Eye = makeFaIcon(faEye, faEyeRegular);
+export const EyeOff = makeFaIcon(faEyeSlash);
 export const FileSpreadsheet = makeFaIcon(faFileExcel, faFileExcelRegular);
 export const FileText = makeFaIcon(faFileLines, faFileLinesRegular);
 export const GitBranch = makeFaIcon(faCodeBranch);
