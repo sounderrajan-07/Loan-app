@@ -546,8 +546,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
         </div>
       </Card>
 
-      {/* Organization Detail Modal */}
-      {(detailData || detailLoading) && (
+      {/* Organization Detail Modal — hidden while a child dialog is open so forms never stack */}
+      {(detailData || detailLoading) && !editOrg && !editStaff && !reasonModalState && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setDetailData(null); } }} className="modal modal-lg">
           
             {detailLoading ? (

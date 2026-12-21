@@ -62,6 +62,8 @@ import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
 import { Avatar, Breadcrumb } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
+import { usePathRoute, navigate, PUBLIC_ROUTES, LEGACY_APP_PATHS } from './lib/router';
+import { PublicLayout, HomePage, CalculatorPage, ProductsPage, FaqPage, LegalPage, ContactPage, NotFoundPage } from './pages/public/PublicPages';
 
 const NAV_ICON_MAP = {
   dashboard: LayoutDashboard,
@@ -135,7 +137,14 @@ export default function App() {
   } = useWorkspace();
 
   const [dbEngine, setDbEngine] = useState('PostgreSQL');
-  const [lang, setLang] = useState('en');
+  const [lang, setLang] = useState(() => {
+    try {
+      return localStorage.getItem('fp_lang') === 'ta' ? 'ta' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const routePath = usePathRoute();
   const [customerSession, setCustomerSession] = useState(() => {
     try {
       const raw = localStorage.getItem('financepro_customer_session');
@@ -217,7 +226,53 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
+    try {
+      localStorage.setItem('fp_lang', lang);
+    } catch {
+      // Ignore storage errors
+    }
   }, [lang]);
+
+  // Per-route document title (localized), fallback keeps previous static title text localized via ng home key.
+  useEffect(() => {
+    const TITLE_KEYS = {
+      '/': 'ui.page_title_home',
+      '/customer/login': 'ui.page_title_customer_login',
+      '/staff/login': 'ui.page_title_staff_login',
+      '/privacy': 'ui.page_title_privacy',
+      '/terms': 'ui.page_title_terms',
+      '/grievance': 'ui.page_title_grievance',
+      '/contact': 'ui.page_title_contact',
+      '/calculator': 'ui.page_title_calculator',
+      '/faq': 'ui.page_title_faq',
+    };
+    if (routePath === '/loans' && !user) {
+      document.title = trText(lang, 'ui.page_title_products');
+    } else if (TITLE_KEYS[routePath]) {
+      document.title = trText(lang, TITLE_KEYS[routePath]);
+    } else if (!PUBLIC_ROUTES.has(routePath) && !LEGACY_APP_PATHS[routePath]) {
+      document.title = trText(lang, 'ui.page_title_not_found');
+    }
+  }, [routePath, lang]);
+
+  // Legacy app URLs: logged-in staff open the matching tab; logged-out
+  // visits redirect to staff login with a path-only return target.
+  useEffect(() => {
+    const tab = LEGACY_APP_PATHS[routePath];
+    if (!tab) return;
+    if (routePath === '/loans' && !user) return; // public products page
+    if (user) {
+      setActiveTab(tab === 'calculator' ? 'calculator' : tab);
+    } else if (!customerSession?.token) {
+      try {
+        sessionStorage.setItem('fp_return_path', routePath);
+      } catch {
+        // Ignore storage errors
+      }
+      navigate('/staff/login');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routePath, user?.id]);
 
 
 
@@ -370,6 +425,11 @@ export default function App() {
   // Set role-specific default landing view when user logs in / switches workspace
   useEffect(() => {
     if (!user) return;
+    const legacyTab = LEGACY_APP_PATHS[window.location.pathname];
+    if (legacyTab && navRole !== 'super_admin') {
+      setActiveTab(legacyTab);
+      return;
+    }
     setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard');
   }, [user?.id, navRole, activeManagedOrg?.id]);
 
@@ -611,6 +671,32 @@ export default function App() {
     );
   }
 
+  // Public routes (front door): legal/faq/contact always public; home,
+  // calculator and products are the logged-out front door.
+  const LEGAL_ROUTES = { '/privacy': 'privacy', '/terms': 'terms', '/grievance': 'grievance' };
+  if (LEGAL_ROUTES[routePath]) {
+    return <PublicLayout lang={lang} setLang={setLang}><LegalPage lang={lang} docKey={LEGAL_ROUTES[routePath]} /></PublicLayout>;
+  }
+  if (routePath === '/faq') {
+    return <PublicLayout lang={lang} setLang={setLang}><FaqPage lang={lang} /></PublicLayout>;
+  }
+  if (routePath === '/contact') {
+    return <PublicLayout lang={lang} setLang={setLang}><ContactPage lang={lang} /></PublicLayout>;
+  }
+  if (routePath === '/' && !user && !customerSession?.token) {
+    return <PublicLayout lang={lang} setLang={setLang}><HomePage lang={lang} /></PublicLayout>;
+  }
+  if (routePath === '/calculator' && !user) {
+    return <PublicLayout lang={lang} setLang={setLang}><CalculatorPage lang={lang} /></PublicLayout>;
+  }
+  if (routePath === '/loans' && !user) {
+    return <PublicLayout lang={lang} setLang={setLang}><ProductsPage lang={lang} /></PublicLayout>;
+  }
+  const isKnownRoute = PUBLIC_ROUTES.has(routePath) || Boolean(LEGACY_APP_PATHS[routePath]) || routePath === '/loans';
+  if (!isKnownRoute) {
+    return <PublicLayout lang={lang} setLang={setLang}><NotFoundPage lang={lang} /></PublicLayout>;
+  }
+
   if (customerSession?.token) {
     return (
       <CustomerPortalView
@@ -634,9 +720,20 @@ export default function App() {
       <AuthScreen
         lang={lang}
         setLang={setLang}
+        initialMode={routePath === '/staff/login' ? 'staff' : 'customer'}
+        onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : '/customer/login')}
         onAuthenticated={async (_u, engine) => {
           if (engine) setDbEngine(engine);
           await refreshWorkspace();
+          try {
+            const returnPath = sessionStorage.getItem('fp_return_path');
+            if (returnPath) {
+              sessionStorage.removeItem('fp_return_path');
+              navigate(returnPath);
+            }
+          } catch {
+            // Ignore storage errors
+          }
         }}
         onCustomerAuthenticated={(data) => {
           setCustomerSession(data);

@@ -29,7 +29,13 @@ export default function ReasonModal({
   }
 
   return (
-    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal" style={{ maxWidth: 460 }}>
+    <FpDialog
+      open
+      onOpenChange={(open) => { if (!open) { onClose(); } }}
+      className="modal modal-confirm"
+      overlayClassName="modal-backdrop modal-backdrop-confirm"
+      style={{ maxWidth: 460 }}
+    >
       
         <div className="modal-header">
           <div>

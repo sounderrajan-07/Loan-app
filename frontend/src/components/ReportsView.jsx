@@ -309,7 +309,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
         <div className="row row-gap-2 row-wrap justify-between items-center">
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
           {canExport && (
-            <div className="row row-wrap desktop-only gap-3">
+            <div className="row row-wrap desktop-only row-gap-3">
               <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
                 <FileSpreadsheet size={16} />
                 {rt.exportXlsx}

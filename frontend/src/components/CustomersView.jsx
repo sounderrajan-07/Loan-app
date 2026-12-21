@@ -339,8 +339,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer }) {
         ))
       )}
 
-      {/* Customer 360 Ledger Modal */}
-      {detail && (
+      {/* Customer 360 Ledger Modal — hidden while a child dialog is open so forms never stack */}
+      {detail && !editTarget && !portalCreds && !reasonAction && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setDetail(null); } }} className="modal modal-lg">
           
             <div className="modal-header">

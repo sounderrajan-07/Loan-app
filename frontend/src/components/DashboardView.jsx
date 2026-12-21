@@ -368,22 +368,32 @@ export default function DashboardView({
 
       {/* KPI row */}
       <StaggerItem className="col-3">
-      <Card className="shadow-none card kpi-card">
+      <Card className="shadow-none card kpi-card kpi-hero">
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.principal_disbursed')}</div>
             <div className="kpi-value"><INR amount={kpis.total_disbursed} /></div>
           </div>
-          <div className="kpi-icon"><IndianRupee size={17} strokeWidth={1.8} /></div>
+          <div className="row row-gap-2">
+            <div className="kpi-icon"><IndianRupee size={17} strokeWidth={1.8} /></div>
+            <button
+              type="button"
+              className="kpi-action"
+              onClick={() => onNavigate('loans')}
+              aria-label={trText(lang, 'ui.hero_kpi_action')}
+            >
+              <ArrowUpRight size={16} />
+            </button>
+          </div>
         </div>
         <div className="split-row">
           <div className="split-item">
             <span className="split-label">{trText(lang, 'ui.principal_out')}</span>
-            <Money amount={kpis.principal_outstanding} tone="outstanding" className="split-value" />
+            <Money amount={kpis.principal_outstanding} tone="outstanding" className="split-value" style={{ color: '#FFFFFF' }} />
           </div>
           <div className="split-item">
             <span className="split-label">{trText(lang, 'ui.interest_out')}</span>
-            <Money amount={kpis.interest_outstanding} tone="outstanding" className="split-value" />
+            <Money amount={kpis.interest_outstanding} tone="outstanding" className="split-value" style={{ color: '#FFFFFF' }} />
           </div>
         </div>
       </Card>
@@ -398,7 +408,12 @@ export default function DashboardView({
               <Money amount={kpis.total_collected} animateCount tone="received" decimals />
             </div>
           </div>
-          <div className="kpi-icon success"><CheckCircle2 size={17} strokeWidth={1.8} /></div>
+          <div className="row row-gap-2">
+            <div className="kpi-icon success"><CheckCircle2 size={17} strokeWidth={1.8} /></div>
+            <button type="button" className="kpi-action" onClick={() => onNavigate('payments')} aria-label={trText(lang, 'ui.kpi_action')}>
+              <ArrowUpRight size={16} />
+            </button>
+          </div>
         </div>
         <div className="kpi-bar-track">
           <div className="kpi-bar-fill" style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--text-muted)' }} />
@@ -419,8 +434,13 @@ export default function DashboardView({
               <Money amount={kpis.overdue_amount} tone="overdue" decimals animateCount />
             </div>
           </div>
-          <div className={`kpi-icon ${kpis.overdue_amount > 0 ? 'danger' : 'neutral'}`}>
-            <AlertTriangle size={17} strokeWidth={1.8} />
+          <div className="row row-gap-2">
+            <div className={`kpi-icon ${kpis.overdue_amount > 0 ? 'danger' : 'neutral'}`}>
+              <AlertTriangle size={17} strokeWidth={1.8} />
+            </div>
+            <button type="button" className="kpi-action" onClick={() => onNavigate('loans')} aria-label={trText(lang, 'ui.kpi_action')}>
+              <ArrowUpRight size={16} />
+            </button>
           </div>
         </div>
         <div className="kpi-bar-track">
@@ -439,7 +459,12 @@ export default function DashboardView({
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
             <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals animateCount /></div>
           </div>
-          <div className="kpi-icon"><CalendarClock size={17} strokeWidth={1.8} /></div>
+          <div className="row row-gap-2">
+            <div className="kpi-icon"><CalendarClock size={17} strokeWidth={1.8} /></div>
+            <button type="button" className="kpi-action" onClick={() => onNavigate('payments')} aria-label={trText(lang, 'ui.kpi_action')}>
+              <ArrowUpRight size={16} />
+            </button>
+          </div>
         </div>
         <Sparkline data={collectionTrend} width={220} height={36} color="var(--primary)" />
         <div className="kpi-foot">

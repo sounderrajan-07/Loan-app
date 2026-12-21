@@ -249,6 +249,25 @@ Do **not** publish "no hidden fees" or "guaranteed" wording until the charges ta
 | `meta.title.contact` | Contact — FinancePro | தொடர்புக்கு — FinancePro | draft |
 | `meta.description.login` | Sign in to view your loan, next EMI and receipts. | உங்கள் கடன், அடுத்த EMI மற்றும் ரசீதுகளைப் பார்க்க உள்நுழையவும். | draft |
 
+
+### 5.9 Implemented keys (Phase 1 run, ui.* namespace)
+
+Implemented in `translations.js` under existing `ui.*` naming; wording aligned to the drafts above where they overlap. All rows **draft** (not reviewed):
+
+| Implemented key | Maps to TA-REVIEW concept | Screen | Status |
+|---|---|---|---|
+| `ui.page_title_*` | §5.8 meta titles | Page titles | draft |
+| `ui.mobile_placeholder_fictional` | `auth.mobile.placeholder` ("10-digit mobile number") | Customer login | draft |
+| `ui.show_password` / `ui.hide_password` | `auth.password.show/hide` | Both logins (aria-label) | draft |
+| `ui.phone_required` / `ui.phone_invalid` / `ui.email_required` / `ui.email_invalid` / `ui.password_required` | §5.2 validation rows | Login inline errors | draft |
+| `ui.customer_login_link` / `ui.staff_login_link` | `auth.tab.customer/staff` | Login mode switch | draft |
+| `ui.need_help` | `support.title` | Login help line | draft |
+| `ui.public_tagline`, `ui.home_*`, `ui.calc_*`, `ui.products_*`, `ui.faq_*` | §5.4/§6 concepts (shorter panel variants; full title/body trust copy not yet used) | Home, brand panel, calculator, products, FAQ | draft |
+| `ui.legal_draft_banner`, `ui.last_updated_label`, `ui.footer_*`, `ui.service_area_label` | §5.7 legal/footer rows | Legal pages, footer | draft |
+| `ui.not_found_*`, `ui.back_home`, `ui.go_customer_login` | §5.6 notfound rows | 404 page | draft |
+
+Note: §5.7 says the draft notice must never appear in a production build — enforced by `scripts/check-placeholders.mjs --strict` (legal TODO bodies + company TODOs) for production; dev builds show the banner intentionally.
+
 ---
 
 ## 6. Part C — New strings for Phase 2 (public calculator)
@@ -354,3 +373,5 @@ Do **not** publish "no hidden fees" or "guaranteed" wording until the charges ta
 | 8 Part E (technical checks) | | | | |
 
 **Release rule:** no section with an unapproved `CLAIM-CHECK` row ships. Unapproved Tamil drafts may ship only with the business owner's written decision, listed in the release notes.
+
+Additional Phase 1/3 keys implemented this run (all draft): `ui.next_emi`, `ui.days_left`, `ui.pay_at_branch`, `ui.service_area_label` — see §5.9 table. Portal Next-EMI card (Phase 3) uses these keys.
