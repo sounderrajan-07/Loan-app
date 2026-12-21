@@ -3529,3 +3529,14 @@ html, body {
     min-height: 40px;
   }
 }
+
+/* Confirmation dialogs sit above any still-open detail layer, with their own scrim. */
+.modal-backdrop-confirm {
+  z-index: 80;
+  background: var(--scrim-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.modal-confirm {
+  z-index: 81;
+}
