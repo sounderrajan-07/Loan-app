@@ -64,11 +64,12 @@
   --info-tint: transparent;
   --info-border: transparent;
 
-  /* --- Floating Layer Glass Tokens (Light) --- */
-  --glass-bg: rgba(255, 255, 255, 0.72);
+  /* --- Floating Layer Tokens (Light) — opaque: layered surfaces must never
+     let content behind them bleed through --- */
+  --glass-bg: #FFFFFF;
   --glass-border: 1px solid rgba(228, 228, 231, 0.8);
   --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --scrim-bg: rgba(0, 0, 0, 0.32);
+  --scrim-bg: rgba(0, 0, 0, 0.45);
 
   /* --- Semantic Money Tokens (Light) --- */
   --money-overdue: #B91C1C;
@@ -216,10 +217,10 @@
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.6);
 
   /* --- Floating Layer Glass Tokens (Dark) --- */
-  --glass-bg: rgba(24, 24, 27, 0.70);
+  --glass-bg: #18181B;
   --glass-border: 1px solid rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --scrim-bg: rgba(0, 0, 0, 0.32);
+  --scrim-bg: rgba(0, 0, 0, 0.45);
 
   /* --- Semantic Money Tokens (Dark) --- */
   --money-overdue: #F87171;
@@ -1110,17 +1111,16 @@ a:hover { text-decoration: underline; }
 --------------------------------------------------------------------------- */
 
 .glass {
-  background: var(--glass-bg);
+  background: var(--bg-card);
   border: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  /* No backdrop-filter here: glass surfaces are content and must stay crisp;
-     blur belongs to the overlay layer behind them. */
+  /* Solid opaque surface: layered content must never show through. */
 }
 
 .dropdown-menu {
   min-width: 12.5rem;
   max-width: calc(100vw - 2rem);
-  background: var(--glass-bg);
+  background: var(--bg-card);
   border: var(--glass-border);
   border-radius: var(--radius-md);
   box-shadow: var(--glass-shadow);
@@ -1681,20 +1681,18 @@ input[type="checkbox"] {
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  /* Overlay sits below dialog content (z-50) and is the only blurred layer,
-     so modal content is never blurred along with the background. */
+  /* Dimmed scrim isolates the dialog from content underneath (no blur:
+     the panel itself is solid opaque, so nothing bleeds through). */
   z-index: 49;
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   animation: backdrop-in var(--dur) var(--ease);
 }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 
 .modal {
-  background: var(--glass-bg);
+  background: var(--bg-card);
   border-radius: 24px;
   box-shadow: var(--glass-shadow);
-  border: var(--glass-border);
+  border: 1px solid var(--border);
   width: 100%;
   max-width: 620px;
   max-height: 90vh;
@@ -2282,7 +2280,7 @@ html, body {
     right: 0;
     bottom: 62px;
     min-width: 210px;
-    background: var(--glass-bg);
+    background: var(--bg-card);
     border: var(--glass-border);
     border-radius: 24px;
     box-shadow: var(--glass-shadow);
@@ -2704,14 +2702,11 @@ html, body {
     border-right: none;
     border-bottom: 1px solid var(--border);
     background: var(--bg-card);
-    background: color-mix(in srgb, var(--bg-card) 92%, transparent);
-    backdrop-filter: blur(12px) saturate(140%);
-    -webkit-backdrop-filter: blur(12px) saturate(140%);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
     transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
   }
   .topbar.topbar--scrolled {
-    background: color-mix(in srgb, var(--bg-card) 97%, transparent);
+    background: var(--bg-card);
     border-bottom-color: var(--border-strong);
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
   }
@@ -2892,11 +2887,9 @@ html, body {
     bottom: 0;
     z-index: 46;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
-    background: var(--glass-bg);
+    background: var(--bg-card);
     border-top: 1px solid var(--border);
     box-shadow: var(--glass-shadow);
-    backdrop-filter: blur(20px) saturate(140%);
-    -webkit-backdrop-filter: blur(20px) saturate(140%);
   }
   .mobile-bottom-nav-item {
     display: flex;
@@ -2971,9 +2964,7 @@ html, body {
     position: fixed;
     inset: 0;
     z-index: 44;
-    background: rgba(0, 0, 0, 0.36);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    background: var(--scrim-bg);
   }
   .more-sheet {
     position: fixed;

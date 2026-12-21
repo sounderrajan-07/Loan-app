@@ -12,7 +12,7 @@ export function FpSheet({ open, onOpenChange, className = '', title, children, .
     <Drawer open={open} onOpenChange={onOpenChange} shouldScaleBackground>
       <DrawerContent
         overlayClassName="more-sheet-backdrop"
-        className={cn('more-sheet glass block', 'shadow-lg', className)}
+        className={cn('more-sheet block', 'shadow-lg', className)}
         {...props}
       >
         {title && <DrawerTitle className="sr-only">{title}</DrawerTitle>}
