@@ -15,7 +15,24 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { translations, formatINR, formatLoanType, formatPaymentMode, trText, isTamil, BRAND } from '../i18n/translations';
+import { translations, formatINR, formatLoanType, formatPaymentMode, trText, trFormat, isTamil, BRAND } from '../i18n/translations';
+import { navigate } from '../lib/router';
+
+function formatDueDate(value) {
+  if (!value) return '—';
+  const raw = String(value).slice(0, 10);
+  const date = new Date(`${raw}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return raw;
+  return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+function daysUntil(value) {
+  if (!value) return null;
+  const due = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
+  const now = new Date();
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  return Math.round((due.getTime() - today) / 86400000);
+}
 import { Money, EmptyState, Skeleton } from './ui/primitives';
 import { useModalA11y } from './ModalA11y';
 
@@ -354,6 +371,31 @@ export default function CustomerPortalView({
 
               {tab === 'loans' && (
                 <div className="stack stack-gap-4">
+                  {(() => {
+                    const nextLoan = [...(portalData?.loans || [])]
+                      .filter((l) => l.next_due_date)
+                      .sort((a, b) => String(a.next_due_date).localeCompare(String(b.next_due_date)))[0];
+                    if (!nextLoan) return null;
+                    const days = daysUntil(nextLoan.next_due_date);
+                    return (
+                      <Card className="shadow-none card portal-next-emi">
+                        <div className="row row-between row-wrap row-gap-2">
+                          <div>
+                            <div className="text-sm text-muted tamil-text">{trText(lang, 'ui.next_emi')}</div>
+                            <div className="portal-next-emi-amount tabular">{formatINR(nextLoan.emi_amount)}</div>
+                            <div className="text-sm tamil-text" style={{ marginTop: 4 }}>
+                              {formatDueDate(nextLoan.next_due_date)}
+                              {days !== null && days >= 0 ? ` • ${trFormat(lang, 'ui.days_left', { days })}` : ''}
+                            </div>
+                          </div>
+                          <span className={`badge badge-dot badge-${nextLoan.status}`}>{t.status[nextLoan.status] || nextLoan.status}</span>
+                        </div>
+                        <button type="button" className="btn btn-primary btn-block tamil-text" style={{ marginTop: 12 }} onClick={() => navigate('/contact')}>
+                          {trText(lang, 'ui.pay_at_branch')}
+                        </button>
+                      </Card>
+                    );
+                  })()}
                   {(portalData?.loans || []).length === 0 ? (
                     <Card className="shadow-none card">
                       <EmptyState icon={FileSpreadsheet} title={trText(lang, 'ui.no_loans_found')} />
@@ -381,7 +423,7 @@ export default function CustomerPortalView({
                             <div className="text-xs muted">{trText(lang, 'ui.next_due_date')}</div>
                             <div className="font-semibold tabular row portal-due-row">
                               <CalendarClock size={13} />
-                              <span>{l.next_due_date ? String(l.next_due_date).slice(0, 10) : '—'}</span>
+                              <span>{l.next_due_date ? formatDueDate(l.next_due_date) : '—'}</span>
                             </div>
                           </div>
                         </div>
@@ -410,7 +452,7 @@ export default function CustomerPortalView({
                               <tr key={row.id}>
                                 <td className="cell-strong">{row.loan_number}</td>
                                 <td className="tabular">{row.installment_no}</td>
-                                <td className="tabular">{String(row.due_date).slice(0, 10)}</td>
+                                <td className="tabular">{formatDueDate(row.due_date)}</td>
                                 <td className="num-right font-semibold">{formatINR(row.total_due)}</td>
                                 <td><span className={`badge badge-dot badge-${row.status}`}>{t.status[row.status] || row.status}</span></td>
                               </tr>
