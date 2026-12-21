@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle } from './icons';
+import { FpDialog } from './ui/fp-dialog';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangle, RefreshCw } from './icons';
 import { apiFetch } from '../api/client';
-import { translations } from '../i18n/translations';
+import { translations, formatPaymentMode } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui';
+import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { toast } from 'sonner';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 const PAGE_SIZE = 10;
@@ -22,6 +27,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
   const [page, setPage] = useState(1);
   const [localRefresh, setLocalRefresh] = useState(0);
@@ -34,8 +40,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const loadPayments = useCallback(() => {
     setLoading(true);
+    setLoadError(false);
     apiFetch('/payments')
-      .then(setPayments)
+      .then((data) => {
+        setPayments(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        setPayments([]);
+        setLoadError(true);
+      })
       .finally(() => setLoading(false));
   }, []);
 
@@ -87,7 +100,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const modeOptions = modes.map((m) => ({
     value: m,
-    label: m === 'all' ? pt.allModes : m,
+    label: m === 'all' ? pt.allModes : formatPaymentMode(m, lang),
   }));
 
   async function handleDownloadPdf(p) {
@@ -118,11 +131,15 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     }
     setReversing(true);
     setReverseError('');
+    const rollbackPayments = payments;
+    const optimisticId = reverseTarget.id;
+    setPayments((prev) => prev.map((p) => (p.id === optimisticId ? { ...p, status: 'reversed' } : p)));
     try {
       await apiFetch(`/payments/${reverseTarget.id}/reverse`, {
         method: 'POST',
         body: JSON.stringify({ reason: trimmed }),
       });
+      toast.success(t.status.reversed);
       setReverseTarget(null);
       if (onDataChanged) {
         onDataChanged();
@@ -130,6 +147,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         setLocalRefresh((k) => k + 1);
       }
     } catch (err) {
+      setPayments(rollbackPayments);
+      toast.error(err.message || pt.errors.reverseFailed);
       setReverseError(err.message || pt.errors.reverseFailed);
     } finally {
       setReversing(false);
@@ -152,18 +171,18 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
       {/* Summary tiles */}
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.totalCollected}</span>
-        <Money amount={totalCollected} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalCollected} tone="received" className="stat-tile-value" />
       </div>
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.principalComponent}</span>
-        <Money amount={totalPrincipal} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalPrincipal} tone="received" className="stat-tile-value" />
       </div>
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.interestComponent}</span>
-        <Money amount={totalInterest} tone="received" className="stat-tile-value" />
+        <Money amount={loading || loadError ? null : totalInterest} tone="received" className="stat-tile-value" />
       </div>
 
-      <div className="col-12 card card-flush">
+      <Card className="shadow-none col-12 card card-flush">
         <div className="table-toolbar">
           {modeOptions.length > 1 && (
             <SegmentedControl
@@ -176,18 +195,31 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             />
           )}
           <div className="row row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
-            <span className="pill-meta">
-              {filtered.length} {pt.transactions}
-            </span>
+            {!loadError && (
+              <span className="pill-meta">
+                {filtered.length} {pt.transactions}
+              </span>
+            )}
             {canCreatePayment && (
-              <button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
+              <Button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
                 <Plus size={16} strokeWidth={2} />
                 {t.actions.recordPayment}
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
+        {loadError ? (
+          <div className="alert alert-danger payments-error-banner" role="alert">
+            <AlertTriangle size={18} />
+            <span className="grow">{pt.errors.loadFailed}</span>
+            <Button type="button" className="btn btn-secondary btn-sm" onClick={loadPayments}>
+              <RefreshCw size={14} />
+              {pt.errors.retry}
+            </Button>
+          </div>
+        ) : (
+        <>
         {/* Desktop Table */}
         <div className="table-wrap desktop-only">
           <table className="table">
@@ -226,7 +258,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   const tone = isReversed ? 'muted' : 'received';
                   const strikeStyle = isReversed ? { textDecoration: 'line-through' } : undefined;
                   return (
-                    <tr key={p.id}>
+                    <React.Fragment key={p.id}>
+                    <tr>
                       <td className="cell-strong table-nowrap">
                         <span className="row row-gap-2 table-nowrap">
                           <Receipt size={14} style={{ color: isReversed ? 'var(--text-muted)' : 'var(--primary)' }} />
@@ -242,26 +275,21 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       </td>
                       <td className="tabular table-nowrap">{String(p.payment_date).slice(0, 10)}</td>
                       <td className="table-meta-cell">
-                        <span className="badge badge-soft">{p.payment_mode}</span>
+                        <Badge className="badge badge-soft">{formatPaymentMode(p.payment_mode, lang)}</Badge>
                         {p.reference_no && (
                           <div className="cell-sub mono" style={{ marginTop: 2 }} title={p.reference_no}>{p.reference_no}</div>
                         )}
                       </td>
                       <td className="table-nowrap">
                         {isReversed ? (
-                          <span
+                          <Badge
                             className="badge badge-closed"
                             title={p.reversal_reason || ''}
                           >
                             {t.status.reversed}
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="badge badge-paid">{t.status.completed}</span>
-                        )}
-                        {isReversed && p.reversal_reason && (
-                          <div className="cell-sub" style={{ maxWidth: 160, marginTop: 2, whiteSpace: 'normal' }} title={p.reversal_reason}>
-                            {p.reversal_reason}
-                          </div>
+                          <Badge className="badge badge-paid">{t.status.completed}</Badge>
                         )}
                       </td>
                       <td className="num-right font-medium" style={strikeStyle}>
@@ -300,6 +328,14 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                         </div>
                       </td>
                     </tr>
+                    {isReversed && p.reversal_reason && (
+                      <tr className="payment-note-row">
+                        <td colSpan={10} className="payment-note-cell">
+                          <div className="payment-note" title={p.reversal_reason}>{p.reversal_reason}</div>
+                        </td>
+                      </tr>
+                    )}
+                    </React.Fragment>
                   );
                 })
               )}
@@ -308,7 +344,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         </div>
 
         {/* Mobile Card List (360px friendly) */}
-        <div className="mobile-only" style={{ padding: 12 }}>
+        <div className="mobile-only p-3">
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="audit-mobile-card" style={{ marginBottom: 10 }}>
@@ -327,45 +363,45 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
                     <span className="cell-strong">{p.receipt_number}</span>
                     {isReversed ? (
-                      <span className="badge badge-closed" title={p.reversal_reason || ''}>
+                      <Badge className="badge badge-closed" title={p.reversal_reason || ''}>
                         {t.status.reversed}
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="badge badge-paid">{t.status.completed}</span>
+                      <Badge className="badge badge-paid">{t.status.completed}</Badge>
                     )}
                   </div>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                  <div className="payment-card-info">
                     <div>
                       <div className="cell-strong">{p.customer_name}</div>
-                      <div className="cell-sub">{p.loan_number} • {String(p.payment_date).slice(0, 10)} • {p.payment_mode}</div>
+                      <div className="cell-sub">{p.loan_number} • {String(p.payment_date).slice(0, 10)} • {formatPaymentMode(p.payment_mode, lang)}</div>
                     </div>
-                    <div style={{ textAlign: 'right', ...strikeStyle }}>
+                    <div className="payment-card-amount" style={strikeStyle}>
                       <Money amount={p.amount} tone={tone} decimals className="cell-strong" />
                     </div>
                   </div>
                   {isReversed && p.reversal_reason && (
-                    <div className="cell-sub" style={{ marginBottom: 8 }}>
+                    <div className="cell-sub mb-2">
                       {pt.reversedReason}: {p.reversal_reason}
                     </div>
                   )}
-                  <div className="row row-gap-2" style={{ justifyContent: 'flex-end' }}>
-                    <button
+                  <div className="row row-gap-2 justify-end">
+                    <Button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       onClick={() => handleDownloadPdf(p)}
                     >
                       <Download size={14} />
                       {pt.pdfShort}
-                    </button>
+                    </Button>
                     {!isReversed && canReverse && (
-                      <button
+                      <Button
                         type="button"
                         className="btn btn-secondary btn-sm"
                         onClick={() => openReverseModal(p)}
                       >
                         <RotateCcw size={14} />
                         {pt.reverse}
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -374,7 +410,10 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
           )}
         </div>
 
-        {!loading && filtered.length > 0 && (
+        </>
+        )}
+
+        {!loading && !loadError && filtered.length > 0 && (
           <Pagination
             page={page}
             totalPages={totalPages}
@@ -384,15 +423,12 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             lang={lang}
           />
         )}
-      </div>
+      </Card>
 
       {/* Reverse Payment Confirmation Modal */}
       {reverseTarget && (
-        <div
-          className="modal-backdrop"
-          onClick={() => !reversing && setReverseTarget(null)}
-        >
-          <div className="modal modal-sm" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { !reversing && setReverseTarget(null); } }} className="modal modal-sm">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{pt.reverseTitle}</h2>
@@ -400,7 +436,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                   {reverseTarget.receipt_number} • {reverseTarget.loan_number}
                 </div>
               </div>
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary btn-sm btn-icon"
                 onClick={() => setReverseTarget(null)}
@@ -408,12 +444,12 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                 aria-label={pt.cancel}
               >
                 <X size={16} />
-              </button>
+              </Button>
             </div>
 
             <form onSubmit={handleConfirmReverse}>
               <div className="callout callout-neutral" style={{ marginBottom: 14 }}>
-                <div className="form-label" style={{ marginBottom: 8 }}>{pt.balanceImpact}</div>
+                <div className="form-label mb-2">{pt.balanceImpact}</div>
                 <div className="split-row">
                   <div className="split-item">
                     <span className="split-label">{pt.balanceBefore}</span>
@@ -448,32 +484,32 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
               </div>
 
               {reverseError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertCircle size={16} />
                   <span>{reverseError}</span>
                 </div>
               )}
 
               <div className="modal-footer">
-                <button
+                <Button
                   type="button"
                   className="btn btn-secondary"
                   onClick={() => setReverseTarget(null)}
                   disabled={reversing}
                 >
                   {pt.cancel}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   className="btn btn-primary"
                   disabled={reversing || trimmedReverseLen < 5}
                 >
                   {reversing ? pt.reversing : pt.confirmReverse}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

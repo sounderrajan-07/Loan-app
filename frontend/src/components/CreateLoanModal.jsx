@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { X, FileSpreadsheet } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
@@ -23,6 +24,9 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
       if (rows[0]) setCustomerId(String(rows[0].id));
     });
   }, []);
+
+  const selectedCustomer = customers.find((c) => String(c.id) === String(customerId));
+  const selectedCustomerLabel = selectedCustomer ? `${selectedCustomer.full_name} (${selectedCustomer.phone})` : undefined;
 
   useEffect(() => {
     if (!principal || !tenure) return;
@@ -67,8 +71,8 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal modal-lg">
+      
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
@@ -80,10 +84,10 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="grid-12" style={{ gap: 12 }}>
+          <div className="grid-12 gap-3">
             <div className="col-6 form-group">
               <label className="form-label" htmlFor="cl-customer">{trText(lang, 'ui.borrower_required')}</label>
-              <select id="cl-customer" className="select" value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
+              <select id="cl-customer" className="select" title={selectedCustomerLabel} value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
                 {customers.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.full_name} ({c.phone})
@@ -135,7 +139,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           </div>
 
           {preview && (
-            <div className="callout" style={{ marginBottom: 16 }}>
+            <div className="callout mb-4">
               <div className="split-row">
                 <div className="split-item">
                   <span className="split-label">{trText(lang, 'ui.calculated_emi')}</span>
@@ -160,7 +164,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      
+    </FpDialog>
   );
 }

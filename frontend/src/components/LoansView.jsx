@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { FpDialog } from './ui/fp-dialog';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
 import {
   Search,
   Plus,
@@ -15,9 +18,10 @@ import {
   AlertTriangle,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { formatINR, translations, trText } from '../i18n/translations';
+import { formatINR, formatLoanType, formatPaymentMode, translations, trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui';
+import { SegmentedControl, Pagination, EmptyState, Skeleton, Money } from './ui/primitives';
 
 const PAGE_SIZE = 8;
 
@@ -28,6 +32,7 @@ export default function LoansView({
   onOpenQuickReminder,
   refreshKey,
 }) {
+  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -157,7 +162,7 @@ export default function LoansView({
   return (
     <div className="stack stack-gap-4">
       {/* Filter & Search Bar */}
-      <div className="card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
+      <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
         <div className="row row-between row-wrap row-gap-3">
           <SegmentedControl options={filterOptions} value={status} onChange={setStatus} />
           <form
@@ -171,23 +176,23 @@ export default function LoansView({
               <Search size={15} />
               <input
                 className="input"
-                placeholder={trText(lang, 'ui.search_loan_borrower_phone')}
+                placeholder={trText(lang, narrowSearch ? 'ui.search_short_loans' : 'ui.search_loan_borrower_phone')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <button className="btn btn-secondary" type="submit">
+            <Button className="btn btn-secondary" type="submit">
               {trText(lang, 'ui.search')}
-            </button>
+            </Button>
           </form>
           {can('loans', 'create') && (
-            <button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
+            <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
               <Plus size={16} strokeWidth={2} />
               {t.actions.createLoan}
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Master-Detail Split Layout */}
       <div className="split-layout">
@@ -202,9 +207,9 @@ export default function LoansView({
               </div>
             ))
           ) : paged.length === 0 ? (
-            <div className="card">
+            <Card className="shadow-none card">
               <EmptyState icon={Inbox} title={trText(lang, 'ui.no_loans_match_the_filter')} />
-            </div>
+            </Card>
           ) : (
             paged.map((l) => {
               const isSelected = selectedLoanId === l.id;
@@ -219,10 +224,10 @@ export default function LoansView({
                     aria-pressed={isSelected}
                     onClick={() => handleSelectLoan(l.id)}
                   >
-                    <span className="row row-between" style={{ alignItems: 'flex-start', gap: 8 }}>
+                    <span className="row row-between items-start gap-2">
                       <span style={{ minWidth: 0, textAlign: 'left' }}>
                         <span className="cell-strong text-md tamil-text" style={{ display: 'block', overflowWrap: 'anywhere' }}>{l.customer_name}</span>
-                        <span className="cell-sub" style={{ display: 'block' }}>
+                        <span className="cell-sub block">
                           {l.loan_number}
                           {l.customer_phone ? ` • ${l.customer_phone}` : ''}
                         </span>
@@ -230,8 +235,8 @@ export default function LoansView({
                       <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                     </span>
 
-                    <span className="row row-wrap" style={{ gap: 8 }}>
-                      <span className="chip">{l.loan_type}</span>
+                    <span className="row row-wrap gap-2">
+                      <span className="chip">{formatLoanType(l.loan_type, lang)}</span>
                       <span className="chip tabular">
                         {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
                       </span>
@@ -252,22 +257,22 @@ export default function LoansView({
                       aria-pressed={isSelected}
                       onClick={() => handleSelectLoan(l.id)}
                     >
-                      <span className="text-xs muted" style={{ display: 'block' }}>{trText(lang, 'ui.total_outstanding')}</span>
+                      <span className="text-xs muted block">{trText(lang, 'ui.total_outstanding')}</span>
                       <Money amount={l.total_outstanding} status={l.status} className="font-bold text-lg" />
                     </button>
                     <div className="row row-gap-2">
                       {l.status !== 'closed' && can('payments', 'create') && (
-                        <button
+                        <Button
                           type="button"
                           className="btn btn-sm btn-primary"
                           onClick={() => onOpenRecordPayment(l.id)}
                         >
                           <IndianRupee size={14} />
                           <span>{trText(lang, 'ui.collect')}</span>
-                        </button>
+                        </Button>
                       )}
                       {l.status !== 'closed' && can('communications', 'create') && (
-                        <button
+                        <Button
                           type="button"
                           className="btn btn-sm btn-secondary"
                           onClick={() => onOpenQuickReminder(l.id)}
@@ -275,7 +280,7 @@ export default function LoansView({
                           title={trText(lang, 'ui.send_reminder')}
                         >
                           <MessageSquare size={14} />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -285,7 +290,7 @@ export default function LoansView({
           )}
 
           {!loading && loans.length > 0 && (
-            <div className="card" style={{ padding: '4px 12px' }}>
+            <Card className="shadow-none card" style={{ padding: '4px 12px' }}>
               <Pagination
                 page={page}
                 totalPages={totalPages}
@@ -294,7 +299,7 @@ export default function LoansView({
                 onPageChange={setPage}
                 lang={lang}
               />
-            </div>
+            </Card>
           )}
         </div>
 
@@ -304,14 +309,14 @@ export default function LoansView({
             mobileDetailOpen ? 'split-detail-mobile-fullscreen' : 'split-detail-pane-desktop-hidden'
           }`}
         >
-          <button
+          <Button
             type="button"
             className="btn btn-secondary btn-sm mobile-detail-back"
             onClick={() => setMobileDetailOpen(false)}
           >
             <ArrowLeft size={15} />
             <span className="tamil-text">{trText(lang, 'ui.back_to_loans')}</span>
-          </button>
+          </Button>
 
           {detailLoading ? (
             <div className="stack stack-gap-4">
@@ -335,7 +340,7 @@ export default function LoansView({
           ) : (
             <div className="stack stack-gap-4">
               {/* Detail Header */}
-              <div className="row row-between row-wrap row-gap-3" style={{ alignItems: 'flex-start' }}>
+              <div className="row row-between row-wrap row-gap-3 items-start">
                 <div style={{ minWidth: 0 }}>
                   <div className="row row-gap-2 row-wrap">
                     <h2 className="page-title" style={{ fontSize: 'var(--fs-xl)' }}>
@@ -345,11 +350,11 @@ export default function LoansView({
                       {t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
                     </span>
                   </div>
-                  <div className="font-semibold text-md tamil-text" style={{ marginTop: 4 }}>
+                  <div className="font-semibold text-md tamil-text mt-1">
                     {selectedLoanDetail.loan.customer_name}
                   </div>
                   <div className="row row-wrap row-gap-2 muted text-sm" style={{ marginTop: 6 }}>
-                    <span className="chip">{selectedLoanDetail.loan.loan_type}</span>
+                    <span className="chip">{formatLoanType(selectedLoanDetail.loan.loan_type, lang)}</span>
                     {selectedLoanDetail.loan.customer_phone && (
                       <span className="chip">
                         <Phone size={12} />
@@ -383,7 +388,7 @@ export default function LoansView({
                           </span>
                         )}
                         {(canEditPreApproval || canAnnotateLocked) && (
-                          <button
+                          <Button
                             type="button"
                             className="btn btn-secondary"
                             onClick={() => {
@@ -403,30 +408,30 @@ export default function LoansView({
                             {isLocked
                               ? (trText(lang, 'ui.edit_notes'))
                               : (trText(lang, 'ui.edit_loan'))}
-                          </button>
+                          </Button>
                         )}
                       </>
                     );
                   })()}
                   {selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create') && (
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-primary"
                       onClick={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
                     >
                       <IndianRupee size={15} />
                       {t.actions.recordPayment}
-                    </button>
+                    </Button>
                   )}
                   {selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create') && (
-                    <button
+                    <Button
                       type="button"
                       className="btn btn-secondary"
                       onClick={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
                     >
                       <MessageSquare size={15} />
                       {trText(lang, 'ui.remind')}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </div>
@@ -538,7 +543,7 @@ export default function LoansView({
                           <tr key={p.id}>
                             <td className="tabular">{String(p.payment_date || p.created_at).slice(0, 10)}</td>
                             <td>
-                              <span className="chip">{p.payment_mode}</span>
+                              <span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span>
                             </td>
                             <td className="num-right">
                               <Money amount={p.amount_paid} tone="received" className="font-semibold" />
@@ -578,8 +583,8 @@ export default function LoansView({
 
       {/* Edit Loan / Notes Modal */}
       {editLoanModal && (
-        <div className="modal-backdrop" onClick={() => setEditLoanModal(null)}>
-          <div className="modal modal-md" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditLoanModal(null); } }} className="modal modal-md">
+          
             {(() => {
               const isLocked = ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
                 editLoanModal.pipeline_stage || editLoanModal.status
@@ -595,19 +600,19 @@ export default function LoansView({
                       </h2>
                       <div className="modal-subtitle">{editLoanModal.loan_number}</div>
                     </div>
-                    <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.close')}>
+                    <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.close')}>
                       <X size={16} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                   <form onSubmit={handleSaveLoanEdit}>
                     {editLoanError && (
-                      <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                      <div className="alert alert-danger mb-3" role="alert">
                         <AlertTriangle size={16} />
                         <span>{editLoanError}</span>
                       </div>
                     )}
                     {isLocked && (
-                      <div className="alert alert-info" style={{ marginBottom: 12 }}>
+                      <div className="alert alert-info mb-3">
                         <Lock size={15} />
                         <span className="text-sm">
                           {trText(lang, 'ui.approved_principal_interest_rate_and_tenure_term')}
@@ -671,19 +676,19 @@ export default function LoansView({
                       </div>
                     </div>
                     <div className="modal-footer">
-                      <button type="button" className="btn btn-secondary" onClick={() => setEditLoanModal(null)} disabled={savingLoanEdit}>
+                      <Button type="button" className="btn btn-secondary" onClick={() => setEditLoanModal(null)} disabled={savingLoanEdit}>
                         {trText(lang, 'ui.cancel')}
-                      </button>
-                      <button type="submit" className="btn btn-primary" disabled={savingLoanEdit}>
+                      </Button>
+                      <Button type="submit" className="btn btn-primary" disabled={savingLoanEdit}>
                         {savingLoanEdit ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_changes'))}
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 </>
               );
             })()}
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

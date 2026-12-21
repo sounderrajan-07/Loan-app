@@ -1,245 +1,7 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Inbox } from './icons';
-import { trText } from '../i18n/translations';
-
-/* ============================================================================
-   FinancePro — Shared UI primitives
-   Reusable, stateless building blocks used across every page.
-   ============================================================================ */
-
-/* ---------- INR display (whole + faint decimals) ---------- */
-export function INR({ amount, className = '', style }) {
-  const num = Number(amount || 0);
-  const formatted = num.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-  const [whole, decimals] = formatted.split('.');
-  return (
-    <span className={`tabular ${className}`} style={style}>
-      ₹{whole}
-      <span className="inr-decimals">.{decimals}</span>
-    </span>
-  );
-}
-
-/* ---------- Semantic Money display ---------- */
-export function getMoneyTone({ amount, tone, status }) {
-  const num = Number(amount || 0);
-  if (num === 0 || status === 'closed') return 'muted';
-  if (tone) return tone;
-  if (status === 'overdue' || status === 'broken') return 'overdue';
-  if (status === 'paid' || status === 'fulfilled' || status === 'received') return 'received';
-  if (status === 'active' || status === 'upcoming' || status === 'pending' || status === 'partially_paid') {
-    return 'outstanding';
-  }
-  return 'muted';
-}
-
-export function Money({
-  amount,
-  tone,
-  status,
-  decimals = false,
-  prefix = '',
-  alignRight = false,
-  className = '',
-  style,
-}) {
-  const num = Number(amount || 0);
-  const resolvedTone = getMoneyTone({ amount: num, tone, status });
-  const toneClass = resolvedTone === 'default' ? '' : `money-${resolvedTone}`;
-  const alignClass = alignRight ? 'num-right' : '';
-
-  if (decimals) {
-    const formatted = num.toLocaleString('en-IN', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const [whole, dec] = formatted.split('.');
-    return (
-      <span className={`tabular ${toneClass} ${alignClass} ${className}`.trim()} style={style}>
-        {prefix}₹{whole}
-        <span className="inr-decimals">.{dec}</span>
-      </span>
-    );
-  }
-
-  return (
-    <span className={`tabular ${toneClass} ${alignClass} ${className}`.trim()} style={style}>
-      {prefix}₹{num.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-    </span>
-  );
-}
-
-/* ---------- Avatar (initials) ---------- */
-export function Avatar({ name = '', size = '', className = '' }) {
-  const initials = name
-    .split(' ')
-    .map((p) => p[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
-  return <span className={`avatar ${size} ${className}`}>{initials || '?'}</span>;
-}
-
-/* ---------- Skeleton ---------- */
-export function Skeleton({ width = '100%', height = 14, radius, style }) {
-  return (
-    <div
-      className="skeleton"
-      style={{ width, height, borderRadius: radius || undefined, ...style }}
-    />
-  );
-}
-
-/* ---------- Empty state ---------- */
-export function EmptyState({ icon: Icon = Inbox, title, hint, children }) {
-  return (
-    <div className="empty-state">
-      <div className="empty-state-icon">
-        <Icon size={22} />
-      </div>
-      {title && <div className="font-medium text-md">{title}</div>}
-      {hint && <div className="text-sm">{hint}</div>}
-      {children}
-    </div>
-  );
-}
-
-/* ---------- Segmented control ---------- */
-export function SegmentedControl({ options, value, onChange, size = '' }) {
-  return (
-    <div className="segmented">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          className={`segmented-btn ${value === opt.value ? 'active' : ''}`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/* ---------- Search input ---------- */
-export function SearchInput({ icon: Icon, value, onChange, placeholder, onSubmit, style, name }) {
-  const input = (
-    <input
-      className="input"
-      style={style}
-      placeholder={placeholder}
-      value={value}
-      onChange={onChange}
-      name={name}
-    />
-  );
-  if (!Icon) return input;
-  return (
-    <div className="search-input-wrap grow">
-      <Icon size={15} />
-      {input}
-    </div>
-  );
-}
-
-/* ---------- Pagination ---------- */
-export function Pagination({ page, totalPages, total, pageSize, onPageChange, lang = 'en' }) {
-  if (totalPages <= 1) return null;
-  const from = (page - 1) * pageSize + 1;
-  const to = Math.min(page * pageSize, total);
-
-  // Build a compact page list with ellipsis
-  const pages = [];
-  const add = (p) => pages.push(p);
-  if (totalPages <= 7) {
-    for (let p = 1; p <= totalPages; p++) add(p);
-  } else {
-    add(1);
-    if (page > 3) add('…');
-    const start = Math.max(2, page - 1);
-    const end = Math.min(totalPages - 1, page + 1);
-    for (let p = start; p <= end; p++) add(p);
-    if (page < totalPages - 2) add('…');
-    add(totalPages);
-  }
-
-  return (
-    <div className="table-footer">
-      <span>
-        {from}–{to} of {total}
-      </span>
-      <div className="pagination">
-        <button
-          className="page-btn"
-          disabled={page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          aria-label={trText(lang, 'ui.previous_page')}
-        >
-          <ChevronLeft size={15} />
-        </button>
-        {pages.map((p, i) =>
-          p === '…' ? (
-            <span key={`e${i}`} className="page-btn" style={{ cursor: 'default' }}>
-              …
-            </span>
-          ) : (
-            <button
-              key={p}
-              className={`page-btn ${p === page ? 'active' : ''}`}
-              onClick={() => onPageChange(p)}
-            >
-              {p}
-            </button>
-          )
-        )}
-        <button
-          className="page-btn"
-          disabled={page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          aria-label={trText(lang, 'ui.next_page')}
-        >
-          <ChevronRight size={15} />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ---------- Breadcrumb ---------- */
-export function Breadcrumb({ items = [], lang = 'en' }) {
-  return (
-    <nav className="breadcrumb" aria-label={trText(lang, 'ui.breadcrumb')}>
-      {items.map((it, i) => {
-        const last = i === items.length - 1;
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && <ChevronRight size={13} style={{ opacity: 0.6 }} />}
-            {last ? (
-              <span className="breadcrumb-current">{it.label}</span>
-            ) : (
-              <a
-                href={it.href || '#'}
-                onClick={(e) => {
-                  if (it.onClick) {
-                    e.preventDefault();
-                    it.onClick();
-                  }
-                }}
-              >
-                {it.label}
-              </a>
-            )}
-          </React.Fragment>
-        );
-      })}
-    </nav>
-  );
-}
+import { motion } from 'motion/react';
+import { DUR, EASE, useReducedMotion } from '@/lib/motion';
+import { trText } from '../../i18n/translations';
 
 /* ============================================================================
    CHARTS — lightweight, dependency-free SVG components
@@ -247,6 +9,7 @@ export function Breadcrumb({ items = [], lang = 'en' }) {
 
 /* ---------- Sparkline ---------- */
 export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--primary)' }) {
+  const reduced = useReducedMotion();
   if (!data.length) return null;
   const min = Math.min(...data);
   const max = Math.max(...data);
@@ -268,8 +31,8 @@ export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--
           <stop offset="100%" stopColor={color} stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d={area} fill={`url(#${gid})`} />
-      <path d={path} className="chart-line" style={{ stroke: color }} />
+      <motion.path d={area} fill={`url(#${gid})`} initial={reduced ? undefined : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />
+      <motion.path d={path} className="chart-line" style={{ stroke: color }} initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />
     </svg>
   );
 }
@@ -284,6 +47,7 @@ export function LineChart({
   ariaLabel,
   lang = 'en',
 }) {
+  const reduced = useReducedMotion();
   // series: [{ name, color, data: [numbers] }]
   const width = 720;
   const padL = 52;
@@ -335,14 +99,14 @@ export function LineChart({
           const area = `${path} L ${xFor(s.data.length - 1)} ${padT + innerH} L ${xFor(0)} ${padT + innerH} Z`;
           return (
             <g key={si}>
-              {series.length === 1 && <path d={area} fill={`url(#${gid})`} />}
+              {series.length === 1 && <motion.path d={area} fill={`url(#${gid})`} initial={reduced ? undefined : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.4 }} transition={{ duration: DUR.slow, ease: EASE.out }} />}
               <defs>
                 <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={s.color} stopOpacity="0.3" />
                   <stop offset="100%" stopColor={s.color} stopOpacity="0" />
                 </linearGradient>
               </defs>
-              <path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+              <motion.path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: si * 0.05 }} />
               {s.data.map((d, i) => (
                 <circle key={i} cx={xFor(i)} cy={yFor(d)} r="2.5" fill="var(--bg-card)" stroke={s.color} strokeWidth="1.5" />
               ))}
@@ -378,6 +142,7 @@ export function BarChart({
   ariaLabel,
   lang = 'en',
 }) {
+  const reduced = useReducedMotion();
   // data: [{ label, value, color? }]
   const width = 720;
   const padL = 52;
@@ -414,7 +179,7 @@ export function BarChart({
           const y = padT + innerH - h;
           return (
             <g key={i}>
-              <rect x={x} y={y} width={barW} height={h} rx="3" fill={d.color || color} />
+              <motion.rect x={x} y={y} width={barW} height={h} rx="3" fill={d.color || color} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} initial={reduced ? undefined : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.04 }} />
               <text className="chart-axis-label" x={x + barW / 2} y={height - 10} textAnchor="middle">
                 {d.label}
               </text>
@@ -428,8 +193,14 @@ export function BarChart({
 
 /* ---------- Donut chart ---------- */
 export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel, centerValue, ariaLabel, lang = 'en' }) {
+  const reduced = useReducedMotion();
   // data: [{ label, value, color }]
   const total = data.reduce((s, d) => s + (d.value || 0), 0);
+  const shares = data.map((d) => (total > 0 ? Math.round(((d.value || 0) / total) * 100) : 0));
+  if (total > 0 && shares.length > 0) {
+    const others = shares.slice(0, -1).reduce((s, n) => s + n, 0);
+    shares[shares.length - 1] = Math.max(0, 100 - others);
+  }
   const radius = (size - thickness) / 2;
   const cx = size / 2;
   const cy = size / 2;
@@ -446,7 +217,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
               const frac = (d.value || 0) / total;
               const len = frac * circumference;
               const seg = (
-                <circle
+                <motion.circle
                   key={i}
                   cx={cx}
                   cy={cy}
@@ -455,8 +226,11 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   stroke={d.color}
                   strokeWidth={thickness}
                   strokeDasharray={`${len} ${circumference - len}`}
-                  strokeDashoffset={-offset}
                   transform={`rotate(-90 ${cx} ${cy})`}
+                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len, opacity: 0.4 }}
+                  whileInView={{ strokeDashoffset: -offset, opacity: 1 }}
+                  viewport={{ once: true, amount: 0.3 }}
+                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
                 />
               );
               offset += len;
@@ -495,22 +269,12 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                 {d.label}
               </span>
               <span className="tabular text-sm font-semibold">
-                {total > 0 ? Math.round((d.value / total) * 100) : 0}%
+                {shares[i]}%
               </span>
             </div>
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-/* ---------- Horizontal progress bar ---------- */
-export function ProgressBar({ value = 0, max = 100, color = 'var(--primary)', height = 6 }) {
-  const pct = Math.min(100, max ? (value / max) * 100 : 0);
-  return (
-    <div className="kpi-bar-track" style={{ height }}>
-      <div className="kpi-bar-fill" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
 }

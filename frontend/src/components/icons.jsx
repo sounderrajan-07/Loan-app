@@ -34,7 +34,6 @@ import {
   faCircleInfo,
   faKey,
   faLayerGroup,
-  faTableCellsLarge,
   faLock,
   faRightFromBracket,
   faLocationDot,
@@ -67,17 +66,45 @@ import {
   faXmark,
   faCircleXmark,
 } from '@fortawesome/free-solid-svg-icons';
+import {
+  faBell as faBellRegular,
+  faBuilding as faBuildingRegular,
+  faCalendar as faCalendarRegular,
+  faCalendarDays as faCalendarDaysRegular,
+  faCircleCheck as faCircleCheckRegular,
+  faClock as faClockRegular,
+  faCopy as faCopyRegular,
+  faEye as faEyeRegular,
+  faFileExcel as faFileExcelRegular,
+  faFileLines as faFileLinesRegular,
+  faCommentDots as faCommentDotsRegular,
+  faMoon as faMoonRegular,
+  faPaperPlane as faPaperPlaneRegular,
+  faSun as faSunRegular,
+  faUser as faUserRegular,
+  faCircleXmark as faCircleXmarkRegular,
+} from '@fortawesome/free-regular-svg-icons';
 
-function makeFaIcon(icon) {
+function makeFaIcon(icon, regularIcon = null) {
   return function FaIcon({ size = 16, strokeWidth: _sw, className = '', style, ...rest }) {
+    const iconStyle = { fontSize: size, width: `var(--fa-icon-width, ${size}px)`, height: `var(--fa-icon-height, ${size}px)`, flexShrink: 0, ...style };
     return (
-      <FontAwesomeIcon
-        icon={icon}
-        fixedWidth
-        className={className}
-        style={{ fontSize: size, width: size, height: size, flexShrink: 0, ...style }}
-        {...rest}
-      />
+      <>
+        <FontAwesomeIcon
+          icon={regularIcon || icon}
+          fixedWidth
+          className={`fa-icon-regular ${regularIcon ? '' : 'fa-icon-outline-sim'} ${className}`}
+          style={iconStyle}
+          {...rest}
+        />
+        <FontAwesomeIcon
+          icon={icon}
+          fixedWidth
+          className={`fa-icon-has-regular ${className}`}
+          style={iconStyle}
+          {...rest}
+        />
+      </>
     );
   };
 }
@@ -90,32 +117,61 @@ export const ArrowRight = makeFaIcon(faArrowRight);
 export const ArrowRightCircle = makeFaIcon(faCircleArrowRight);
 export const ArrowUpRight = makeFaIcon(faArrowUpRightFromSquare);
 export const BarChart3 = makeFaIcon(faChartColumn);
-export const Bell = makeFaIcon(faBell);
-export const Building2 = makeFaIcon(faBuilding);
+export const Bell = makeFaIcon(faBell, faBellRegular);
+export const Building2 = makeFaIcon(faBuilding, faBuildingRegular);
 export const Calculator = makeFaIcon(faCalculator);
-export const Calendar = makeFaIcon(faCalendar);
-export const CalendarClock = makeFaIcon(faCalendarDays);
+export const Calendar = makeFaIcon(faCalendar, faCalendarRegular);
+export const CalendarClock = makeFaIcon(faCalendarDays, faCalendarDaysRegular);
 export const Check = makeFaIcon(faCheck);
-export const CheckCircle2 = makeFaIcon(faCircleCheck);
+export const CheckCircle2 = makeFaIcon(faCircleCheck, faCircleCheckRegular);
 export const ChevronDown = makeFaIcon(faChevronDown);
 export const ChevronLeft = makeFaIcon(faChevronLeft);
 export const ChevronRight = makeFaIcon(faChevronRight);
 export const ClipboardCheck = makeFaIcon(faClipboardCheck);
-export const Clock = makeFaIcon(faClock);
-export const Copy = makeFaIcon(faCopy);
+export const Clock = makeFaIcon(faClock, faClockRegular);
+export const Copy = makeFaIcon(faCopy, faCopyRegular);
 export const Database = makeFaIcon(faDatabase);
 export const Download = makeFaIcon(faDownload);
 export const ExternalLink = makeFaIcon(faUpRightFromSquare);
-export const Eye = makeFaIcon(faEye);
-export const FileSpreadsheet = makeFaIcon(faFileExcel);
-export const FileText = makeFaIcon(faFileLines);
+export const Eye = makeFaIcon(faEye, faEyeRegular);
+export const FileSpreadsheet = makeFaIcon(faFileExcel, faFileExcelRegular);
+export const FileText = makeFaIcon(faFileLines, faFileLinesRegular);
 export const GitBranch = makeFaIcon(faCodeBranch);
 export const Inbox = makeFaIcon(faInbox);
 export const IndianRupee = makeFaIcon(faIndianRupeeSign);
 export const Info = makeFaIcon(faCircleInfo);
 export const KeyRound = makeFaIcon(faKey);
 export const Layers = makeFaIcon(faLayerGroup);
-export const LayoutDashboard = makeFaIcon(faTableCellsLarge);
+export function LayoutDashboard({ size = 16, strokeWidth: _sw, className = '', style, ...rest }) {
+  const cells = [
+    [3, 3, 7, 7],
+    [12, 3, 9, 7],
+    [3, 12, 7, 9],
+    [12, 12, 9, 9],
+  ];
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    style: { flexShrink: 0, ...style },
+    'aria-hidden': true,
+    ...rest,
+  };
+  return (
+    <>
+      <svg {...common} className={`fa-grid2-regular ${className}`} fill="none" stroke="currentColor" strokeWidth="1.8">
+        {cells.map(([x, y, w, h]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="1.8" />
+        ))}
+      </svg>
+      <svg {...common} className={`fa-grid2-solid ${className}`} fill="currentColor" stroke="none">
+        {cells.map(([x, y, w, h]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={w} height={h} rx="1.8" />
+        ))}
+      </svg>
+    </>
+  );
+}
 export function PanelLeft({ size = 18, className = '', style, ...rest }) {
   return (
     <svg
@@ -141,9 +197,9 @@ export const Lock = makeFaIcon(faLock);
 export const LogOut = makeFaIcon(faRightFromBracket);
 export const MapPin = makeFaIcon(faLocationDot);
 export const Menu = makeFaIcon(faBars);
-export const MessageSquare = makeFaIcon(faCommentDots);
+export const MessageSquare = makeFaIcon(faCommentDots, faCommentDotsRegular);
 export const Monitor = makeFaIcon(faDesktop);
-export const Moon = makeFaIcon(faMoon);
+export const Moon = makeFaIcon(faMoon, faMoonRegular);
 export const Pencil = makeFaIcon(faPen);
 export const Phone = makeFaIcon(faPhone);
 export const PhoneCall = makeFaIcon(faPhoneVolume);
@@ -152,19 +208,19 @@ export const Receipt = makeFaIcon(faReceipt);
 export const RefreshCw = makeFaIcon(faArrowsRotate);
 export const RotateCcw = makeFaIcon(faRotateLeft);
 export const Search = makeFaIcon(faMagnifyingGlass);
-export const Send = makeFaIcon(faPaperPlane);
+export const Send = makeFaIcon(faPaperPlane, faPaperPlaneRegular);
 export const Settings = makeFaIcon(faGear);
 export const Shield = makeFaIcon(faShield);
 export const ShieldAlert = makeFaIcon(faShieldHalved);
 export const ShieldCheck = makeFaIcon(faUserShield);
-export const Sun = makeFaIcon(faSun);
+export const Sun = makeFaIcon(faSun, faSunRegular);
 export const Trash2 = makeFaIcon(faTrash);
 export const TrendingUp = makeFaIcon(faArrowTrendUp);
-export const User = makeFaIcon(faUser);
+export const User = makeFaIcon(faUser, faUserRegular);
 export const UserCheck = makeFaIcon(faUserCheck);
 export const UserPlus = makeFaIcon(faUserPlus);
 export const UserX = makeFaIcon(faUserSlash);
 export const Users = makeFaIcon(faUsers);
 export const Wallet = makeFaIcon(faWallet);
 export const X = makeFaIcon(faXmark);
-export const XCircle = makeFaIcon(faCircleXmark);
+export const XCircle = makeFaIcon(faCircleXmark, faCircleXmarkRegular);

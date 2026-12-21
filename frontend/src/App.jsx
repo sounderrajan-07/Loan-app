@@ -1,4 +1,18 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
+import { Button } from './components/ui/button';
+import { FpSheet } from './components/ui/fp-sheet';
+import CommandPalette from './components/CommandPalette';
+import { Toaster } from './components/ui/sonner';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './components/ui/dropdown-menu';
 import {
   LayoutDashboard,
   FileSpreadsheet,
@@ -46,7 +60,7 @@ import AuditLogsView from './components/AuditLogsView';
 import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
-import { Avatar, Breadcrumb } from './components/ui';
+import { Avatar, Breadcrumb } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
 
 const NAV_ICON_MAP = {
@@ -100,6 +114,7 @@ function getEffectiveRole(user) {
 }
 
 export default function App() {
+  const reducedMotion = useReducedMotion();
   const {
     user,
     organization,
@@ -140,7 +155,18 @@ export default function App() {
   });
   const [sidebarTooltip, setSidebarTooltip] = useState(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const toggleSidebarCollapsed = () => {
     setSidebarTooltip(null);
@@ -577,10 +603,10 @@ export default function App() {
         <p className="text-sm" style={{ color: 'var(--text-muted)', maxWidth: 420, textAlign: 'center' }}>
           {workspaceError}
         </p>
-        <button className="btn btn-secondary" onClick={handleSignOut} style={{ marginTop: 8 }}>
+        <Button className="btn btn-secondary mt-2" onClick={handleSignOut}>
           <LogOut size={15} />
           {t.actions.signOut}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -639,7 +665,23 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+      <Toaster />
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        lang={lang}
+        navItems={navItems.map((item) => ({
+          id: item.id,
+          label: item.label,
+          icon: item.icon,
+          onSelect: () => { setActiveTab(item.id); setSidebarOpen(false); },
+        }))}
+        quickActions={[
+          ...(fabConfig?.mode === 'menu' ? fabConfig.actions : []),
+          ...(fabConfig?.mode === 'direct' && fabConfig.label ? [{ id: 'fab-direct', label: fabConfig.label, icon: fabConfig.icon, onClick: fabConfig.onClick }] : []),
+        ]}
+      />
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Sidebar */}
       <aside
@@ -651,7 +693,7 @@ export default function App() {
         <div className="sidebar-brand">
           <div className="brand-mark" aria-hidden="true">{BRAND.short}</div>
           <div className="brand-text">
-            <div className="row row-gap-2" style={{ alignItems: 'center' }}>
+            <div className="row row-gap-2 items-center">
               <div className="brand-name">{BRAND.name}</div>
               {effectiveRole === 'auditor' && (
                 <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
@@ -705,7 +747,15 @@ export default function App() {
                 aria-label={item.label}
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
-                <span className="nav-item-left">
+                {activeTab === item.id && (
+                  <motion.span
+                    layoutId="sidebar-active-indicator"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
+                    transition={motionTransition(reducedMotion, SPRING.layout)}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="nav-item-left relative">
                   <Icon size={18} strokeWidth={1.7} />
                   <span className="tamil-text">{item.label}</span>
                 </span>
@@ -716,7 +766,7 @@ export default function App() {
 
           {groupedNav.ops.length > 0 && (
             <>
-              <div className="nav-group-label" style={{ marginTop: 8 }}>
+              <div className="nav-group-label mt-2">
                 {operatingMode === 'solo'
                   ? trText(lang, 'ui.system')
                   : trText(lang, 'ui.governance')}
@@ -739,7 +789,15 @@ export default function App() {
                     aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
-                    <span className="nav-item-left">
+                    {activeTab === item.id && (
+                  <motion.span
+                    layoutId="sidebar-active-indicator"
+                    className="pointer-events-none absolute inset-0 rounded-xl bg-elevated"
+                    transition={motionTransition(reducedMotion, SPRING.layout)}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="nav-item-left relative">
                       <Icon size={18} strokeWidth={1.7} />
                       <span className="tamil-text">{item.label}</span>
                     </span>
@@ -778,7 +836,7 @@ export default function App() {
               </>
             )}
           </div>
-          <button
+          <Button
             type="button"
             className="btn btn-sm btn-secondary btn-block sidebar-signout-btn"
             onClick={handleSignOut}
@@ -790,26 +848,33 @@ export default function App() {
           >
             <LogOut size={18} />
             <span className="sidebar-footer-label">{t.actions.signOut}</span>
-          </button>
+          </Button>
           <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
             {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
         </div>
       </aside>
 
-      {isDesktopCollapsed && sidebarTooltip && (
-        <div
-          role="tooltip"
-          className="sidebar-collapsed-tooltip tamil-text"
-          style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
-        >
-          {sidebarTooltip.label}
-        </div>
-      )}
+      <AnimatePresence>
+        {isDesktopCollapsed && sidebarTooltip && (
+          <motion.div
+            key={sidebarTooltip.label}
+            role="tooltip"
+            className="sidebar-collapsed-tooltip tamil-text"
+            style={{ top: sidebarTooltip.top, left: sidebarTooltip.left }}
+            initial={reducedMotion ? { opacity: 1, y: '-50%' } : { opacity: 0, x: -4, y: '-50%' }}
+            animate={{ opacity: 1, x: 0, y: '-50%' }}
+            exit={reducedMotion ? { opacity: 1, y: '-50%' } : { opacity: 0, x: -4, y: '-50%' }}
+            transition={motionTransition(reducedMotion, TWEEN.popover)}
+          >
+            {sidebarTooltip.label}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''}`}>
-        <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
+        <motion.header animate={{ scale: topbarScrolled && !reducedMotion ? 0.995 : 1 }} transition={motionTransition(reducedMotion, TWEEN.fast)} className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
           <div className="topbar-left">
             <button
               className="mobile-menu-btn"
@@ -833,56 +898,61 @@ export default function App() {
             )}
             <div className="topbar-utility-group">
               {/* Notifications */}
-              <div className="dropdown-wrap" ref={notifRef}>
-                <button
-                  type="button"
-                  className="icon-btn topbar-control"
-                  onClick={() => setNotifOpen((o) => !o)}
-                  aria-label={trText(lang, 'ui.notifications')}
-                  aria-haspopup="true"
-                  aria-expanded={notifOpen}
+              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="icon-btn topbar-control"
+                    aria-label={trText(lang, 'ui.notifications')}
+                    aria-haspopup="true"
+                    aria-expanded={notifOpen}
+                  >
+                    <Bell size={16} strokeWidth={1.75} />
+                    {notifications.length > 0 && <span className="icon-btn-dot" />}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="dropdown-menu dropdown-menu--notif"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={16}
+                  avoidCollisions
                 >
-                  <Bell size={16} strokeWidth={1.75} />
-                  {notifications.length > 0 && <span className="icon-btn-dot" />}
-                </button>
-                {notifOpen && (
-                  <div className="dropdown-menu" style={{ minWidth: 280 }}>
-                    <div className="dropdown-header">
-                      {trText(lang, 'ui.notifications')}
-                    </div>
-                    {notifications.length === 0 && (
-                      <div className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                        {trText(lang, 'ui.all_clear_no_alerts')}
+                  <DropdownMenuLabel className="dropdown-header">
+                    {trText(lang, 'ui.notifications')}
+                  </DropdownMenuLabel>
+                  {notifications.length === 0 && (
+                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+                      {trText(lang, 'ui.all_clear_no_alerts')}
+                    </DropdownMenuItem>
+                  )}
+                  {notifications.map((n) => (
+                    <DropdownMenuItem
+                      key={n.id}
+                      className="dropdown-item"
+                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+                    >
+                      <div className="row row-gap-2">
+                        <span
+                          className="chart-legend-dot"
+                          style={{
+                            background:
+                              n.tone === 'danger'
+                                ? 'var(--danger)'
+                                : n.tone === 'warning'
+                                  ? 'var(--warning)'
+                                  : 'var(--primary)',
+                          }}
+                        />
+                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
                       </div>
-                    )}
-                    {notifications.map((n) => (
-                      <div
-                        key={n.id}
-                        className="dropdown-item"
-                        style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
-                      >
-                        <div className="row row-gap-2">
-                          <span
-                            className="chart-legend-dot"
-                            style={{
-                              background:
-                                n.tone === 'danger'
-                                  ? 'var(--danger)'
-                                  : n.tone === 'warning'
-                                    ? 'var(--warning)'
-                                    : 'var(--primary)',
-                            }}
-                          />
-                          <span className="font-semibold text-sm tamil-text">{n.title}</span>
-                        </div>
-                        <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
-                          {n.desc}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+                        {n.desc}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
               <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
@@ -915,44 +985,50 @@ export default function App() {
             <span className="topbar-divider hide-mobile" aria-hidden="true" />
 
             {/* Profile menu */}
-            <div className="dropdown-wrap" ref={profileRef}>
-              <button
-                type="button"
-                className="profile-chip topbar-profile"
-                onClick={() => setProfileOpen((o) => !o)}
-                aria-label={trText(lang, 'ui.account_menu')}
-                aria-haspopup="true"
-                aria-expanded={profileOpen}
-                title={user.name}
+            <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="profile-chip topbar-profile"
+                  aria-label={trText(lang, 'ui.account_menu')}
+                  aria-haspopup="true"
+                  aria-expanded={profileOpen}
+                  title={user.name}
+                >
+                  <Avatar name={user.name} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="dropdown-menu dropdown-menu--profile"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                avoidCollisions
               >
-                <Avatar name={user.name} />
-              </button>
-              {profileOpen && (
-                <div className="dropdown-menu" style={{ minWidth: 240 }}>
-                  <div className="dropdown-header">{trText(lang, 'ui.account')}</div>
-                  <div className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                  <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
                     <span className="font-semibold text-md">{user.name}</span>
                     <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
-                  </div>
-                  <div className="dropdown-divider" />
-                  <div className="dropdown-item" style={{ cursor: 'default' }}>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="dropdown-divider" />
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                     <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
                     <span className="grow" />
                     <span className="pill-meta pill-meta-primary">{user.role}</span>
-                  </div>
+                  </DropdownMenuItem>
                   {operatingMode !== 'solo' && user.branch_name && (
-                    <div className="dropdown-item" style={{ cursor: 'default' }}>
+                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
                       <span className="grow" />
                       <span className="pill-meta">{user.branch_name}</span>
-                    </div>
+                    </DropdownMenuItem>
                   )}
-                  <div className="dropdown-item" style={{ cursor: 'default' }}>
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
                     <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
                     <span className="grow" />
                     <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
-                  </div>
-                  <div className="dropdown-divider" />
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="dropdown-divider" />
                   <div className="menu-label">{trText(lang, 'ui.theme')}</div>
                   <div className="theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
                     <button
@@ -982,30 +1058,25 @@ export default function App() {
                   </div>
                   {can('settings', 'view') && (
                     <>
-                      <div className="dropdown-divider" />
-                      <button
-                        type="button"
+                      <DropdownMenuSeparator className="dropdown-divider" />
+                      <DropdownMenuItem
                         className="dropdown-item"
-                        onClick={() => {
-                          setProfileOpen(false);
-                          setActiveTab('settings');
-                        }}
+                        onClick={() => setActiveTab('settings')}
                       >
                         <Settings size={14} />
                         {trText(lang, 'ui.account_settings')}
-                      </button>
+                      </DropdownMenuItem>
                     </>
                   )}
-                  <div className="dropdown-divider" />
-                  <button className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
+                  <DropdownMenuSeparator className="dropdown-divider" />
+                  <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
                     <LogOut size={18} />
                     {t.actions.signOut}
-                  </button>
-                </div>
-              )}
-            </div>
+                  </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
-        </header>
+        </motion.header>
 
         <main className="workspace">
           {supportNotice && !isManagingTenant && (
@@ -1018,9 +1089,9 @@ export default function App() {
                 <ShieldAlert size={16} />
                 <span>{supportNotice}</span>
               </div>
-              <button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-xs btn-secondary" onClick={clearSupportNotice} aria-label={trText(lang, 'ui.close')}>
                 <X size={13} />
-              </button>
+              </Button>
             </div>
           )}
           {isManagingTenant && (
@@ -1054,7 +1125,7 @@ export default function App() {
                   )}
                 </strong>
               </div>
-              <button
+              <Button
                 type="button"
                 className="btn btn-xs btn-secondary"
                 onClick={async () => {
@@ -1063,7 +1134,7 @@ export default function App() {
                 }}
               >
                 {trText(lang, 'ui.revoke_exit')}
-              </button>
+              </Button>
             </div>
           )}
           {activeTab === 'dashboard' && (
@@ -1244,29 +1315,22 @@ export default function App() {
 
       {/* Mobile "More" Bottom Sheet (only items not in bottom nav) */}
       {navItems.length > 4 && moreSheetOpen && (
-        <>
-          <div
-            className="more-sheet-backdrop"
-            onClick={() => setMoreSheetOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            className="more-sheet glass"
-            role="dialog"
-            aria-modal="true"
-            aria-label={trText(lang, 'ui.nav_more')}
-          >
+        <FpSheet
+          open={moreSheetOpen}
+          onOpenChange={setMoreSheetOpen}
+          title={trText(lang, 'ui.nav_more')}
+        >
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary btn-sm btn-icon"
                 onClick={() => setMoreSheetOpen(false)}
                 aria-label={trText(lang, 'ui.close')}
               >
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div className="more-sheet-list">
               {navItems.slice(4).map((item) => {
@@ -1284,14 +1348,13 @@ export default function App() {
                     aria-current={active ? 'page' : undefined}
                   >
                     <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                    <span className="tamil-text" style={{ flex: 1, textAlign: 'left' }}>{item.label}</span>
+                    <span className="tamil-text grow text-left">{item.label}</span>
                     {item.badge && <span className="nav-badge">{item.badge}</span>}
                   </button>
                 );
               })}
             </div>
-          </div>
-        </>
+        </FpSheet>
       )}
 
       {/* Mobile Context-Aware Floating Action Button (FAB) */}

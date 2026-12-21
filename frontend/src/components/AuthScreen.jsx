@@ -47,16 +47,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
 
   return (
     <div
-      style={{
-        minHeight: '100vh',
-        background: 'var(--bg-main)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        position: 'relative',
-      }}
+      className="auth-shell relative isolate flex flex-col items-center justify-center min-h-screen bg-[var(--bg-main)] p-5"
     >
       {/* Top-right floating Language & Theme controls */}
       <div
@@ -85,7 +76,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
 
       {/* Centered Login Card */}
       <div
-        className="card"
+        className="card relative z-[1]"
         style={{
           width: '100%',
           maxWidth: 380,

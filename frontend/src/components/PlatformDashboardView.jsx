@@ -1,4 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import {
   Building2,
   Users,
@@ -10,7 +13,7 @@ import {
   Layers,
 } from './icons';
 import { apiFetch } from '../api/client';
-import { Skeleton, EmptyState } from './ui';
+import { Skeleton, EmptyState } from './ui/primitives';
 import { trText, isTamil } from '../i18n/translations';
 
 export default function PlatformDashboardView({
@@ -51,13 +54,13 @@ export default function PlatformDashboardView({
     return (
       <div className="grid-12">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="col-3 card" style={{ height: 110 }}>
+          <Card key={i} className="shadow-none col-3 card" style={{ height: 110 }}>
             <Skeleton height={16} width="50%" />
             <div style={{ marginTop: 12 }}><Skeleton height={28} width="35%" /></div>
-          </div>
+          </Card>
         ))}
-        <div className="col-6 card" style={{ height: 220 }}><Skeleton height={160} /></div>
-        <div className="col-6 card" style={{ height: 220 }}><Skeleton height={160} /></div>
+        <Card className="shadow-none col-6 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
+        <Card className="shadow-none col-6 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
       </div>
     );
   }
@@ -75,13 +78,13 @@ export default function PlatformDashboardView({
           </div>
         </div>
         <div className="row row-gap-2 row-wrap">
-          <button type="button" className="btn btn-secondary" onClick={onNavigateOrganizations}>
+          <Button type="button" className="btn btn-secondary" onClick={onNavigateOrganizations}>
             {trText(lang, 'ui.view_all_organizations')} <ArrowRight size={15} />
-          </button>
-          <button type="button" className="btn btn-primary" onClick={onOpenCreateOrganization}>
+          </Button>
+          <Button type="button" className="btn btn-primary" onClick={onOpenCreateOrganization}>
             <Plus size={15} />
             {trText(lang, 'ui.create_organization_business_admin')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -116,7 +119,7 @@ export default function PlatformDashboardView({
       </div>
 
       {/* Mode Breakdown & Active vs Suspended Summary */}
-      <div className="col-5 card">
+      <Card className="shadow-none col-5 card">
         <div className="card-header">
           <h3 className="card-title tamil-text">
             <Layers size={17} style={{ color: 'var(--primary)' }} />
@@ -127,8 +130,8 @@ export default function PlatformDashboardView({
           <div className="row row-between" style={{ paddingBottom: 10, borderBottom: '1px solid var(--border-inner)' }}>
             <span className="text-sm muted">{trText(lang, 'ui.active_vs_suspended')}</span>
             <div className="row row-gap-2">
-              <span className="badge badge-dot badge-active">{totals.active_orgs_count} {trText(lang, 'ui.active')}</span>
-              <span className="badge badge-dot badge-overdue">{totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}</span>
+              <Badge className="badge badge-dot badge-active">{totals.active_orgs_count} {trText(lang, 'ui.active')}</Badge>
+              <Badge className="badge badge-dot badge-overdue">{totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}</Badge>
             </div>
           </div>
           {[
@@ -143,10 +146,10 @@ export default function PlatformDashboardView({
             </div>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* Recent Platform Activity */}
-      <div className="col-7 card">
+      <Card className="shadow-none col-7 card">
         <div className="card-header">
           <h3 className="card-title tamil-text">
             <Activity size={17} style={{ color: 'var(--primary)' }} />
@@ -175,7 +178,7 @@ export default function PlatformDashboardView({
             ))}
           </div>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

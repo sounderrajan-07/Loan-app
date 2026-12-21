@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
 import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
-import { formatINR, translations, trText } from '../i18n/translations';
+import { formatINR, formatPaymentMode, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { DonutChart, BarChart, EmptyState, Skeleton, SegmentedControl, Money } from './ui';
+import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { DateField } from './ui/date-field';
+import { DonutChart, BarChart } from './ui/charts';
 import { generateReportPDF } from '../utils/pdfReport';
 
 const STATUS_COLORS = {
@@ -300,23 +305,23 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   return (
     <div className="grid-12">
       {/* Tabs & Export Actions */}
-      <div className="col-12 card">
-        <div className="row row-gap-2 row-wrap" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+      <Card className="shadow-none col-12 card">
+        <div className="row row-gap-2 row-wrap justify-between items-center">
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
           {canExport && (
-            <div className="row row-gap-2 row-wrap desktop-only">
-              <button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
+            <div className="row row-wrap desktop-only gap-3">
+              <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
                 <FileSpreadsheet size={16} />
                 {rt.exportXlsx}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
+              </Button>
+              <Button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
                 <FileText size={16} />
                 {rt.exportPdf}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
+              </Button>
+              <Button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
                 <Download size={16} />
                 {rt.exportCsv}
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -328,11 +333,11 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               <>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-from">{t.cashbook.fromDate}</label>
-                  <input id="rep-from" type="date" className="input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+                  <DateField id="rep-from" value={fromDate} onChange={setFromDate} lang={lang} />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-to">{t.cashbook.toDate}</label>
-                  <input id="rep-to" type="date" className="input" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+                  <DateField id="rep-to" value={toDate} onChange={setToDate} lang={lang} />
                 </div>
                 <div className="form-group" style={{ marginBottom: 0 }}>
                   <label className="form-label" htmlFor="rep-mode">{t.payments.modeLabel}</label>
@@ -348,7 +353,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             {tab === 'overdue' && (
               <div className="form-group" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="rep-asof">{rt.asOfDate}</label>
-                <input id="rep-asof" type="date" className="input" value={asOfDate} onChange={(e) => setAsOfDate(e.target.value)} />
+                <DateField id="rep-asof" value={asOfDate} onChange={setAsOfDate} lang={lang} />
               </div>
             )}
             {agents.length > 0 && (
@@ -364,16 +369,16 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {error && (
-        <div className="col-12 card">
+        <Card className="shadow-none col-12 card">
           <div className="alert alert-danger" role="alert"><AlertTriangle size={18} />{error}</div>
-        </div>
+        </Card>
       )}
 
       {loading ? (
-        <div className="col-12 card"><Skeleton height={220} /></div>
+        <Card className="shadow-none col-12 card"><Skeleton height={220} /></Card>
       ) : tab === 'collections' && collectionsData ? (
         <>
           <div className="col-3 stat-tile">
@@ -393,7 +398,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             <Money amount={collectionsData.summary.total_reversed} tone="muted" decimals className="stat-tile-value" />
           </div>
 
-          <div className="col-12 card card-flush">
+          <Card className="shadow-none col-12 card card-flush">
             <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
@@ -421,7 +426,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                           <div className="cell-strong" title={r.customer_name}>{r.customer_name}</div>
                           {r.customer_tamil_name && <div className="cell-sub tamil-text" title={r.customer_tamil_name}>{r.customer_tamil_name}</div>}
                         </td>
-                        <td className="table-nowrap"><span className="badge badge-soft">{r.payment_mode}</span></td>
+                        <td className="table-nowrap"><Badge className="badge badge-soft">{formatPaymentMode(r.payment_mode, lang)}</Badge></td>
                         <td className="table-nowrap">
                           <span className={`badge ${r.status === 'reversed' ? 'badge-closed' : 'badge-paid'}`}>
                             {t.status[r.status] || r.status}
@@ -438,19 +443,19 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               </table>
             </div>
 
-            <div className="mobile-only" style={{ padding: 12 }}>
+            <div className="mobile-only p-3">
               {collectionsData.rows.length === 0 && <EmptyState icon={Inbox} title={t.payments.noPayments} />}
               {collectionsData.rows.map((r) => (
                 <div key={r.id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div className="row justify-between mb-1">
                     <span className="cell-strong">{r.receipt_number}</span>
                     <Money amount={r.amount} tone={r.status === 'reversed' ? 'muted' : 'received'} decimals className="cell-strong" />
                   </div>
-                  <div className="cell-sub">{r.customer_name} • {r.payment_mode} • {String(r.payment_date).slice(0, 10)}</div>
+                  <div className="cell-sub">{r.customer_name} • {formatPaymentMode(r.payment_mode, lang)} • {String(r.payment_date).slice(0, 10)}</div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </>
       ) : tab === 'overdue' && overdueData ? (
         <>
@@ -463,7 +468,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             <Money amount={overdueData.summary.total_overdue_amount} tone="overdue" decimals className="stat-tile-value" />
           </div>
 
-          <div className="col-12 card card-flush">
+          <Card className="shadow-none col-12 card card-flush">
             <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
               <table className="table">
                 <thead>
@@ -489,7 +494,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                         </td>
                         <td className="tabular table-nowrap">{r.phone}</td>
                         <td className="table-nowrap">{r.agent_name}</td>
-                        <td className="num-right tabular"><span className="badge badge-overdue">{r.days_past_due} {rt.days}</span></td>
+                        <td className="num-right tabular"><Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge></td>
                         <td className="num-right cell-strong">
                           <Money amount={r.overdue_amount} tone="overdue" decimals />
                         </td>
@@ -500,22 +505,22 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               </table>
             </div>
 
-            <div className="mobile-only" style={{ padding: 12 }}>
+            <div className="mobile-only p-3">
               {overdueData.rows.length === 0 && <EmptyState icon={Inbox} title={rt.noOverdue} />}
               {overdueData.rows.map((r) => (
                 <div key={r.loan_id} className="audit-mobile-card" style={{ marginBottom: 10 }}>
-                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 4 }}>
+                  <div className="row justify-between mb-1">
                     <span className="cell-strong">{r.loan_number}</span>
-                    <span className="badge badge-overdue">{r.days_past_due} {rt.days}</span>
+                    <Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge>
                   </div>
-                  <div className="row" style={{ justifyContent: 'space-between' }}>
+                  <div className="row justify-between">
                     <span className="cell-sub">{r.customer_name} • {r.phone}</span>
                     <Money amount={r.overdue_amount} tone="overdue" decimals className="cell-strong" />
                   </div>
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         </>
       ) : portfolioData ? (
         <>
@@ -556,7 +561,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
             />
           </div>
 
-          <div className="col-6 card">
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <div className="card-title">{rt.portfolioByStatus}</div>
             </div>
@@ -571,15 +576,15 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               lang={lang}
               ariaLabel={rt.portfolioByStatus}
             />
-          </div>
+          </Card>
 
-          <div className="col-6 card">
+          <Card className="shadow-none col-6 card">
             <div className="card-header">
               <div className="card-title">{rt.collectionsByMode}</div>
             </div>
             <BarChart
               data={portfolioData.by_payment_mode.map((m, i) => ({
-                label: m.payment_mode,
+                label: formatPaymentMode(m.payment_mode, lang),
                 value: m.total_amount,
                 color: MODE_COLORS[i % MODE_COLORS.length],
               }))}
@@ -587,7 +592,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
               lang={lang}
               ariaLabel={rt.collectionsByMode}
             />
-          </div>
+          </Card>
         </>
       ) : null}
     </div>

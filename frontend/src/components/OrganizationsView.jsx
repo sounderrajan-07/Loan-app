@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { FpDialog } from './ui/fp-dialog';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
 import {
   Building2,
   Plus,
@@ -18,9 +21,10 @@ import {
 } from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState } from './ui';
+import { Skeleton, EmptyState } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 import { trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const OPERATING_MODES = [
   { id: 'solo', labelKey: 'ui.mode_solo_lender' },
@@ -61,6 +65,7 @@ const ALL_MODULES = [
 ];
 
 export default function OrganizationsView({ lang = 'en', showSummary = false, onEnterWorkspace, openCreateTrigger = 0 }) {
+  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { user, refreshWorkspace, enterManagedOrg } = useWorkspace();
   const [orgs, setOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -361,12 +366,12 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       )}
 
       {onboardedCreds && (
-        <div className="alert alert-success" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 6 }}>
-          <div className="row row-between" style={{ width: '100%' }}>
+        <div className="alert alert-success flex-col items-start gap-[6px]">
+          <div className="row row-between w-full">
             <strong>
               {trText(lang, 'ui.organization_business_admin_created')}
             </strong>
-            <button
+            <Button
               type="button"
               className="btn btn-secondary btn-xs"
               onClick={() =>
@@ -376,7 +381,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               }
             >
               <Copy size={12} aria-hidden="true" /> {trText(lang, 'ui.copy')}
-            </button>
+            </Button>
           </div>
           <div className="text-sm tabular">
             {trText(lang, 'ui.org_colon')} <strong>{onboardedCreds.organization}</strong> • {trText(lang, 'ui.login_colon')} <strong>{onboardedCreds.email}</strong> • {trText(lang, 'ui.password_colon')} <strong>{onboardedCreds.initial_password}</strong>
@@ -385,8 +390,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       )}
 
       {/* Organizations Directory */}
-      <div className="card card-flush">
-        <div className="table-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
+      <Card className="shadow-none card card-flush">
+        <div className="table-toolbar flex-wrap gap-[10px]">
           <div className="row row-gap-2">
             <Building2 size={18} style={{ color: 'var(--primary)' }} />
             <strong className="text-md tamil-text">
@@ -402,7 +407,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 style={{ paddingLeft: 30, height: 36, fontSize: 13 }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={trText(lang, 'ui.search_org_or_owner')}
+                placeholder={trText(lang, narrowSearch ? 'ui.search_short_org' : 'ui.search_org_or_owner')}
               />
             </div>
             <select
@@ -429,10 +434,10 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               <option value="active">{trText(lang, 'ui.active')}</option>
               <option value="suspended">{trText(lang, 'ui.suspended')}</option>
             </select>
-            <button type="button" className="btn btn-primary" onClick={() => setShowCreateOrg(true)}>
+            <Button type="button" className="btn btn-primary" onClick={() => setShowCreateOrg(true)}>
               <Plus size={15} />
               {trText(lang, 'ui.create_organization_business_admin')}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -449,15 +454,15 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             <EmptyState icon={Building2} title={trText(lang, 'ui.no_organizations_found')} />
           ) : (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table org-table">
                 <thead>
                   <tr>
                     <th>{trText(lang, 'ui.organization')}</th>
-                    <th>{trText(lang, 'ui.business_owner')}</th>
-                    <th>{trText(lang, 'ui.mode_2')}</th>
-                    <th>{trText(lang, 'ui.status')}</th>
-                    <th className="num-right">{trText(lang, 'ui.branches_staff_customers')}</th>
-                    <th className="num-right">{trText(lang, 'ui.actions')}</th>
+                    <th className="org-col-owner">{trText(lang, 'ui.business_owner')}</th>
+                    <th className="org-col-mode">{trText(lang, 'ui.mode_2')}</th>
+                    <th className="org-col-status">{trText(lang, 'ui.status')}</th>
+                    <th className="num-right org-col-counts">{trText(lang, 'ui.branches_staff_customers')}</th>
+                    <th className="num-right org-col-actions">{trText(lang, 'ui.actions')}</th>
                   </tr>
                 </thead>
               <tbody>
@@ -480,33 +485,35 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         <div className="cell-strong" title={org.name}>{org.name}</div>
                         <div className="cell-sub">{org.slug} • {org.currency || 'INR'}</div>
                       </td>
-                      <td className="table-name-cell">
+                      <td className="table-name-cell org-col-owner">
                         <div className="text-sm font-medium" title={org.owner_name || '—'}>{org.owner_name || '—'}</div>
                         <div className="cell-sub" title={org.owner_email || '—'}>{org.owner_email || '—'}</div>
                       </td>
-                      <td className="table-nowrap">
+                      <td className="table-nowrap org-col-mode">
                         <span className="pill-meta pill-meta-primary">
                           {modeLabel(lang, org.operating_mode)}
                         </span>
                       </td>
-                      <td className="table-nowrap">
+                      <td className="table-nowrap org-col-status">
                         <span className={`badge badge-dot ${isSuspended ? 'badge-overdue' : 'badge-active'}`}>
                           {isSuspended ? (trText(lang, 'ui.suspended')) : (trText(lang, 'ui.active'))}
                         </span>
                       </td>
-                      <td className="num-right tabular text-sm table-nowrap">
+                      <td className="num-right tabular text-sm table-nowrap org-col-counts">
                         {org.branches_count ?? org.branch_count ?? 0} / {org.staff_count ?? org.user_count ?? 0} / {org.customers_count ?? 0}
                       </td>
-                      <td className="num-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="num-right org-col-actions" onClick={(e) => e.stopPropagation()}>
                         <div className="table-actions">
-                          <button
+                          <Button
                             type="button"
-                            className="btn btn-xs btn-primary"
+                            className="btn btn-xs btn-primary org-manage-btn"
                             onClick={() => openSupportAccessModal(org)}
+                            title={trText(lang, 'ui.manage_workspace')}
+                            aria-label={trText(lang, 'ui.manage_workspace')}
                           >
                             <ArrowRightCircle size={13} />
-                            {trText(lang, 'ui.manage_workspace')}
-                          </button>
+                            <span className="org-manage-label">{trText(lang, 'ui.manage_workspace')}</span>
+                          </Button>
                           <button
                             type="button"
                             className="action-icon-btn action-icon-btn--blue"
@@ -537,12 +544,12 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
             </div>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Organization Detail Modal */}
       {(detailData || detailLoading) && (
-        <div className="modal-backdrop" onClick={() => setDetailData(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setDetailData(null); } }} className="modal modal-lg">
+          
             {detailLoading ? (
               <div style={{ padding: 24 }}>
                 <Skeleton height={28} width="50%" />
@@ -576,7 +583,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                       </div>
                     </div>
                     <div className="row row-gap-2">
-                      <button
+                      <Button
                         type="button"
                         className="btn btn-primary btn-sm"
                         onClick={() => {
@@ -587,28 +594,28 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                       >
                         <ArrowRightCircle size={14} />
                         {trText(lang, 'ui.manage_workspace')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         className="btn btn-secondary btn-sm"
                         onClick={() => startEditOrg(detailData.organization)}
                       >
                         <Pencil size={14} />
                         {trText(lang, 'ui.edit_organization')}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         className="btn btn-secondary btn-sm btn-icon"
                         onClick={() => setDetailData(null)}
                         aria-label={trText(lang, 'ui.close')}
                       >
                         <X size={16} aria-hidden="true" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
                   {/* Quick Summary Tiles */}
-                  <div className="grid-12" style={{ marginBottom: 16 }}>
+                  <div className="grid-12 mb-4">
                     <div className="col-4 stat-tile">
                       <span className="stat-tile-label"><GitBranch size={11} aria-hidden="true" /> {trText(lang, 'ui.branches')}</span>
                       <span className="stat-tile-value">{detailData.branches?.length || 0}</span>
@@ -656,8 +663,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                 </span>
                               </td>
                               <td>
-                                <div className="row row-gap-2" style={{ whiteSpace: 'nowrap' }}>
-                                  <button
+                                <div className="row row-gap-2 whitespace-nowrap">
+                                  <Button
                                     type="button"
                                     className="btn btn-xs btn-secondary"
                                     onClick={() => {
@@ -672,9 +679,9 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                     }}
                                   >
                                     <Pencil size={12} aria-hidden="true" /> {trText(lang, 'ui.edit')}
-                                  </button>
+                                  </Button>
                                   {!isSelf && (
-                                    <button
+                                    <Button
                                       type="button"
                                       className="btn btn-xs btn-secondary"
                                       onClick={() => {
@@ -687,7 +694,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                                     >
                                       {active ? <UserX size={12} aria-hidden="true" /> : <UserCheck size={12} aria-hidden="true" />}
                                       {active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
-                                    </button>
+                                    </Button>
                                   )}
                                 </div>
                               </td>
@@ -700,26 +707,26 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </>
               )
             )}
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Organization Modal */}
       {editOrg && (
-        <div className="modal-backdrop" onClick={() => setEditOrg(null)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditOrg(null); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_organization')}</h2>
                 <div className="modal-subtitle">{editOrg.slug}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrg(null)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrg(null)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleSaveEditOrg}>
               {editOrgError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{editOrgError}</span>
                 </div>
@@ -792,7 +799,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
                 <div className="col-12 form-group">
                   <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
-                  <div className="row row-wrap" style={{ gap: 8 }}>
+                  <div className="row row-wrap gap-2">
                     {ALL_MODULES.map((m) => {
                       const checked = editOrgForm.enabled_modules.includes(m.id);
                       return (
@@ -816,35 +823,35 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setEditOrg(null)} disabled={savingOrg}>
+                <Button type="button" className="btn btn-secondary" onClick={() => setEditOrg(null)} disabled={savingOrg}>
                   {trText(lang, 'ui.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={savingOrg}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={savingOrg}>
                   {savingOrg ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_organization'))}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Create Organization & Business Admin Modal */}
       {showCreateOrg && (
-        <div className="modal-backdrop" onClick={() => setShowCreateOrg(false)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setShowCreateOrg(false); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
                   {trText(lang, 'ui.create_organization_business_admin_2')}
                 </h2>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleCreateOrganization}>
               {createOrgError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{createOrgError}</span>
                 </div>
@@ -909,7 +916,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
                 <div className="col-12 form-group">
                   <label className="form-label">{trText(lang, 'ui.enabled_modules')}</label>
-                  <div className="row row-wrap" style={{ gap: 8 }}>
+                  <div className="row row-wrap gap-2">
                     {ALL_MODULES.map((m) => {
                       const checked = orgForm.enabled_modules.includes(m.id);
                       return (
@@ -963,39 +970,39 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setShowCreateOrg(false)}>
+                <Button type="button" className="btn btn-secondary" onClick={() => setShowCreateOrg(false)}>
                   {trText(lang, 'ui.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={creatingOrg}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={creatingOrg}>
                   {creatingOrg ? (trText(lang, 'ui.creating')) : (trText(lang, 'ui.create_organization'))}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Staff / Business Owner inside Org Detail */}
       {editStaff && detailData && (
-        <div className="modal-backdrop" onClick={() => setEditStaff(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditStaff(null); } }} className="modal" style={{ maxWidth: 460 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_user')}</h2>
                 <div className="modal-subtitle">{editStaff.email}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditStaff(null)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditStaff(null)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleSaveStaffEdit}>
               {editStaffError && (
-                <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+                <div className="alert alert-danger mb-3" role="alert">
                   <AlertTriangle size={16} />
                   <span>{editStaffError}</span>
                 </div>
               )}
-              <div className="grid-12" style={{ gap: 12 }}>
+              <div className="grid-12 gap-3">
                 <div className="col-12 form-group">
                   <label className="form-label" htmlFor="org-field-15">{trText(lang, 'ui.full_name')}</label>
                   <input id="org-field-15"
@@ -1047,16 +1054,16 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" onClick={() => setEditStaff(null)} disabled={staffBusy}>
+                <Button type="button" className="btn btn-secondary" onClick={() => setEditStaff(null)} disabled={staffBusy}>
                   {trText(lang, 'ui.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={staffBusy}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={staffBusy}>
                   {staffBusy ? trText(lang, 'ui.saving') : trText(lang, 'ui.save_changes')}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {reasonModalState && (
@@ -1078,8 +1085,8 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
       )}
 
       {supportTargetOrg && (
-        <div className="modal-backdrop" onClick={() => !supportBusy && setSupportTargetOrg(null)}>
-          <div className="modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { !supportBusy && setSupportTargetOrg(null); } }} className="modal" style={{ maxWidth: 460 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">
@@ -1087,9 +1094,9 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </h2>
                 <div className="modal-subtitle">{supportTargetOrg.name}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => !supportBusy && setSupportTargetOrg(null)} aria-label={trText(lang, 'ui.close')}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => !supportBusy && setSupportTargetOrg(null)} aria-label={trText(lang, 'ui.close')}>
                 <X size={16} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleStartSupportAccess}>
               <div className="modal-body stack stack-gap-3">
@@ -1138,16 +1145,16 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                 </div>
               </div>
               <div className="modal-footer">
-                <button type="button" className="btn btn-secondary" disabled={supportBusy} onClick={() => setSupportTargetOrg(null)}>
+                <Button type="button" className="btn btn-secondary" disabled={supportBusy} onClick={() => setSupportTargetOrg(null)}>
                   {trText(lang, 'ui.cancel')}
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={supportBusy}>
+                </Button>
+                <Button type="submit" className="btn btn-primary" disabled={supportBusy}>
                   {supportBusy ? (trText(lang, 'ui.starting')) : (trText(lang, 'ui.start_support_session'))}
-                </button>
+                </Button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
     </div>
   );

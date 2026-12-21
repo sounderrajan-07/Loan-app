@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import {
   Settings,
   ShieldCheck,
@@ -946,8 +947,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
 
       {/* Super Admin: Create Organization & Business Admin Modal */}
       {showCreateOrg && isSuperAdminUser && (
-        <div className="modal-backdrop" onClick={() => setShowCreateOrg(false)}>
-          <div className="modal modal-lg" onClick={(e) => e.stopPropagation()}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setShowCreateOrg(false); } }} className="modal modal-lg">
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
@@ -1090,14 +1091,14 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Super Admin: Edit Org Mode & Modules Modal */}
       {editOrgTarget && isSuperAdminUser && (
-        <div className="modal-backdrop" onClick={() => setEditOrgTarget(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditOrgTarget(null); } }} className="modal" style={{ maxWidth: 520 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_mode_modules_2')}</h2>
@@ -1159,14 +1160,14 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {/* Edit Staff Modal */}
       {editTargetUser && (
-        <div className="modal-backdrop" onClick={() => setEditTargetUser(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 480 }}>
+        <FpDialog open onOpenChange={(open) => { if (!open) { setEditTargetUser(null); } }} className="modal" style={{ maxWidth: 480 }}>
+          
             <div className="modal-header">
               <div>
                 <h2 className="modal-title tamil-text">
@@ -1251,8 +1252,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          
+        </FpDialog>
       )}
 
       {reasonModalState && (

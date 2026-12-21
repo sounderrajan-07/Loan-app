@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { FpDialog } from './ui/fp-dialog';
 import { X, AlertTriangle } from './icons';
 import { translations } from '../i18n/translations';
 
@@ -28,8 +29,8 @@ export default function ReasonModal({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 460 }}>
+    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal" style={{ maxWidth: 460 }}>
+      
         <div className="modal-header">
           <div>
             <h2 className="modal-title tamil-text">{title}</h2>
@@ -42,13 +43,13 @@ export default function ReasonModal({
 
         <form onSubmit={handleSubmit}>
           {description && (
-            <p className="text-sm muted tamil-text" style={{ marginBottom: 12 }}>
+            <p className="text-sm muted tamil-text mb-3">
               {description}
             </p>
           )}
 
           {error && (
-            <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+            <div className="alert alert-danger mb-3" role="alert">
               <AlertTriangle size={16} />
               <span>{error}</span>
             </div>
@@ -95,7 +96,7 @@ export default function ReasonModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      
+    </FpDialog>
   );
 }

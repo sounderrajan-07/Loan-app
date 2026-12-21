@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { Card } from './ui/card';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import {
   LogOut,
   ShieldCheck,
@@ -12,8 +15,8 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { translations, formatINR, trText, isTamil, BRAND } from '../i18n/translations';
-import { Money, EmptyState, Skeleton } from './ui';
+import { translations, formatINR, formatLoanType, formatPaymentMode, trText, isTamil, BRAND } from '../i18n/translations';
+import { Money, EmptyState, Skeleton } from './ui/primitives';
 import { useModalA11y } from './ModalA11y';
 
 export default function CustomerPortalView({
@@ -146,18 +149,18 @@ export default function CustomerPortalView({
 
   if (session?.mustChangePassword) {
     return (
-      <div style={{ minHeight: '100vh', background: 'var(--bg-main)', padding: '24px 16px' }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--bg-main)', padding: '24px 16px' }}>
         <div style={{ maxWidth: 420, margin: '48px auto' }}>
-          <div className="card">
+          <Card className="shadow-none card">
             <div className="row row-between" style={{ marginBottom: 14 }}>
               <div className="row row-gap-2">
                 <div className="brand-mark" style={{ width: 30, height: 30, fontSize: 12 }} aria-hidden="true">{BRAND.short}</div>
                 <strong className="text-md">{orgName}</strong>
               </div>
-              <button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
+              <Button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
                 <LogOut size={13} />
                 {trText(lang, 'ui.sign_out')}
-              </button>
+              </Button>
             </div>
             <div className="row row-gap-2" style={{ marginBottom: 10 }}>
               <Lock size={19} style={{ color: 'var(--primary)' }} />
@@ -165,11 +168,11 @@ export default function CustomerPortalView({
                 {trText(lang, 'ui.set_your_new_password')}
               </h1>
             </div>
-            <p className="text-sm muted tamil-text" style={{ marginBottom: 16 }}>
+            <p className="text-sm muted tamil-text mb-4">
               {trText(lang, 'ui.please_replace_your_one_time_temporary_password')}
             </p>
             {pwError && (
-              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger mb-3" role="alert">
                 <AlertTriangle size={16} />
                 <span>{pwError}</span>
               </div>
@@ -201,13 +204,13 @@ export default function CustomerPortalView({
                   onChange={(e) => setConfirmPassword(e.target.value)}
                 />
               </div>
-              <button type="submit" className="btn btn-primary btn-block" disabled={savingPw}>
+              <Button type="submit" className="btn btn-primary btn-block" disabled={savingPw}>
                 {savingPw
                   ? (trText(lang, 'ui.updating'))
                   : (trText(lang, 'ui.save_password_continue'))}
-              </button>
+              </Button>
             </form>
-          </div>
+          </Card>
         </div>
       </div>
     );
@@ -223,7 +226,7 @@ export default function CustomerPortalView({
 
   return (
     <div className="app-shell">
-      {sidebarOpen && <div className="sidebar-backdrop" onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Customer Portal Sidebar */}
       <aside id="portal-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
@@ -265,10 +268,10 @@ export default function CustomerPortalView({
           <div className="sidebar-user-meta">
             {cust?.full_name} • {cust?.phone}
           </div>
-          <button type="button" className="btn btn-sm btn-secondary btn-block" onClick={onSignOut}>
+          <Button type="button" className="btn btn-sm btn-secondary btn-block" onClick={onSignOut}>
             <LogOut size={14} />
             {trText(lang, 'ui.sign_out')}
-          </button>
+          </Button>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
             {trText(lang, 'ui.powered_by_atriowings_technologies')}
           </div>
@@ -352,16 +355,16 @@ export default function CustomerPortalView({
               {tab === 'loans' && (
                 <div className="stack stack-gap-4">
                   {(portalData?.loans || []).length === 0 ? (
-                    <div className="card">
+                    <Card className="shadow-none card">
                       <EmptyState icon={FileSpreadsheet} title={trText(lang, 'ui.no_loans_found')} />
-                    </div>
+                    </Card>
                   ) : (
                     portalData.loans.map((l) => (
-                      <div key={l.id} className="card">
+                      <Card key={l.id} className="shadow-none card">
                         <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
                           <div>
                             <div className="cell-strong text-md">{l.loan_number}</div>
-                            <div className="cell-sub">{l.loan_type} • {l.interest_rate}%</div>
+                            <div className="cell-sub">{formatLoanType(l.loan_type, lang)} • {l.interest_rate}%</div>
                           </div>
                           <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
@@ -376,18 +379,18 @@ export default function CustomerPortalView({
                           </div>
                           <div className="col-4">
                             <div className="text-xs muted">{trText(lang, 'ui.next_due_date')}</div>
-                            <div className="font-semibold tabular row row-gap-1">
+                            <div className="font-semibold tabular row portal-due-row">
                               <CalendarClock size={13} />
                               <span>{l.next_due_date ? String(l.next_due_date).slice(0, 10) : '—'}</span>
                             </div>
                           </div>
                         </div>
-                      </div>
+                      </Card>
                     ))
                   )}
 
                   {(portalData?.schedule || []).length > 0 && (
-                    <div className="card card-flush">
+                    <Card className="shadow-none card card-flush">
                       <div className="card-header" style={{ padding: '14px 18px', marginBottom: 0 }}>
                         <h3 className="card-title">{trText(lang, 'ui.repayment_schedule')}</h3>
                       </div>
@@ -415,13 +418,13 @@ export default function CustomerPortalView({
                           </tbody>
                         </table>
                       </div>
-                    </div>
+                    </Card>
                   )}
                 </div>
               )}
 
               {tab === 'payments' && (
-                <div className="card card-flush">
+                <Card className="shadow-none card card-flush">
                   <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
                     {(portalData?.payments || []).length === 0 ? (
                       <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
@@ -442,7 +445,7 @@ export default function CustomerPortalView({
                               <td className="cell-strong">{p.receipt_number}</td>
                               <td>{p.loan_number}</td>
                               <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
-                              <td><span className="chip">{p.payment_mode}</span></td>
+                              <td><span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span></td>
                               <td className="num-right">
                                 <Money amount={p.amount} tone="received" className="font-semibold" />
                               </td>
@@ -452,12 +455,12 @@ export default function CustomerPortalView({
                       </table>
                     )}
                   </div>
-                </div>
+                </Card>
               )}
 
               {tab === 'profile' && (
-                <div className="card">
-                  <div className="row row-between row-wrap row-gap-3" style={{ marginBottom: 16 }}>
+                <Card className="shadow-none card">
+                  <div className="row row-between row-wrap row-gap-3 mb-4">
                     <div>
                       <h2 className="card-title tamil-text">{cust?.full_name}</h2>
                       <div className="text-sm muted tamil-text">
@@ -466,20 +469,20 @@ export default function CustomerPortalView({
                       </div>
                     </div>
                     {kycStatus === 'verified' ? (
-                      <span className="badge badge-paid">
+                      <Badge className="badge badge-paid">
                         <ShieldCheck size={13} /> {trText(lang, 'ui.kyc_verified')}
-                      </span>
+                      </Badge>
                     ) : kycStatus === 'rejected' ? (
-                      <span className="badge badge-overdue">
+                      <Badge className="badge badge-overdue">
                         <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_rejected')}
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="badge badge-warning">
+                      <Badge className="badge badge-warning">
                         <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_pending')}
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <div className="grid-12" style={{ gap: 12 }}>
+                  <div className="grid-12 gap-3">
                     <div className="col-6">
                       <div className="text-xs muted">{trText(lang, 'ui.mobile_number')}</div>
                       <div className="font-semibold tabular">{cust?.phone}</div>
@@ -497,7 +500,7 @@ export default function CustomerPortalView({
                       <div className="font-semibold">{cust?.address || '—'}</div>
                     </div>
                   </div>
-                </div>
+                </Card>
               )}
             </>
           )}

@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { FpDialog } from './ui/fp-dialog';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Money } from './ui';
+import { Money, MorphSubmitButton } from './ui/primitives';
+import { toast } from 'sonner';
+import { useReducedMotion } from '@/lib/motion';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
 function newUuid() {
@@ -36,11 +41,17 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   const [previewError, setPreviewError] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('idle');
+  const reducedMotion = useReducedMotion();
   const [receipt, setReceipt] = useState(null);
   const [copied, setCopied] = useState(false);
   const [pdfDownloading, setPdfDownloading] = useState(false);
 
   const previewReqSeq = useRef(0);
+  const selectedLoanOption = loans.find((l) => String(l.id) === String(loanId));
+  const selectedLoanLabel = selectedLoanOption
+    ? `${selectedLoanOption.loan_number} — ${selectedLoanOption.customer_name} (${pt.outstandingHint}${Number(selectedLoanOption.total_outstanding || 0).toLocaleString('en-IN')})`
+    : undefined;
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -139,6 +150,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
     if (submitting || previewError) return;
     setSubmitError('');
     setSubmitting(true);
+    setSubmitStatus('loading');
     try {
       const res = await apiFetch('/payments', {
         method: 'POST',
@@ -155,11 +167,16 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
           notes,
         }),
       });
+      setSubmitStatus('success');
+      toast.success(pt.recordedSuccess);
+      if (!reducedMotion) await new Promise((r) => setTimeout(r, 420));
       setReceipt(res);
       setIdempotencyKey(newUuid());
       onRecorded();
     } catch (err) {
       // Keep the same idempotencyKey so retries on network/timeout errors are safe
+      setSubmitStatus('idle');
+      toast.error(err.message || pt.errors.recordFailed);
       setSubmitError(err.message || pt.errors.recordFailed);
     } finally {
       setSubmitting(false);
@@ -188,8 +205,8 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   }, [receipt, selectedLoan, workspace]);
 
   return (
-    <div className="modal-backdrop" onClick={() => !submitting && onClose()}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+    <FpDialog open onOpenChange={(open) => { if (!open) { !submitting && onClose(); } }} className="modal">
+      
         <div className="modal-header">
           <div>
             <h2 className="modal-title">
@@ -197,7 +214,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               {receipt ? pt.receiptTitle : pt.recordTitle}
             </h2>
           </div>
-          <button
+          <Button
             type="button"
             className="btn btn-secondary btn-sm btn-icon"
             onClick={onClose}
@@ -205,7 +222,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             aria-label={pt.cancel}
           >
             <X size={16} />
-          </button>
+          </Button>
         </div>
 
         {!receipt ? (
@@ -215,6 +232,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               <select
                 id="rp-loan"
                 className="select"
+                title={selectedLoanLabel}
                 value={loanId}
                 onChange={(e) => handleLoanChange(e.target.value)}
                 required
@@ -227,7 +245,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               </select>
             </div>
 
-            <div className="grid-12" style={{ gap: 12 }}>
+            <div className="grid-12 gap-3">
               <div className="col-6 form-group">
                 <label className="form-label" htmlFor="rp-amount">{pt.amountLabel}</label>
                 <input
@@ -289,11 +307,11 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
 
             {/* Live Allocation Preview Card */}
             {(previewLoading || preview || previewError) && (
-              <div className="callout callout-neutral" style={{ marginTop: 8, marginBottom: 12 }}>
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+              <div className="callout callout-neutral mt-2 mb-3">
+                <div className="row justify-between mb-2">
                   <span className="form-label" style={{ margin: 0 }}>{pt.previewTitle}</span>
                   {preview?.will_close && (
-                    <span className="badge badge-paid">{pt.willClose}</span>
+                    <Badge className="badge badge-paid">{pt.willClose}</Badge>
                   )}
                 </div>
 
@@ -333,28 +351,28 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             )}
 
             {submitError && (
-              <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+              <div className="alert alert-danger mb-3" role="alert">
                 <AlertCircle size={18} />
                 <span>{submitError}</span>
               </div>
             )}
 
             <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
+              <Button type="button" className="btn btn-secondary" onClick={onClose} disabled={submitting}>
                 {pt.cancel}
-              </button>
-              <button
-                type="submit"
-                className="btn btn-primary"
+              </Button>
+              <MorphSubmitButton
+                status={submitStatus}
+                idleLabel={pt.submit}
+                loadingLabel={pt.recording}
+                successLabel={pt.recordedSuccess}
                 disabled={submitting || previewLoading || Boolean(previewError) || !loanId || Number(amount) <= 0}
-              >
-                {submitting ? pt.recording : pt.submit}
-              </button>
+              />
             </div>
           </form>
         ) : (
           <div>
-            <div className="alert alert-success" style={{ marginBottom: 16 }}>
+            <div className="alert alert-success mb-4">
               <CheckCircle2 size={20} />
               <div>
                 <strong>{pt.recordedSuccess}</strong>{' '}
@@ -362,7 +380,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               </div>
             </div>
 
-            <div className="callout callout-neutral" style={{ marginBottom: 16 }}>
+            <div className="callout callout-neutral mb-4">
               <div className="split-row">
                 <div className="split-item">
                   <span className="split-label">{pt.penalty}</span>
@@ -391,7 +409,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
             </div>
 
             <div className="modal-footer">
-              <button
+              <Button
                 type="button"
                 className="btn btn-secondary"
                 onClick={handleDownloadPDF}
@@ -399,8 +417,8 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               >
                 <Download size={16} />
                 {pt.downloadPdf}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 className="btn btn-secondary"
                 onClick={() => {
@@ -410,12 +428,12 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
               >
                 {copied ? <Check size={16} style={{ color: 'var(--success)' }} /> : <Copy size={16} />}
                 {copied ? pt.copiedReceipt : pt.copyReceipt}
-              </button>
-              <button type="button" className="btn btn-primary" onClick={onClose}>{pt.done}</button>
+              </Button>
+              <Button type="button" className="btn btn-primary" onClick={onClose}>{pt.done}</Button>
             </div>
           </div>
         )}
-      </div>
-    </div>
+      
+    </FpDialog>
   );
 }

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Card } from './ui/card';
 import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
-import { SegmentedControl, DonutChart } from './ui';
+import { SegmentedControl } from './ui/primitives';
+import { DonutChart } from './ui/charts';
 import { useWorkspace } from '../context/WorkspaceContext';
 
 export default function CalculatorView({ lang }) {
@@ -51,7 +53,7 @@ export default function CalculatorView({ lang }) {
           {trText(lang, 'ui.calculator_read_only_notice')}
         </div>
       )}
-      <div className="col-5 card">
+      <Card className="shadow-none col-5 card">
         <div className="card-header">
           <h3 className="card-title">
             <Calculator size={18} style={{ color: 'var(--primary)' }} />
@@ -64,7 +66,7 @@ export default function CalculatorView({ lang }) {
           <input id="calc-principal" type="number" className="input tabular" value={principal} onChange={(e) => setPrincipal(e.target.value)} min={1000} step={5000} />
         </div>
 
-        <div className="grid-12" style={{ gap: 12 }}>
+        <div className="grid-12 gap-3">
           <div className="col-6 form-group">
             <label className="form-label" htmlFor="calc-rate">{trText(lang, 'ui.interest_rate')}</label>
             <input id="calc-rate" type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} />
@@ -90,7 +92,7 @@ export default function CalculatorView({ lang }) {
         </div>
 
         {result && (
-          <div className="callout" style={{ marginTop: 16 }}>
+          <div className="callout mt-4">
             <div className="split-label">{trText(lang, 'ui.monthly_emi')}</div>
             <div className="tabular text-4xl font-bold text-primary-accent" style={{ margin: '4px 0 12px' }}>
               {formatINR(result.emi_amount)}
@@ -111,12 +113,12 @@ export default function CalculatorView({ lang }) {
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       <div className="col-7 stack stack-gap-4">
         {result && (
-          <div className="card">
-            <div className="card-header no-border" style={{ marginBottom: 8 }}>
+          <Card className="shadow-none card">
+            <div className="card-header no-border mb-2">
               <h3 className="card-title">
                 <TrendingUp size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.principal_vs_interest_split')}
@@ -129,10 +131,10 @@ export default function CalculatorView({ lang }) {
               lang={lang}
               ariaLabel={trText(lang, 'ui.calculator_chart_split')}
             />
-          </div>
+          </Card>
         )}
 
-        <div className="card card-flush">
+        <Card className="shadow-none card card-flush">
           <div className="card-header" style={{ margin: 0, padding: 'var(--space-5) var(--space-5) var(--space-3)' }}>
             <h3 className="card-title">
               <Clock size={18} style={{ color: 'var(--primary)' }} />
@@ -162,7 +164,7 @@ export default function CalculatorView({ lang }) {
                 ))}
                 {(!result || !result.schedule || result.schedule.length === 0) && (
                   <tr>
-                    <td colSpan={5} className="muted text-center" style={{ padding: 24 }}>
+                    <td colSpan={5} className="muted text-center p-6">
                       {trText(lang, 'ui.enter_values_to_see_the_schedule')}
                     </td>
                   </tr>
@@ -170,7 +172,7 @@ export default function CalculatorView({ lang }) {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       </div>
     </div>
   );
