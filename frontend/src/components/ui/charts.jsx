@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { DUR, EASE, useReducedMotion } from '@/lib/motion';
 import { trText } from '../../i18n/translations';
@@ -6,6 +6,20 @@ import { trText } from '../../i18n/translations';
 /* ============================================================================
    CHARTS — lightweight, dependency-free SVG components
    ============================================================================ */
+
+/* ---------- Shared tooltip pill ---------- */
+function ChartTip({ left, top, text }) {
+  if (!text) return null;
+  return (
+    <span
+      className="chart-tip"
+      style={{ left: `${left}%`, top: `${top}%` }}
+      role="status"
+    >
+      {text}
+    </span>
+  );
+}
 
 /* ---------- Sparkline ---------- */
 export function Sparkline({ data = [], width = 120, height = 32, color = 'var(--primary)' }) {
@@ -48,6 +62,7 @@ export function LineChart({
   lang = 'en',
 }) {
   const reduced = useReducedMotion();
+  const [active, setActive] = useState(null);
   // series: [{ name, color, data: [numbers] }]
   const width = 720;
   const padL = 52;
@@ -107,9 +122,28 @@ export function LineChart({
                 </linearGradient>
               </defs>
               <motion.path d={path} fill="none" stroke={s.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" initial={reduced ? undefined : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: si * 0.05 }} />
-              {s.data.map((d, i) => (
-                <circle key={i} cx={xFor(i)} cy={yFor(d)} r="2.5" fill="var(--bg-card)" stroke={s.color} strokeWidth="1.5" />
-              ))}
+              {s.data.map((d, i) => {
+                const isActive = active?.si === si && active?.i === i;
+                const label = `${labels[i] || `#${i + 1}`} · ${formatValue(d)}`;
+                return (
+                  <circle
+                    key={i}
+                    cx={xFor(i)}
+                    cy={yFor(d)}
+                    r={isActive ? 5 : 2.5}
+                    fill={isActive ? s.color : 'var(--bg-card)'}
+                    stroke={s.color}
+                    strokeWidth="1.5"
+                    tabIndex={0}
+                    aria-label={label}
+                    onPointerEnter={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                    onPointerLeave={() => setActive(null)}
+                    onFocus={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                    onBlur={() => setActive(null)}
+                    onClick={() => setActive({ si, i, label, x: xFor(i), y: yFor(d) })}
+                  />
+                );
+              })}
             </g>
           );
         })}
@@ -119,6 +153,11 @@ export function LineChart({
           </text>
         ))}
       </svg>
+      <ChartTip
+        left={active ? (active.x / width) * 100 : 0}
+        top={active ? (active.y / height) * 100 : 0}
+        text={active?.label}
+      />
       {series.length > 1 && (
         <div className="chart-legend" style={{ marginTop: 8 }}>
           {series.map((s) => (
@@ -143,6 +182,7 @@ export function BarChart({
   lang = 'en',
 }) {
   const reduced = useReducedMotion();
+  const [active, setActive] = useState(null);
   // data: [{ label, value, color? }]
   const width = 720;
   const padL = 52;
@@ -179,7 +219,27 @@ export function BarChart({
           const y = padT + innerH - h;
           return (
             <g key={i}>
-              <motion.rect x={x} y={y} width={barW} height={h} rx="3" fill={d.color || color} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} initial={reduced ? undefined : { scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.04 }} />
+              <motion.rect
+                x={x}
+                y={y}
+                width={barW}
+                height={h}
+                rx="3"
+                fill={d.color || color}
+                opacity={active !== null && active !== i ? 0.45 : 1}
+                style={{ transformBox: 'fill-box', transformOrigin: '50% 100%', cursor: 'pointer' }}
+                initial={reduced ? undefined : { scaleY: 0 }}
+                whileInView={{ scaleY: 1 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.04 }}
+                tabIndex={0}
+                aria-label={`${d.label} · ${formatValue(d.value)}`}
+                onPointerEnter={() => setActive(i)}
+                onPointerLeave={() => setActive(null)}
+                onFocus={() => setActive(i)}
+                onBlur={() => setActive(null)}
+                onClick={() => setActive(i)}
+              />
               <text className="chart-axis-label" x={x + barW / 2} y={height - 10} textAnchor="middle">
                 {d.label}
               </text>
@@ -187,6 +247,11 @@ export function BarChart({
           );
         })}
       </svg>
+      <ChartTip
+        left={active !== null ? ((padL + active * (barW + gap) + gap / 2 + barW / 2) / width) * 100 : 0}
+        top={active !== null ? ((padT + innerH - (data[active].value / max) * innerH) / height) * 100 : 0}
+        text={active !== null ? `${data[active].label} · ${formatValue(data[active].value)}` : null}
+      />
     </div>
   );
 }
@@ -194,6 +259,7 @@ export function BarChart({
 /* ---------- Donut chart ---------- */
 export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel, centerValue, ariaLabel, lang = 'en' }) {
   const reduced = useReducedMotion();
+  const [active, setActive] = useState(null);
   // data: [{ label, value, color }]
   const total = data.reduce((s, d) => s + (d.value || 0), 0);
   const shares = data.map((d) => (total > 0 ? Math.round(((d.value || 0) / total) * 100) : 0));
@@ -224,11 +290,19 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   r={radius}
                   className="donut-seg"
                   stroke={d.color}
-                  strokeWidth={thickness}
+                  strokeWidth={active === i ? thickness + 4 : thickness}
+                  opacity={active !== null && active !== i ? 0.45 : 1}
                   strokeDasharray={`${len} ${circumference - len}`}
                   transform={`rotate(-90 ${cx} ${cy})`}
-                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len, opacity: 0.4 }}
-                  whileInView={{ strokeDashoffset: -offset, opacity: 1 }}
+                  tabIndex={0}
+                  aria-label={`${d.label} · ${shares[i]}%`}
+                  onPointerEnter={() => setActive(i)}
+                  onPointerLeave={() => setActive(null)}
+                  onFocus={() => setActive(i)}
+                  onBlur={() => setActive(null)}
+                  onClick={() => setActive(i)}
+                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len }}
+                  whileInView={{ strokeDashoffset: -offset }}
                   viewport={{ once: true, amount: 0.3 }}
                   transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
                 />
@@ -237,6 +311,11 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
               return seg;
             })}
         </svg>
+        <ChartTip
+          left={50}
+          top={0}
+          text={active !== null ? `${data[active].label} · ${data[active].value} · ${shares[active]}%` : null}
+        />
         {(centerLabel || centerValue) && (
           <div
             style={{
@@ -263,7 +342,14 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
       {data.length > 0 && (
         <div className="stack stack-gap-2" style={{ minWidth: 140 }}>
           {data.map((d, i) => (
-            <div key={i} className="row row-gap-2" style={{ justifyContent: 'space-between' }}>
+            <div
+              key={i}
+              className="row row-gap-2"
+              style={{ justifyContent: 'space-between', opacity: active !== null && active !== i ? 0.55 : 1 }}
+              onPointerEnter={() => setActive(i)}
+              onPointerLeave={() => setActive(null)}
+              onClick={() => setActive(i)}
+            >
               <span className="chart-legend-item">
                 <span className="chart-legend-dot" style={{ background: d.color }} />
                 {d.label}
