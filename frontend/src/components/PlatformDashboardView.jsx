@@ -77,7 +77,7 @@ export default function PlatformDashboardView({
             {trText(lang, 'ui.cross_organization_metrics_mode_distribution_and')}
           </div>
         </div>
-        <div className="row row-gap-2 row-wrap">
+        <div className="row row-gap-2 row-wrap platform-cta-row">
           <Button type="button" className="btn btn-secondary" onClick={onNavigateOrganizations}>
             {trText(lang, 'ui.view_all_organizations')} <ArrowRight size={15} />
           </Button>
