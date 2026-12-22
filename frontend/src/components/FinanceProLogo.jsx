@@ -20,7 +20,7 @@ export function FinanceProLogo({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
-      className="shrink-0"
+      className={`shrink-0${variant === 'full' ? '' : ` ${className}`}`}
     >
       <defs>
         <linearGradient id={badgeBgId} x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">

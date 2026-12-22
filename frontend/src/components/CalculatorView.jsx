@@ -214,14 +214,14 @@ export default function CalculatorView({ lang }) {
             </h3>
           </div>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ maxHeight: 360, overflowY: 'auto' }}>
-            <table className="table">
+            <table className="table calc-sched-table">
               <thead>
                 <tr>
                   <th>#</th>
                   <th>{trText(lang, 'ui.due_date')}</th>
                   <th className="num-right">{trText(lang, 'ui.principal')}</th>
                   <th className="num-right">{trText(lang, 'ui.interest')}</th>
-                  <th className="num-right">{trText(lang, 'ui.total_emi')}</th>
+                  <th className="num-right calc-col-total">{trText(lang, 'ui.total_emi')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -231,7 +231,7 @@ export default function CalculatorView({ lang }) {
                     <td className="tabular">{row.due_date}</td>
                     <td className="num-right tabular text-primary-accent font-semibold">{formatINR(row.principal_due)}</td>
                     <td className="num-right tabular text-warning font-semibold">{formatINR(row.interest_due)}</td>
-                    <td className="num-right tabular cell-strong">{formatINR(row.total_due)}</td>
+                    <td className="num-right tabular cell-strong calc-col-total">{formatINR(row.total_due)}</td>
                   </tr>
                 ))}
                 {(!displayResult || !displayResult.schedule || displayResult.schedule.length === 0) && (

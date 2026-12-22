@@ -243,7 +243,7 @@ export default function CustomerPortalView({
   const activeNavLabel = portalNavItems.find((n) => n.id === tab)?.label || portalNavItems[0]?.label || '';
 
   return (
-    <div className="app-shell">
+    <div className="app-shell portal-shell">
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Customer Portal Sidebar */}
@@ -313,6 +313,8 @@ export default function CustomerPortalView({
             >
               <Menu size={19} strokeWidth={1.8} />
             </button>
+            <FinanceProLogo variant="full" size={28} className="mobile-header-logo portal-logo-full" />
+            <FinanceProLogo variant="badge" size={30} className="mobile-header-logo portal-logo-badge" />
             <div className="topbar-title tamil-text">{activeNavLabel}</div>
           </div>
           <div className="topbar-right">
@@ -471,7 +473,7 @@ export default function CustomerPortalView({
 
               {tab === 'payments' && (
                 <Card className="shadow-none card card-flush">
-                  <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
+                  <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
                     {(portalData?.payments || []).length === 0 ? (
                       <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
                     ) : (
@@ -499,6 +501,26 @@ export default function CustomerPortalView({
                           ))}
                         </tbody>
                       </table>
+                    )}
+                  </div>
+
+                  {/* Mobile payment cards */}
+                  <div className="card-list">
+                    {(portalData?.payments || []).length === 0 ? (
+                      <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
+                    ) : (
+                      portalData.payments.map((p) => (
+                        <div key={p.id} className="audit-mobile-card">
+                          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                            <span className="cell-strong tabular">{p.receipt_number}</span>
+                            <Money amount={p.amount} tone="received" decimals className="cell-strong" />
+                          </div>
+                          <div className="cell-sub tabular">{p.loan_number} • {String(p.payment_date).slice(0, 10)}</div>
+                          <div style={{ marginTop: 6 }}>
+                            <span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span>
+                          </div>
+                        </div>
+                      ))
                     )}
                   </div>
                 </Card>
@@ -552,6 +574,25 @@ export default function CustomerPortalView({
           )}
         </main>
       </div>
+
+      {/* Mobile bottom nav — the sidebar drawer has no visible trigger on small screens */}
+      <nav className="mobile-bottom-nav portal-bottom-nav" aria-label={trText(lang, 'ui.customer_portal')}>
+        {portalNavItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`mobile-bottom-nav-item ${tab === item.id ? 'active' : ''}`}
+              onClick={() => setTab(item.id)}
+              aria-current={tab === item.id ? 'page' : undefined}
+            >
+              <Icon size={20} strokeWidth={1.7} />
+              <span className="tamil-text">{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
