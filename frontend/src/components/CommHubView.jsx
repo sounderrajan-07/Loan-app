@@ -334,7 +334,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
           </h3>
           <span className="pill-meta">{comms.length} {trText(lang, 'ui.entries')}</span>
         </div>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
+        <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
           <table className="table">
             <thead>
               <tr>
@@ -371,6 +371,32 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile timeline cards */}
+        <div className="card-list">
+          {comms.length === 0 ? (
+            <EmptyState icon={Inbox} title={trText(lang, 'ui.no_communications_logged')} />
+          ) : (
+            comms.map((cm) => (
+              <div key={cm.id} className="audit-mobile-card">
+                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                  <span className="cell-strong">{cm.customer_name}</span>
+                  <span className="cell-sub tabular">{String(cm.created_at).slice(0, 10)}</span>
+                </div>
+                {cm.customer_tamil_name && (
+                  <div className="cell-sub tamil-text" style={{ marginBottom: 6 }}>{cm.customer_tamil_name}</div>
+                )}
+                <div className="row row-gap-2 row-wrap" style={{ marginBottom: 6 }}>
+                  <span className="chip tabular">{cm.loan_number || '—'}</span>
+                  <Badge className="badge badge-upcoming">{cm.channel}</Badge>
+                  <Badge className="badge badge-partially_paid">{cm.outcome}</Badge>
+                </div>
+                <div className="tamil-text text-sm" style={{ overflowWrap: 'anywhere' }}>{cm.message_text}</div>
+                <div className="cell-sub" style={{ marginTop: 6 }}>{cm.staff_name}</div>
+              </div>
+            ))
+          )}
         </div>
       </Card>
     </div>

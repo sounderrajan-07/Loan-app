@@ -398,7 +398,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               {trText(lang, 'ui.platform_organizations')} ({filteredOrgs.length})
             </strong>
           </div>
-          <div className="row row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
+          <div className="row row-gap-2 row-wrap org-toolbar-controls" style={{ marginLeft: 'auto' }}>
             <div style={{ position: 'relative', minWidth: 200 }}>
               <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input
@@ -516,7 +516,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                           </Button>
                           <button
                             type="button"
-                            className="action-icon-btn action-icon-btn--blue"
+                            className="action-icon-btn action-icon-btn--blue org-act-inspect"
                             title={trText(lang, 'ui.inspect')}
                             data-tooltip={trText(lang, 'ui.inspect')}
                             aria-label={`${trText(lang, 'ui.inspect')} ${org.name}`}

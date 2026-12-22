@@ -3636,7 +3636,18 @@ html, body {
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
-  .modal-header { position: sticky; top: calc(-1 * var(--space-4)); z-index: 3; background: var(--bg-card); padding-top: var(--space-2); margin-top: calc(-1 * var(--space-2)); }
+  /* Header/footer use the modal's glass surface (not solid white) and bleed
+     edge-to-edge so the sticky bars blend seamlessly with the sheet body. */
+  .modal-header {
+    position: sticky;
+    top: calc(-1 * var(--space-4));
+    z-index: 3;
+    margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    background: var(--fp-glass-modal-bg);
+    -webkit-backdrop-filter: var(--fp-glass-modal-blur);
+    backdrop-filter: var(--fp-glass-modal-blur);
+  }
   .modal-footer {
     position: sticky;
     bottom: calc(-1 * var(--space-4) - env(safe-area-inset-bottom, 0px));
@@ -3644,7 +3655,9 @@ html, body {
     flex-wrap: wrap;
     margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4) - env(safe-area-inset-bottom, 0px));
     padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
-    background: var(--bg-card);
+    background: var(--fp-glass-modal-bg);
+    -webkit-backdrop-filter: var(--fp-glass-modal-blur);
+    backdrop-filter: var(--fp-glass-modal-blur);
     border-top: 1px solid var(--border);
   }
   .modal-footer .btn { flex: 1 1 auto; }
@@ -4534,7 +4547,8 @@ html, body {
     z-index: 70;
   }
   .split-detail-mobile-fullscreen {
-    padding-top: calc(max(12px, env(safe-area-inset-top)) + 120px);
+    /* Panel already lays out below the sticky header; large top padding only added dead space. */
+    padding-top: var(--space-4);
   }
   .split-detail-mobile-fullscreen .mobile-detail-back {
     display: none;
@@ -5300,4 +5314,179 @@ html, body {
     margin-inline: auto;
     max-width: 1440px;
   }
+}
+
+/* ============================================================================
+   Mobile view fixes — all pages (consolidated; keep new mobile rules here)
+   ============================================================================ */
+@media (max-width: 768px) {
+  /* 44px touch targets for header controls (bell, profile, theme, lang). */
+  .topbar-control,
+  .topbar-right .icon-btn,
+  .icon-btn,
+  .topbar-profile,
+  .topbar-right .profile-chip,
+  .profile-chip {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .topbar-lang { height: 44px; }
+  .topbar-right .lang-btn { min-height: 36px; height: 36px; }
+
+  /* Long primary actions wrap/full-width instead of overflowing narrow screens.
+     Table action buttons keep nowrap via the more specific .table .btn rule. */
+  .btn,
+  [data-slot="button"] {
+    white-space: normal;
+    max-width: 100%;
+  }
+  /* shadcn fixed heights (h-9) would clip wrapped labels; let pills grow. */
+  .btn:not(.btn-icon),
+  [data-slot="button"]:not(.btn-icon):not(.icon-btn):not(.topbar-control):not(.topbar-profile) {
+    height: auto;
+  }
+  .platform-cta-row { width: 100%; max-width: 100%; min-width: 0; }
+  .platform-cta-row .btn { flex: 1 1 100%; }
+  .org-toolbar-controls { width: 100%; max-width: 100%; }
+  .org-toolbar-controls > * { flex: 1 1 100%; min-width: 0 !important; } /* !important: beats inline minWidth on search/select controls */
+  .org-toolbar-controls .btn { width: 100%; }
+  .row > * { min-width: 0; }
+  /* …but badges/chips never shrink below their label (they would clip). */
+  .badge, .chip { flex-shrink: 0; }
+
+  /* Calendar button inside date fields gets a full-height 44px target. */
+  .date-field-btn { width: 44px; min-width: 44px; top: 0; bottom: 0; }
+
+  /* Table row icon buttons stay 44px across the whole mobile/tablet range. */
+  .action-icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+
+  /* Count pills in stacked table toolbars keep their natural width. */
+  .table-toolbar > .pill-meta { align-self: flex-start; }
+
+  /* Calculator schedule: Total EMI (= principal + interest) yields on mobile
+     so the table fits without nested two-axis scrolling. */
+  .calc-sched-table .calc-col-total { display: none; }
+  .date-field-input { min-height: 44px; }
+  input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+
+  /* Modal headers (title + several actions, e.g. customer detail) wrap cleanly. */
+  .modal-header { flex-wrap: wrap; }
+  .modal-header .row { flex-wrap: wrap; }
+
+  /* Customer card: long names wrap instead of clipping next to the KYC pill. */
+  .customer-card-name { flex: 1 1 0; min-width: 0; }
+  .customer-card-name > * { overflow-wrap: anywhere; }
+
+  /* Auth: fixed home pill / top controls must not overlap the brand panel. */
+  .auth-shell { padding-top: calc(68px + env(safe-area-inset-top, 0px)); }
+  .auth-brand-panel .auth-brand-mark { display: none; }
+  .auth-home-pill { min-height: 44px; }
+  .auth-remember-row a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .auth-help-line a,
+  .auth-legal-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .topbar-lang { height: 48px; padding: 2px; }
+  .topbar-lang .lang-btn { min-width: 38px; height: 40px; }
+
+  /* Public pages: every nav/footer link is a full-height tap target. */
+  .public-brand { min-height: 44px; }
+  .public-nav a,
+  .public-footer-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .public-mobile-menu a { min-height: 44px; display: flex; align-items: center; }
+  .public-menu-btn { width: 44px; height: 44px; }
+
+  /* Customer portal: keep ENG/தமிழ visible (no profile menu holds it on mobile)
+     and give the new bottom nav the same clearance as the staff shell. */
+  .portal-shell .topbar-lang { display: inline-grid; }
+  .portal-shell .workspace { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .portal-logo-badge { display: none; }
+
+  /* One shared gutter: header, search row, and page content all inset 16px.
+     The (0,2,0) selector matches the .workspace:not(.workspace-dashboard)
+     shell rule that otherwise forces 28px side padding on mobile. */
+  .workspace,
+  .workspace:not(.workspace-dashboard),
+  .workspace-dashboard {
+    padding-inline: 16px;
+    padding-top: var(--space-3);
+    /* Must beat the shell rule's 20px bottom padding (same (0,2,0)-match
+       above) or the last card hides under the fixed bottom nav. */
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Bottom nav: every icon/label starts at the same y, even when a label
+     (Tamil, portal tabs) wraps to two lines. */
+  .mobile-bottom-nav-item {
+    justify-content: flex-start;
+    padding-top: 7px;
+  }
+  /* Clear the tallest (two-line label) bottom nav on every language. */
+  .mobile-fab-wrap { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+
+  /* Header dropdowns (notifications/profile) must paint above the sticky
+     header (z-70): Radix shifts them up on collision, tucking their top
+     under the opaque header, which otherwise hides the first rows. */
+  [data-radix-popper-content-wrapper] { z-index: 75 !important; } /* !important: beats Radix's inline z-index:50 on the wrapper */
+}
+
+@media (max-width: 380px) {
+  /* Portal header stays on one row at 320px: badge logo instead of full lockup. */
+  .portal-shell .portal-logo-full { display: none; }
+  .portal-shell .portal-logo-badge { display: inline-flex; }
+  .portal-shell .topbar { flex-wrap: nowrap; }
+  .portal-shell .topbar-right { margin-left: auto; }
+}
+
+@media (max-width: 480px) {
+  /* Segmented controls shrink to fit instead of scrolling a clipped last tab. */
+  .segmented { width: 100%; }
+  .segmented-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: 4px;
+    font-size: var(--fs-xs);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  .segmented.segmented-scrollable {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* Organizations table: name yields space to the row actions; actions are 44px. */
+  .org-table .table-name-cell { min-width: 0; }
+  .org-table .table-name-cell .cell-strong,
+  .org-table .table-name-cell .cell-sub { max-width: 96px; }
+  .org-table th,
+  .org-table td { padding-inline: 8px; }
+  .org-table .table-actions { gap: 6px; }
+  .org-table .org-manage-btn {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+  }
+  /* Row tap opens the same detail as the eye button — drop it on small screens. */
+  .org-table .org-act-inspect { display: none; }
+
+  /* Customer card header wraps the KYC pill under the name when space is tight. */
+  .customer-card-head { flex-wrap: wrap; }
+  .customer-card-name { flex: 1 1 120px; }
+
 }
