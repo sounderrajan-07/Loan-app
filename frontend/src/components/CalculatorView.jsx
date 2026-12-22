@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card } from './ui/card';
 import { Calculator, TrendingUp, Clock } from './icons';
 import { apiFetch } from '../api/client';
@@ -6,6 +6,13 @@ import { formatINR, trText } from '../i18n/translations';
 import { SegmentedControl } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { useWorkspace } from '../context/WorkspaceContext';
+
+const EMPTY_RESULT = { principal: 0, emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
+
+function parseInput(value) {
+  if (value === '' || value === null || value === undefined) return NaN;
+  return Number(value);
+}
 
 export default function CalculatorView({ lang }) {
   const { isReadOnlyMode } = useWorkspace();
@@ -15,36 +22,90 @@ export default function CalculatorView({ lang }) {
   const [interestType, setInterestType] = useState('reducing');
   const [tenure, setTenure] = useState(12);
   const [result, setResult] = useState(null);
+  const [resultKey, setResultKey] = useState(null);
+  const requestRef = useRef(0);
+
+  const principalNum = parseInput(principal);
+  const rateNum = parseInput(rate);
+  const tenureNum = parseInput(tenure);
+  const isInvalidInput =
+    !Number.isFinite(principalNum) || principalNum <= 0 ||
+    !Number.isFinite(tenureNum) || tenureNum <= 0 ||
+    !Number.isFinite(rateNum) || rateNum < 0;
+  const inputKey = JSON.stringify([principalNum, rateNum, ratePeriod, interestType, tenureNum]);
 
   useEffect(() => {
     if (isReadOnlyMode) {
       setResult(null);
+      setResultKey(null);
       return undefined;
+    }
+    const controller = new AbortController();
+    const requestId = ++requestRef.current;
+    if (isInvalidInput) {
+      // Clear immediately — never preserve the last valid calculation.
+      setResult(EMPTY_RESULT);
+      setResultKey(null);
+      return () => controller.abort();
     }
     const timer = setTimeout(() => {
       apiFetch('/loans/preview', {
         method: 'POST',
+        signal: controller.signal,
         body: JSON.stringify({
-          principal_amount: Number(principal),
-          interest_rate: Number(rate),
+          principal_amount: principalNum,
+          interest_rate: rateNum,
           rate_period: ratePeriod,
           interest_type: interestType,
-          tenure_months: Number(tenure),
+          tenure_months: tenureNum,
         }),
       })
-        .then(setResult)
-        .catch(() => {});
+        .then((data) => {
+          if (controller.signal.aborted || requestRef.current !== requestId) return;
+          setResult(data);
+          setResultKey(inputKey);
+        })
+        .catch(() => {
+          if (controller.signal.aborted || requestRef.current !== requestId) return;
+          setResult(EMPTY_RESULT);
+          setResultKey(null);
+        });
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [principal, rate, ratePeriod, interestType, tenure, isReadOnlyMode]);
 
+  // Displayed result is either the synchronous empty state (invalid input) or a
+  // fetched result whose inputs still match — never a stale prior calculation.
+  const displayResult = isReadOnlyMode
+    ? null
+    : isInvalidInput
+      ? EMPTY_RESULT
+      : result && resultKey === inputKey
+        ? result
+        : null;
+
   const donut = useMemo(() => {
-    if (!result) return [];
+    if (!displayResult) return [];
+    const totalPayable = Number(displayResult.total_payable || 0);
+    if (!(totalPayable > 0)) {
+      return [
+        { label: trText(lang, 'ui.principal'), value: 0, color: 'var(--primary)' },
+        { label: trText(lang, 'ui.interest'), value: 0, color: 'var(--warning)' },
+      ];
+    }
+    const interest = Number(displayResult.total_interest || 0);
+    const principalFromResult = displayResult.principal !== undefined && displayResult.principal !== null
+      ? Number(displayResult.principal)
+      : Math.max(0, totalPayable - interest);
     return [
-      { label: trText(lang, 'ui.principal'), value: Number(principal), color: 'var(--primary)' },
-      { label: trText(lang, 'ui.interest'), value: Number(result.total_interest), color: 'var(--warning)' },
+      { label: trText(lang, 'ui.principal'), value: principalFromResult, color: 'var(--primary)' },
+      { label: trText(lang, 'ui.interest'), value: interest, color: 'var(--warning)' },
     ];
-  }, [result, principal, lang]);
+  }, [displayResult, lang]);
 
   return (
     <div className="grid-12">
@@ -74,19 +135,27 @@ export default function CalculatorView({ lang }) {
             <label className="form-label" htmlFor="calc-rate">{trText(lang, 'ui.interest_rate')}</label>
             <input id="calc-rate" type="number" step="0.1" className="input tabular" value={rate} onChange={(e) => setRate(e.target.value)} />
           </div>
-          <div className="col-6 form-group">
-            <label className="form-label" htmlFor="calc-rate-period">{trText(lang, 'ui.rate_period')}</label>
-            <select id="calc-rate-period" className="select" value={ratePeriod} onChange={(e) => setRatePeriod(e.target.value)}>
-              <option value="annual">{trText(lang, 'ui.rate_period_annual')}</option>
-              <option value="monthly">{trText(lang, 'ui.rate_period_monthly')}</option>
-            </select>
+          <div className="col-12 form-group">
+            <span className="form-label" id="calc-rate-period-label">{trText(lang, 'ui.rate_period')}</span>
+            <SegmentedControl
+              options={[
+                { value: 'annual', label: trText(lang, 'ui.rate_period_annual') },
+                { value: 'monthly', label: trText(lang, 'ui.rate_period_monthly') },
+              ]}
+              value={ratePeriod}
+              onChange={setRatePeriod}
+            />
           </div>
-          <div className="col-6 form-group">
-            <label className="form-label" htmlFor="calc-interest-type">{trText(lang, 'ui.calculation_method')}</label>
-            <select id="calc-interest-type" className="select" value={interestType} onChange={(e) => setInterestType(e.target.value)}>
-              <option value="reducing">{trText(lang, 'ui.reducing_balance')}</option>
-              <option value="flat">{trText(lang, 'ui.flat_rate')}</option>
-            </select>
+          <div className="col-12 form-group">
+            <span className="form-label" id="calc-interest-type-label">{trText(lang, 'ui.calculation_method')}</span>
+            <SegmentedControl
+              options={[
+                { value: 'reducing', label: trText(lang, 'ui.reducing_balance') },
+                { value: 'flat', label: trText(lang, 'ui.flat_rate') },
+              ]}
+              value={interestType}
+              onChange={setInterestType}
+            />
           </div>
           <div className="col-6 form-group">
             <label className="form-label" htmlFor="calc-tenure">{trText(lang, 'ui.tenure_months')}</label>
@@ -94,24 +163,24 @@ export default function CalculatorView({ lang }) {
           </div>
         </div>
 
-        {result && (
+        {displayResult && (
           <div className="callout mt-4">
             <div className="split-label">{trText(lang, 'ui.monthly_emi')}</div>
             <div className="tabular text-4xl font-bold text-primary-accent" style={{ margin: '4px 0 12px' }}>
-              {formatINR(result.emi_amount)}
+              {formatINR(displayResult.emi_amount)}
             </div>
             <div className="split-row">
               <div className="split-item">
                 <span className="split-label">{trText(lang, 'ui.principal')}</span>
-                <span className="split-value tabular">{formatINR(principal)}</span>
+                <span className="split-value tabular">{formatINR(displayResult.principal ?? Math.max(0, Number(displayResult.total_payable || 0) - Number(displayResult.total_interest || 0)))}</span>
               </div>
               <div className="split-item">
                 <span className="split-label">{trText(lang, 'ui.total_interest')}</span>
-                <span className="split-value tabular text-warning">{formatINR(result.total_interest)}</span>
+                <span className="split-value tabular text-warning">{formatINR(displayResult.total_interest)}</span>
               </div>
               <div className="split-item">
                 <span className="split-label">{trText(lang, 'ui.total_payable')}</span>
-                <span className="split-value tabular">{formatINR(result.total_payable)}</span>
+                <span className="split-value tabular">{formatINR(displayResult.total_payable)}</span>
               </div>
             </div>
           </div>
@@ -119,7 +188,7 @@ export default function CalculatorView({ lang }) {
       </Card>
 
       <div className="col-7 stack stack-gap-4">
-        {result && (
+        {displayResult && (
           <Card className="shadow-none card">
             <div className="card-header no-border mb-2">
               <h3 className="card-title">
@@ -129,7 +198,7 @@ export default function CalculatorView({ lang }) {
             </div>
             <DonutChart
               data={donut}
-              centerValue={formatINR(result.total_payable)}
+              centerValue={formatINR(displayResult.total_payable)}
               centerLabel={trText(lang, 'ui.total')}
               lang={lang}
               ariaLabel={trText(lang, 'ui.calculator_chart_split')}
@@ -156,7 +225,7 @@ export default function CalculatorView({ lang }) {
                 </tr>
               </thead>
               <tbody>
-                {(result?.schedule || []).map((row) => (
+                {(displayResult?.schedule || []).map((row) => (
                   <tr key={row.installment_no}>
                     <td className="tabular">{row.installment_no}</td>
                     <td className="tabular">{row.due_date}</td>
@@ -165,10 +234,12 @@ export default function CalculatorView({ lang }) {
                     <td className="num-right tabular cell-strong">{formatINR(row.total_due)}</td>
                   </tr>
                 ))}
-                {(!result || !result.schedule || result.schedule.length === 0) && (
+                {(!displayResult || !displayResult.schedule || displayResult.schedule.length === 0) && (
                   <tr>
                     <td colSpan={5} className="muted text-center p-6">
-                      {trText(lang, 'ui.enter_values_to_see_the_schedule')}
+                      {isInvalidInput && !isReadOnlyMode
+                        ? trText(lang, 'ui.enter_loan_amount_to_see_schedule')
+                        : trText(lang, 'ui.enter_values_to_see_the_schedule')}
                     </td>
                   </tr>
                 )}

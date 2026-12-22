@@ -25,7 +25,11 @@ export function calculatePublicEmi({
   if (!Number.isFinite(P) || P <= 0 || !Number.isFinite(N) || N <= 0) {
     throw new Error('Principal and tenure must be positive numbers');
   }
-  const r = periodicRate(interestRate, ratePeriod);
+  const rateValue = Number(interestRate ?? 0);
+  if (!Number.isFinite(rateValue) || rateValue < 0) {
+    throw new Error('Interest rate must be a non-negative number');
+  }
+  const r = periodicRate(rateValue, ratePeriod);
   const schedule = [];
   let totalInterest = 0;
 

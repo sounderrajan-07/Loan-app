@@ -290,30 +290,25 @@ export function SegmentedControl({ options, value, onChange, size = '' }) {
     };
   }, [options]);
   return (
-    <div ref={trackRef} className={cn('segmented', scrollable && 'segmented-scrollable')}>
+    <div ref={trackRef} className={cn('fp-pill-rail segmented', scrollable && 'segmented-scrollable', size === 'sm' && 'fp-pill-rail--sm')} role="tablist" aria-label={undefined}>
       {options.map((opt) => {
         const active = value === opt.value;
         return (
           <motion.button
             key={opt.value}
             type="button"
+            role="tab"
+            aria-selected={active}
+            aria-pressed={active}
             className={cn(
-              buttonVariants({ variant: 'ghost', size: 'sm' }),
-              'segmented-btn relative',
-              size,
+              'fp-pill-rail-item segmented-btn relative',
+              size === 'sm' && 'fp-pill-rail-item--sm',
               active && 'active',
             )}
             onClick={() => onChange(opt.value)}
             whileTap={reduced ? undefined : { scale: 0.97 }}
             transition={motionTransition(reduced, SPRING.press)}
           >
-            {active && (
-              <motion.span
-                layoutId={indicatorId}
-                className="pointer-events-none absolute inset-0 rounded-sm bg-elevated shadow-hover"
-                transition={motionTransition(reduced, SPRING.layout)}
-              />
-            )}
             <span className="relative">{opt.label}</span>
           </motion.button>
         );

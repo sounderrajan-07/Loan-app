@@ -1049,6 +1049,8 @@ a { color: var(--primary); text-decoration: none; }
   width: 100%;
   margin: 0 auto;
   flex: 1;
+  min-height: 0;
+  min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 28px;
@@ -1331,60 +1333,225 @@ a { color: var(--primary); text-decoration: none; }
 .lang-toggle {
   display: inline-flex;
   align-items: center;
-  height: 34px;
-  background: var(--bg-card);
-  padding: 2px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--fp-glass-well-bg);
+  border: 1px solid var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(15, 35, 80, 0.06);
+  flex-wrap: nowrap;
+  box-sizing: border-box;
 }
 .lang-toggle-indicator {
   display: none;
 }
 
 .lang-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-radius: 9999px;
   border: none;
   background: transparent;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  cursor: pointer;
   color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
   font-family: inherit;
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
-.lang-btn.active {
-  background: var(--bg-elevated);
+.lang-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
-  box-shadow: var(--shadow-hover);
+}
+.lang-btn.active,
+.lang-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(11, 91, 224, 0.45);
+}
+.lang-btn:focus-visible {
+  outline: 2px solid #0B5BE0;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .lang-toggle,
+.dark .lang-toggle {
+  background: var(--fp-glass-well-bg);
+  border-color: var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .lang-btn,
+.dark .lang-btn {
+  color: #D4D4D4;
+}
+[data-theme="dark"] .lang-btn:hover:not(.active):not([aria-pressed="true"]),
+.dark .lang-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+[data-theme="dark"] .lang-btn.active,
+.dark .lang-btn.active,
+[data-theme="dark"] .lang-btn[aria-pressed="true"],
+.dark .lang-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px -4px rgba(11, 91, 224, 0.55);
 }
 
-/* Segmented control (generic) */
+/* ===== Global Segmented Pill Rail (canonical) ===== */
+.fp-pill-rail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 9999px;
+  background: var(--fp-glass-well-bg);
+  border: 1px solid var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(15, 35, 80, 0.06);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+.fp-pill-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.fp-pill-rail-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.fp-pill-rail-item:hover:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-primary);
+}
+
+.fp-pill-rail-item.active,
+.fp-pill-rail-item[aria-selected="true"],
+.fp-pill-rail-item[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(11, 91, 224, 0.45);
+}
+
+.fp-pill-rail-item:focus-visible {
+  outline: 2px solid #0B5BE0;
+  outline-offset: 2px;
+}
+
+.fp-pill-rail--sm {
+  padding: 3px;
+  gap: 3px;
+}
+.fp-pill-rail--sm .fp-pill-rail-item {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 12.5px;
+}
+
+/* Neutral Charcoal Dark Mode */
+[data-theme="dark"] .fp-pill-rail,
+.dark .fp-pill-rail {
+  background: var(--fp-glass-well-bg);
+  border-color: var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .fp-pill-rail-item,
+.dark .fp-pill-rail-item {
+  color: #D4D4D4;
+}
+
+[data-theme="dark"] .fp-pill-rail-item:hover:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]),
+.dark .fp-pill-rail-item:hover:not(.active):not([aria-selected="true"]):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+[data-theme="dark"] .fp-pill-rail-item.active,
+.dark .fp-pill-rail-item.active,
+[data-theme="dark"] .fp-pill-rail-item[aria-selected="true"],
+.dark .fp-pill-rail-item[aria-selected="true"],
+[data-theme="dark"] .fp-pill-rail-item[aria-pressed="true"],
+.dark .fp-pill-rail-item[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px -4px rgba(11, 91, 224, 0.55);
+}
+
+/* Legacy segmented names mapped onto the canonical rail */
 .segmented {
   display: inline-flex;
-  background: var(--bg-card);
-  padding: 3px;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px;
   border-radius: 9999px;
-  border: 1px solid var(--border);
-  gap: 2px;
+  background: var(--fp-glass-well-bg);
+  border: 1px solid var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(15, 35, 80, 0.06);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  box-sizing: border-box;
+}
+.segmented::-webkit-scrollbar {
+  display: none;
 }
 .segmented-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
+  min-height: 36px;
+  padding: 6px 16px;
+  border-radius: 9999px;
   border: none;
   background: transparent;
-  padding: 5px 12px;
-  border-radius: 9999px;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  cursor: pointer;
   color: var(--text-secondary);
-  font-family: inherit;
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
   white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 .segmented-btn svg,
 .badge svg,
@@ -1392,11 +1559,45 @@ a { color: var(--primary); text-decoration: none; }
 .card-title svg {
   flex-shrink: 0;
 }
-.segmented-btn:hover { color: var(--text-primary); }
-.segmented-btn.active {
-  background: var(--bg-elevated);
+.segmented-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.55);
   color: var(--text-primary);
-  box-shadow: var(--shadow-hover);
+}
+.segmented-btn.active,
+.segmented-btn[aria-selected="true"],
+.segmented-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(11, 91, 224, 0.45);
+}
+.segmented-btn:focus-visible {
+  outline: 2px solid #0B5BE0;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .segmented,
+.dark .segmented {
+  background: var(--fp-glass-well-bg);
+  border-color: var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .segmented-btn,
+.dark .segmented-btn {
+  color: #D4D4D4;
+}
+[data-theme="dark"] .segmented-btn:hover:not(.active):not([aria-pressed="true"]),
+.dark .segmented-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+[data-theme="dark"] .segmented-btn.active,
+.dark .segmented-btn.active,
+[data-theme="dark"] .segmented-btn[aria-selected="true"],
+.dark .segmented-btn[aria-selected="true"],
+[data-theme="dark"] .segmented-btn[aria-pressed="true"],
+.dark .segmented-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px -4px rgba(11, 91, 224, 0.55);
 }
 
 /* ---------------------------------------------------------------------------
@@ -1488,6 +1689,7 @@ a { color: var(--primary); text-decoration: none; }
   border-radius: var(--radius);
   font-family: inherit;
   font-size: var(--fs-base);
+  line-height: var(--lh-normal);
   color: var(--text-primary);
   background: var(--bg-input);
   transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
@@ -2840,14 +3042,20 @@ html, body {
 }
 
 .theme-segmented {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: inline-flex;
+  align-items: center;
   gap: 3px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
   padding: 3px;
+  border-radius: 9999px;
+  background: var(--fp-glass-well-bg);
+  border: 1px solid var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(15, 35, 80, 0.06);
+  flex-wrap: nowrap;
   margin: 4px 6px 6px;
+  box-sizing: border-box;
 }
 
 .theme-seg-btn {
@@ -2855,22 +3063,58 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  height: 32px;
+  min-height: 30px;
+  padding: 4px 12px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: 9999px;
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+.theme-seg-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--text-primary);
 }
 
-.theme-seg-btn.active {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-weight: 600;
+.theme-seg-btn.active,
+.theme-seg-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px -4px rgba(11, 91, 224, 0.45);
+}
+.theme-seg-btn:focus-visible {
+  outline: 2px solid #0B5BE0;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .theme-segmented,
+.dark .theme-segmented {
+  background: var(--fp-glass-well-bg);
+  border-color: var(--fp-glass-well-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+[data-theme="dark"] .theme-seg-btn,
+.dark .theme-seg-btn {
+  color: #D4D4D4;
+}
+[data-theme="dark"] .theme-seg-btn:hover:not(.active):not([aria-pressed="true"]),
+.dark .theme-seg-btn:hover:not(.active):not([aria-pressed="true"]) {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+[data-theme="dark"] .theme-seg-btn.active,
+.dark .theme-seg-btn.active,
+[data-theme="dark"] .theme-seg-btn[aria-pressed="true"],
+.dark .theme-seg-btn[aria-pressed="true"] {
+  background: linear-gradient(135deg, #0B5BE0, #004FCB);
+  color: #FFFFFF;
+  box-shadow: 0 4px 14px -4px rgba(11, 91, 224, 0.55);
 }
 
 @media (max-width: 768px) {
@@ -3047,15 +3291,29 @@ html, body {
   white-space: nowrap;
 }
 
-/* Master-Detail Split Layout (Loans & similar views) */
+/* Master-Detail Split Layout (Loans & similar views)
+   Scroll chain: the OUTER document/main area scrolls (no rigid fixed-height
+   inner trap). The old @>=1024 rule set the split height to
+   calc(100dvh - 168px), but the real chrome above the split (sticky topbar
+   12+56px + workspace margin/padding + page head + filter card + gaps) is
+   ~238px, so the inner list's bottom edge — and its "Showing X of Y / More"
+   footer — sat ~70px BELOW the viewport. With overscroll-behavior:contain
+   the inner scroller rubber-banded at its end and never chained to the
+   outer page, leaving the footer clipped/out of reach. The list now flows
+   in document scroll; only the detail pane keeps its own (correctly
+   constrained) internal scroll while stuck. */
 :root {
-  --split-header-offset: 168px;
+  --split-header-offset: 168px; /* legacy: retained for compat, no longer sizes the trap */
+  --split-sticky-top: calc(var(--space-3) + 56px + var(--space-4)); /* sticky topbar (12 margin + 56 height) + 16 gap */
+  --split-bottom-clearance: 32px;
 }
 .split-layout {
   display: grid;
   grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
+  min-height: 0;
+  min-width: 0;
 }
 
 .split-list {
@@ -3063,50 +3321,66 @@ html, body {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+  min-height: 0;
+  /* In-flow (document scrolls): bottom padding guarantees the final card +
+     "Showing X of Y / More" footer clear the workspace (glass-shell) bottom
+     border comfortably once scrolled to the end. */
+  padding-bottom: var(--split-bottom-clearance);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .split-detail {
   position: sticky;
-  top: var(--split-header-offset);
+  top: var(--split-sticky-top);
+  align-self: start;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
-  max-height: calc(100dvh - var(--split-header-offset) - var(--space-4));
+  padding-bottom: var(--split-bottom-clearance);
+  max-height: calc(100dvh - var(--split-sticky-top) - var(--split-bottom-clearance));
   overflow-y: auto;
+  overflow-anchor: none;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
   min-width: 0;
+  min-height: 0;
 }
 
 @media (min-width: 1024px) {
   .split-layout {
-    height: calc(100dvh - var(--split-header-offset));
-    min-height: 420px;
-    align-items: stretch;
-  }
-  .split-list,
-  .split-detail {
-    height: 100%;
+    /* Natural height: list grows the page and the outer document scrolls.
+       No height:calc(100dvh - 168px) / height:100% inner trap. */
+    align-items: start;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .split-detail {
-    position: sticky;
-    top: 0;
-    max-height: none;
   }
   .split-list {
+    height: auto;
+    min-height: 0;
+    overflow-y: visible;
+    overscroll-behavior: auto;
     padding-right: var(--space-1);
-    padding-bottom: var(--space-3);
+    padding-bottom: var(--split-bottom-clearance);
+  }
+  .split-detail {
+    height: auto;
+    min-height: 0;
+    position: sticky;
+    top: var(--split-sticky-top);
+    max-height: calc(100dvh - var(--split-sticky-top) - var(--split-bottom-clearance));
+    overflow-y: auto;
   }
   .split-list > * {
     flex-shrink: 0;
   }
+  /* Pagination footer flows normally below the last card — never sticky,
+     so it cannot overlay or clip the final card's actions. */
   .loans-more-footer {
-    position: sticky;
-    bottom: 0;
-    z-index: 3;
+    position: static;
+    margin-top: var(--space-3);
+    padding-top: var(--space-2);
   }
 }
 
@@ -3151,6 +3425,24 @@ html, body {
   .split-layout {
     grid-template-columns: 1fr;
   }
+  /* <1024px: list end-clearance for bottom nav / FAB. At <=768px the
+     workspace already supplies 96px bottom clearance (see
+     .workspace padding-bottom rules), so only the 769-1024px band needs
+     the list-level padding to reach the same 88-96px clearance. */
+  .split-list {
+    padding-bottom: 96px;
+  }
+  .split-detail {
+    top: var(--split-sticky-top);
+    max-height: calc(100dvh - var(--split-sticky-top) - var(--split-bottom-clearance));
+  }
+}
+@media (max-width: 768px) {
+  .split-list {
+    /* Workspace bottom padding (96px + safe-area) is the clearance here;
+       keep the in-flow 32px rhythm instead of stacking another 96px. */
+    padding-bottom: var(--split-bottom-clearance);
+  }
 }
 
 @media (max-width: 768px) {
@@ -3182,8 +3474,10 @@ html, body {
     border-radius: 0;
     max-height: 100dvh;
     padding: var(--space-4);
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
     overflow-y: auto;
+    overflow-anchor: none;
+    scrollbar-width: thin;
   }
   .mobile-detail-back {
     display: inline-flex;
@@ -3232,7 +3526,6 @@ html, body {
 
 @media (max-width: 480px) {
   .segmented {
-    width: 100%;
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
@@ -3457,48 +3750,22 @@ html, body {
   }
   .topbar-lang {
     position: relative;
-    height: 36px;
-    border-radius: var(--radius-full);
-    padding: 4px;
-    gap: 0;
-    display: inline-grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
+    border-radius: 9999px;
   }
   .topbar-lang .lang-toggle-indicator {
-    display: block;
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 4px;
-    width: calc(50% - 4px);
-    border-radius: var(--radius-full);
-    background: var(--bg-elevated);
-    box-shadow: var(--shadow-hover);
-    transition: transform var(--dur) var(--ease-out);
-    pointer-events: none;
-    z-index: 0;
-  }
-  .topbar-lang[data-lang='ta'] .lang-toggle-indicator {
-    transform: translateX(100%);
+    display: none;
   }
   .topbar-right .lang-btn,
   .lang-btn {
     position: relative;
-    z-index: 1;
     min-width: 32px;
-    min-height: 28px;
-    height: 28px;
-    padding: 0 8px;
-    font-size: 12px;
-    border-radius: var(--radius-full);
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+    border-radius: 9999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-  .topbar-lang .lang-btn.active {
-    background: transparent;
-    box-shadow: none;
   }
   .topbar-profile,
   .topbar-right .profile-chip,
@@ -4239,12 +4506,30 @@ html, body {
   }
 }
 
-/* Mobile Load More (replaces numbered pagination below 768px) */
-/* Append-only "More" footer — same compact pill on every viewport */
+/* Append-only "More" footer — centered vertical stack in normal flow
+   below the list/table, never sticky/fixed, so it cannot overlap the
+   last row or card. `flex-wrap: nowrap` + `justify-content: center`
+   override the row/space-between defaults of the base .table-footer. */
 .pagination-footer {
+  position: static;
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 20px;
+  padding: 8px 0 16px;
+  background: var(--bg-card);
+  border-top: none;
+}
+.pagination-footer.table-footer {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
 }
 .pagination-showing {
   display: block;
@@ -4271,9 +4556,23 @@ html, body {
   opacity: 0.65;
   cursor: wait;
 }
+.loans-more-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 20px;
+  padding: 8px 0 16px;
+}
 @media (max-width: 768px) {
-  .workspace {
-    padding-bottom: 96px;
+  /* :not() selector matches the specificity of the line-2397
+     .workspace:not(.workspace-dashboard) padding shorthand, which otherwise
+     wins and silently drops this bottom-nav clearance on non-dashboard views. */
+  .workspace,
+  .workspace:not(.workspace-dashboard) {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .load-more-btn {
     min-height: 44px;

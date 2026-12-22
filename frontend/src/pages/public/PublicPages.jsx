@@ -24,8 +24,8 @@ function PublicHeader({ lang, setLang }) {
         <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
       </nav>
       <div className="public-header-controls">
-        <div className="lang-toggle" role="group" aria-label={t('ui.switch_to_tamil')}>
-          <button type="button" className={`lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
+        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={t('ui.switch_to_tamil')}>
+          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
           <button type="button" className={`lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} onClick={() => setLang('ta')}>தமிழ்</button>
         </div>
         <ThemeToggle lang={lang} />
@@ -240,25 +240,36 @@ export function CalculatorPage({ lang }) {
   const [method, setMethod] = useState('reducing');
   const [error, setError] = useState('');
 
+  const amountNum = amount === '' || amount === null || amount === undefined ? NaN : Number(amount);
+  const rateNum = rate === '' || rate === null || rate === undefined ? NaN : Number(rate);
+  const tenureNum = tenure === '' || tenure === null || tenure === undefined ? NaN : Number(tenure);
+  const isValidInput =
+    Number.isFinite(amountNum) && amountNum > 0 &&
+    Number.isFinite(tenureNum) && tenureNum > 0 &&
+    Number.isFinite(rateNum) && rateNum >= 0;
+
   const result = useMemo(() => {
+    if (!isValidInput) {
+      return { emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
+    }
     try {
-      setError('');
       return calculatePublicEmi({
-        principal: Number(amount),
-        interestRate: Number(rate),
+        principal: amountNum,
+        interestRate: rateNum,
         ratePeriod,
         interestMethod: method,
-        tenureMonths: Number(tenure),
+        tenureMonths: tenureNum,
       });
     } catch {
-      return null;
+      return { emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, rate, tenure, ratePeriod, method]);
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (!result) setError(t('ui.calc_invalid'));
+    if (!isValidInput) setError(t('ui.calc_invalid'));
+    else setError('');
   }
 
   return (
@@ -294,7 +305,7 @@ export function CalculatorPage({ lang }) {
         </div>
         <button type="submit" className="btn btn-primary">{t('ui.calc_title')}</button>
       </form>
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {error && !isValidInput && <div className="alert alert-danger" role="alert">{error}</div>}
       {result && (
         <>
           <div className="public-calc-results">
@@ -317,6 +328,13 @@ export function CalculatorPage({ lang }) {
                     <td className="tabular">{formatINR(row.remaining_principal)}</td>
                   </tr>
                 ))}
+                {result.schedule.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="muted text-center p-6 tamil-text">
+                      {t('ui.enter_loan_amount_to_see_schedule')}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

@@ -326,23 +326,21 @@ export default function LoansView({
           )}
 
           {!loading && loans.length > 0 && (
-            <Card className="shadow-none card loans-more-footer" style={{ padding: '12px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                <span className="text-xs muted tabular">
-                  {trFormat(lang, 'ui.showing_x_of_y', { shown: visibleLoans.length, total: loans.length })}
-                </span>
-                {hasMore && (
-                  <Button
-                    type="button"
-                    className="btn btn-secondary btn-sm loans-load-more-btn"
-                    onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, loans.length))}
-                  >
-                    {trText(lang, 'ui.more')}
-                    <ChevronDown size={14} aria-hidden="true" />
-                  </Button>
-                )}
-              </div>
-            </Card>
+            <div className="loans-more-footer">
+              <span className="text-xs muted tabular" aria-live="polite">
+                {trFormat(lang, 'ui.showing_x_of_y', { shown: visibleLoans.length, total: loans.length })}
+              </span>
+              {hasMore && (
+                <Button
+                  type="button"
+                  className="btn btn-secondary loans-load-more-btn"
+                  onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, loans.length))}
+                >
+                  {trText(lang, 'ui.more')}
+                  <ChevronDown size={14} aria-hidden="true" />
+                </Button>
+              )}
+            </div>
           )}
         </div>
 

@@ -1165,11 +1165,11 @@ export default function App() {
               <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
 
               {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
-              <div className="lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                 <span className="lang-toggle-indicator" aria-hidden="true" />
                 <button
                   type="button"
-                  className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => setLang('en')}
                   aria-label={trText(lang, 'ui.switch_to_english')}
                   aria-pressed={lang === 'en'}
@@ -1178,7 +1178,7 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
                   onClick={() => setLang('ta')}
                   aria-label={trText(lang, 'ui.switch_to_tamil')}
                   aria-pressed={isTamil(lang)}
@@ -1238,10 +1238,10 @@ export default function App() {
                   <DropdownMenuSeparator className="dropdown-divider" />
                   <div className="profile-lang-row">
                     <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
-                    <div className="lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                    <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
                       <button
                         type="button"
-                        className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+                        className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
                         onClick={() => setLang('en')}
                         aria-label={trText(lang, 'ui.switch_to_english')}
                         aria-pressed={lang === 'en'}
@@ -1250,7 +1250,7 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                        className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
                         onClick={() => setLang('ta')}
                         aria-label={trText(lang, 'ui.switch_to_tamil')}
                         aria-pressed={isTamil(lang)}
@@ -1260,10 +1260,10 @@ export default function App() {
                     </div>
                   </div>
                   <div className="menu-label">{trText(lang, 'ui.theme')}</div>
-                  <div className="theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
+                  <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
                     <button
                       type="button"
-                      className={`theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
+                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
                       onClick={() => setTheme('light')}
                     >
                       <Sun size={13} />
@@ -1271,7 +1271,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      className={`theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
+                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
                       onClick={() => setTheme('dark')}
                     >
                       <Moon size={13} />
@@ -1279,7 +1279,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      className={`theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
+                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
                       onClick={() => setTheme('system')}
                     >
                       <Monitor size={13} />
