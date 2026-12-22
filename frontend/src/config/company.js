@@ -1,18 +1,23 @@
 // Single source of truth for company facts shown on public/login surfaces.
-// Unknown values stay literal [[TODO: <field>]] until the business supplies
-// the originals (D3). NEVER invent legal names, registrations, or contacts.
-// scripts/check-placeholders.mjs fails production builds while any remain.
+// Values verified from https://www.atriowings.in/ (supplied by the business).
+// Unverified fields stay empty ("") so surfaces omit them entirely — NEVER
+// invent legal names, registrations, contacts, hours, or social links.
 export const COMPANY = {
-  legalName: '[[TODO: legalName]]',
-  registration: '[[TODO: registration]]',
-  address: '[[TODO: address]]',
-  phone: '[[TODO: phone]]',
-  whatsapp: '[[TODO: whatsapp]]',
-  email: '[[TODO: email]]',
-  hours: '[[TODO: hours]]',
-  grievanceOfficer: '[[TODO: grievanceOfficer]]',
-  serviceArea: '[[TODO: serviceArea]]',
-  supportResponseTime: '[[TODO: supportResponseTime]]',
+  legalName: 'Atriowings Technologies',
+  registration: '',
+  address: 'No. 1, Gurudev Complex, 57th St, Venkatraman Nagar, Korattur, Chennai, Tamil Nadu 600080',
+  phone: '+91 88259 48859',
+  phoneHref: 'tel:+918825948859',
+  whatsapp: '',
+  email: 'info@atriowings.in',
+  website: 'https://www.atriowings.in/',
+  hours: '',
+  grievanceOfficer: '',
+  serviceArea: 'Global',
+  experience: '6+ Years',
+  headquarters: 'Chennai, India',
+  delivery: 'Global',
+  supportResponseTime: '',
 };
 
 export function companyValue(field) {

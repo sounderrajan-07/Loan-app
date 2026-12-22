@@ -115,8 +115,8 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
         {trText(lang, 'ui.back_home')}
       </button>
       <div className="auth-top-controls" style={{ position: 'fixed', top: 20, right: 24, display: 'flex', alignItems: 'center', gap: 8, zIndex: 10 }}>
-        <div className="lang-toggle" role="group" aria-label={isTamil(lang) ? trText(lang, 'ui.switch_to_english') : trText(lang, 'ui.switch_to_tamil')}>
-          <button type="button" className={`lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
+        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={isTamil(lang) ? trText(lang, 'ui.switch_to_english') : trText(lang, 'ui.switch_to_tamil')}>
+          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
           <button type="button" className={`lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} onClick={() => setLang('ta')}>தமிழ்</button>
         </div>
         <ThemeToggle lang={lang} className="theme-toggle-round" />

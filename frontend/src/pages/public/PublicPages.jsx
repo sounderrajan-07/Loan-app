@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { trText, isTamil, formatINR } from '../../i18n/translations';
 import { ThemeToggle } from '../../context/ThemeContext';
 import { COMPANY, companyValue } from '../../config/company';
@@ -9,23 +9,46 @@ import { navigate } from '../../lib/router';
 import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
 import FinanceProLogo from '../../components/FinanceProLogo';
 
+function LandingIcon({ name, size = 20 }) {
+  const common = { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  const paths = {
+    people: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
+    wallet: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 14h.01" /><path d="M6 5V3h11" /></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></>,
+    briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
+    message: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></>,
+    document: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h8" /></>,
+    calculator: <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2" /></>,
+    rupee: <><path d="M6 5h12M6 9h12M8 5c5 0 5 7 0 7H6l9 8" /></>,
+    chart: <><path d="M3 3v18h18" /><path d="m7 14 4-4 3 3 6-7" /><path d="M16 6h4v4" /></>,
+    person: <><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>,
+    offices: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01" /></>,
+    org: <><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="2.5" y="16" width="6" height="5" rx="1" /><rect x="15.5" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M5.5 16v-4h13v4" /></>,
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
+  };
+  return <svg {...common}>{paths[name] || paths.document}</svg>;
+}
+
 function PublicHeader({ lang, setLang }) {
   const t = (key) => trText(lang, key);
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className="public-header">
+    <header className={`public-header${isTamil(lang) ? ' public-header--tamil' : ''}`}>
       <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} aria-label="FinancePro">
         <FinanceProLogo variant="full" size={32} />
       </a>
-      <nav className="public-nav" aria-label={t('ui.footer_calculator')}>
+      <nav className="public-nav" aria-label="Primary">
+        <a href="#landing-modes">{t('ui.landing_nav_modes')}</a>
+        <a href="#landing-capabilities">{t('ui.landing_nav_capabilities')}</a>
+        <a href="#landing-pricing">{t('ui.landing_nav_pricing')}</a>
         <a href="/calculator" onClick={(e) => { e.preventDefault(); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
         <a href="/loans" onClick={(e) => { e.preventDefault(); navigate('/loans'); }}>{t('ui.products_title')}</a>
         <a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
         <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
       </nav>
       <div className="public-header-controls">
-        <div className="lang-toggle" role="group" aria-label={t('ui.switch_to_tamil')}>
-          <button type="button" className={`lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
+        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={t('ui.switch_to_tamil')}>
+          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
           <button type="button" className={`lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} onClick={() => setLang('ta')}>தமிழ்</button>
         </div>
         <ThemeToggle lang={lang} />
@@ -47,7 +70,10 @@ function PublicHeader({ lang, setLang }) {
         </button>
       </div>
       {menuOpen && (
-        <nav className="public-mobile-menu" aria-label={t('ui.footer_calculator')}>
+        <nav className="public-mobile-menu" aria-label="Mobile">
+          <a href="#landing-modes" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_modes')}</a>
+          <a href="#landing-capabilities" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_capabilities')}</a>
+          <a href="#landing-pricing" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_pricing')}</a>
           <a href="/calculator" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
           <a href="/loans" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/loans'); }}>{t('ui.products_title')}</a>
           <a href="/faq" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
@@ -67,21 +93,20 @@ function PublicFooter({ lang }) {
   const legalName = companyValue('legalName');
   const registration = companyValue('registration');
   return (
-    <footer className="public-footer">
-      <div className="public-wrap public-footer-inner">
-        <div>
-          <FinanceProLogo variant="full" size={32} />
-          {legalName && legalName !== 'FinancePro' && <div className="public-footer-company">{legalName}</div>}
-          {registration && <div className="text-sm text-muted">{registration}</div>}
-          <div className="text-sm text-muted">{t('ui.powered_by_atriowings_technologies')}</div>
-          <div className="text-sm text-muted">© 2026 {legalName || 'FinancePro'}. {t('ui.all_rights_reserved') || ''}</div>
+    <footer className="public-footer public-footer-rich">
+      <div className="public-wrap">
+        <div className="public-footer-grid">
+          <div className="public-footer-about">
+            <FinanceProLogo variant="full" size={32} />
+            <p className="tamil-text">{t('ui.solutions_sub')}</p>
+            {legalName && legalName !== 'FinancePro' && <div className="public-footer-company">{legalName}</div>}
+            {registration && <div className="text-sm text-muted">{registration}</div>}
+          </div>
+          <nav aria-label={t('ui.footer_product')}><h3>{t('ui.footer_product')}</h3><a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>{t('ui.back_home')}</a><a href="/loans" onClick={(e) => { e.preventDefault(); navigate('/loans'); }}>{t('ui.products_title')}</a><a href="/calculator" onClick={(e) => { e.preventDefault(); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a><a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }}>{t('ui.footer_faq')}</a></nav>
+          <nav aria-label={t('ui.footer_account')}><h3>{t('ui.footer_account')}</h3><a href="/customer/login" onClick={(e) => { e.preventDefault(); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</a><a href="/staff/login" onClick={(e) => { e.preventDefault(); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</a><a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a></nav>
+          <nav aria-label={t('ui.footer_legal')}><h3>{t('ui.footer_legal')}</h3><a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('ui.footer_privacy')}</a><a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>{t('ui.footer_terms')}</a><a href="/grievance" onClick={(e) => { e.preventDefault(); navigate('/grievance'); }}>{t('ui.footer_grievance')}</a></nav>
         </div>
-        <nav className="public-footer-links" aria-label="Legal">
-          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('ui.footer_privacy')}</a>
-          <a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>{t('ui.footer_terms')}</a>
-          <a href="/grievance" onClick={(e) => { e.preventDefault(); navigate('/grievance'); }}>{t('ui.footer_grievance')}</a>
-          <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
-        </nav>
+        <div className="public-footer-base"><span>{t('ui.powered_by_atriowings_technologies')}</span><span>© {new Date().getFullYear()} {legalName || 'FinancePro'}. {t('ui.all_rights_reserved')}</span></div>
       </div>
     </footer>
   );
@@ -99,166 +124,245 @@ export function PublicLayout({ lang, setLang, children }) {
 
 export function HomePage({ lang }) {
   const t = (key) => trText(lang, key);
-  const sample = useMemo(
-    () =>
-      calculatePublicEmi({
-        principal: 500000,
-        interestRate: 10.5,
-        ratePeriod: 'annual',
-        interestMethod: 'reducing',
-        tenureMonths: 24,
-      }),
-    []
-  );
-  const products = [
-    { key: 'personal', icon: <Users size={20} />, rateKey: 'ui.loan_personal_rate', cardClass: 'public-product-personal' },
-    { key: 'business', icon: <Briefcase size={20} />, rateKey: 'ui.loan_business_rate', cardClass: 'public-product-business' },
-    { key: 'gold', icon: <IndianRupee size={20} />, rateKey: 'ui.loan_gold_rate', cardClass: 'public-product-gold', gold: true },
+  const [activeMode, setActiveMode] = useState(0);
+  const [activeShowcase, setActiveShowcase] = useState(0);
+  const [activePhoto, setActivePhoto] = useState(0);
+  const [photoPaused, setPhotoPaused] = useState(false);
+  const modes = [
+    { n: '01', icon: 'person', title: 'ui.mode_solo_title', text: 'ui.mode_solo_desc', photo: 'solo-lender.webp', tags: ['ui.mode_tag_customers', 'ui.mode_tag_loans', 'ui.mode_tag_reports'] },
+    { n: '02', icon: 'team', title: 'ui.mode_small_title', text: 'ui.mode_small_desc', photo: 'small-business-team.webp', tags: ['ui.mode_tag_assignments', 'ui.mode_tag_collections', 'ui.mode_tag_approvals'] },
+    { n: '03', icon: 'offices', title: 'ui.mode_medium_title', text: 'ui.mode_medium_desc', photo: 'medium-business-office.webp', tags: ['ui.mode_tag_branches', 'ui.mode_tag_teams', 'ui.mode_tag_reporting'] },
+    { n: '04', icon: 'org', title: 'ui.mode_enterprise_title', text: 'ui.mode_enterprise_desc', photo: 'enterprise-office.webp', tags: ['ui.mode_tag_hierarchy', 'ui.mode_tag_permissions', 'ui.mode_tag_audit'] },
   ];
+  const capabilities = [
+    { title: 'ui.feature_lifecycle_title', description: 'ui.feature_lifecycle_desc', photo: 'workspace-loan-review.webp', icon: <LandingIcon name="wallet" size={20} /> },
+    { title: 'ui.cap_payments_title', description: 'ui.cap_payments_desc', photo: 'workspace-receipt-payment.webp', icon: <LandingIcon name="rupee" size={20} /> },
+    { title: 'ui.feature_kyc_title', description: 'ui.feature_kyc_desc', photo: 'workspace-customer-onboarding.webp', icon: <LandingIcon name="shield" size={20} /> },
+    { title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc', photo: 'field-collection.webp', icon: <LandingIcon name="people" size={20} /> },
+    { title: 'ui.feature_role_title', description: 'ui.feature_role_desc', photo: 'workspace-team-operations.webp', icon: <LandingIcon name="briefcase" size={20} /> },
+    { title: 'ui.feature_bilingual_title', description: 'ui.feature_bilingual_desc', icon: <LandingIcon name="message" size={20} /> },
+  ];
+  const platformAreas = [
+    { title: 'ui.customers', description: 'ui.feature_kyc_desc', icon: <LandingIcon name="people" size={18} /> },
+    { title: 'ui.loans', description: 'ui.feature_lifecycle_desc', icon: <LandingIcon name="wallet" size={18} /> },
+    { title: 'ui.payments', description: 'ui.cap_payments_desc', icon: <LandingIcon name="rupee" size={18} /> },
+    { title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc', icon: <LandingIcon name="document" size={18} /> },
+  ];
+  const landingPhotos = [
+    { src: 'customer-consultation.webp', title: 'ui.customers', description: 'ui.feature_kyc_desc', shape: 'lead' },
+    { src: 'field-collection.webp', title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc' },
+    { src: 'branch-team.webp', title: 'ui.feature_role_title', description: 'ui.feature_role_desc' },
+    { src: 'loan-agreement.webp', title: 'ui.loans', description: 'ui.feature_lifecycle_desc' },
+    { src: 'small-business.webp', title: 'ui.mode_small_title', description: 'ui.mode_small_desc' },
+    { src: 'gold-loan.webp', title: 'ui.products_title', description: 'ui.cap_payments_desc' },
+    { src: 'customer-support.webp', title: 'ui.customers', description: 'ui.feature_lifecycle_desc' },
+    { src: 'mobile-security.webp', title: 'ui.feature_kyc_title', description: 'ui.feature_kyc_desc' },
+    { src: 'financial-growth.webp', title: 'ui.landing_savings_growth', description: 'ui.landing_savings_growth_desc' },
+  ];
+  const plans = [
+    { title: 'ui.mode_solo_title', text: 'ui.plan_solo_desc', features: ['ui.plan_customer_loan', 'ui.plan_schedule_receipt', 'ui.plan_essential_reports'] },
+    { title: 'ui.mode_small_title', text: 'ui.plan_small_desc', features: ['ui.plan_everything_solo', 'ui.plan_staff_assignments', 'ui.plan_daily_collections'] },
+    { title: 'ui.mode_medium_title', text: 'ui.plan_medium_desc', features: ['ui.plan_everything_small', 'ui.plan_branch_team', 'ui.plan_approval_reporting'] },
+    { title: 'ui.mode_enterprise_title', text: 'ui.plan_enterprise_desc', features: ['ui.plan_everything_medium', 'ui.plan_org_hierarchy', 'ui.plan_governance'] },
+  ];
+  const journeySteps = [
+    { n: '01', icon: <LandingIcon name="people" size={19} />, label: t('ui.customers') },
+    { n: '02', icon: <LandingIcon name="wallet" size={19} />, label: t('ui.loans') },
+    { n: '03', icon: <LandingIcon name="rupee" size={19} />, label: t('ui.payments') },
+    { n: '04', icon: <LandingIcon name="chart" size={19} />, label: t('ui.landing_digital_reports') },
+  ];
+  const sizeIcons = { '01': <LandingIcon name="people" size={19} />, '02': <LandingIcon name="briefcase" size={19} />, '03': <LandingIcon name="wallet" size={19} />, '04': <LandingIcon name="shield" size={19} /> };
+  const activeModeData = modes[activeMode];
+  const showcaseItems = capabilities.slice(0, 5);
+  useEffect(() => {
+    if (photoPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = window.setInterval(() => setActivePhoto((current) => (current + 1) % landingPhotos.length), 4200);
+    return () => window.clearInterval(timer);
+  }, [photoPaused, activePhoto, landingPhotos.length]);
   return (
     <div className="public-home">
-      <span className="public-watermark public-watermark-1" aria-hidden="true">₹</span>
-      <span className="public-watermark public-watermark-2" aria-hidden="true">₹</span>
-      <div className="public-wrap">
-        <section className="public-hero">
-          <div className="public-hero-grid">
-            <div>
-              <h1 className="tamil-text public-hero-title">{t('ui.home_hero_title')}</h1>
-              <p className="tamil-text public-hero-sub">{t('ui.home_hero_sub')}</p>
-              <div className="public-hero-actions">
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/calculator')}><CalculatorIcon size={16} /> {t('ui.home_calculator_cta')}</button>
-                <button type="button" className="btn btn-secondary" onClick={() => navigate('/customer/login')}><Users size={16} /> {t('ui.home_customer_login_cta')}</button>
-                <button type="button" className="btn btn-ghost" onClick={() => navigate('/staff/login')}>
-                  {t('ui.home_staff_login_cta')} <ArrowRight size={16} aria-hidden="true" />
-                </button>
-              </div>
+      <section className="public-landing-hero">
+        <div className="public-wrap public-landing-hero-grid">
+          <div className="public-landing-copy">
+            <p className="public-eyebrow">{t('ui.solutions_sub')}</p>
+            <h1 className="tamil-text public-hero-title">{t('ui.home_hero_title')}</h1>
+            <p className="tamil-text public-hero-sub">{t('ui.home_hero_sub')}</p>
+            <div className="public-hero-actions">
+              <button type="button" className="btn btn-primary" onClick={() => navigate('/customer/login')}><LandingIcon name="people" size={16} /> {t('ui.home_customer_login_cta')}</button>
+              <button type="button" className="btn btn-hero-outline" onClick={() => navigate('/staff/login')}><LandingIcon name="briefcase" size={16} /> {t('ui.home_staff_login_cta')} <LandingIcon name="arrow" size={16} /></button>
             </div>
-            <div className="public-visual" aria-hidden="true">
-              <div className="public-phone">
-                <div className="public-phone-bar" />
-                <div className="public-phone-line" style={{ width: '45%' }} />
-                <div className="public-phone-line" style={{ width: '70%' }} />
-                <div className="public-phone-donut">
-                  <svg width="112" height="112" viewBox="0 0 100 100" style={{ transform: 'rotate(-90deg)' }}>
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="var(--bg-elevated)" strokeWidth="11" />
-                    <circle className="public-phone-arc" cx="50" cy="50" r="38" fill="none" strokeWidth="11" strokeLinecap="round" strokeDasharray="238.76" strokeDashoffset="42" />
-                  </svg>
-                </div>
-                <div className="public-phone-line" />
-                <div className="public-phone-line" style={{ width: '75%' }} />
-              </div>
-              <div className="public-summary-card">
-                <div className="public-summary-head">
-                  <span className="public-summary-dot" />
-                  <span className="tamil-text">{t('ui.landing_summary')}</span>
-                </div>
-                <dl>
-                  <div className="public-summary-row">
-                    <dt className="text-muted tamil-text">{t('ui.landing_principal')}:</dt>
-                    <dd className="tabular">{formatINR(500000)}</dd>
-                  </div>
-                  <div className="public-summary-row">
-                    <dt className="text-muted tamil-text">{t('ui.landing_interest')}:</dt>
-                    <dd className="tabular">{formatINR(sample.total_interest)}</dd>
-                  </div>
-                  <div className="public-summary-row">
-                    <dt className="text-muted tamil-text">{t('ui.landing_tenure')}:</dt>
-                    <dd className="tabular">24 {t('ui.landing_months')}</dd>
-                  </div>
-                </dl>
+            <div className="public-hero-secondary">
+              <span className="hero-scope-note tamil-text">{t('ui.hero_scope_line')}</span>
+              <button type="button" onClick={() => navigate('/calculator')}><LandingIcon name="calculator" size={16} /> {t('ui.home_calculator_cta')}</button>
+            </div>
+          </div>
+          <div className="public-landing-visual" aria-label={t('ui.feature_lifecycle_title')} onPointerMove={(event) => {
+            if (!window.matchMedia('(pointer:fine)').matches) return;
+            const box = event.currentTarget.getBoundingClientRect();
+            event.currentTarget.style.setProperty('--hero-tilt-x', `${(((event.clientX - box.left) / box.width) - .5) * 8}deg`);
+            event.currentTarget.style.setProperty('--hero-tilt-y', `${(((event.clientY - box.top) / box.height) - .5) * -6}deg`);
+          }} onPointerLeave={(event) => {
+            event.currentTarget.style.setProperty('--hero-tilt-x', '0deg');
+            event.currentTarget.style.setProperty('--hero-tilt-y', '0deg');
+          }}>
+            <div className="landing-credit-stack">
+              <div className="landing-credit-card landing-credit-card--back"><span className="landing-card-orbit" /></div>
+              <div className="landing-credit-card landing-credit-card--front">
+                <div className="landing-credit-top"><FinanceProLogo size={32} /><span className="landing-contactless" aria-label="Contactless"><span /><span /><span /></span></div>
+                <div className="landing-chip" aria-hidden="true"><i /><i /><i /><i /></div>
+                <div className="landing-credit-label">{t('ui.landing_card_platform')}</div>
+                <div className="landing-credit-bottom"><span>{t('ui.landing_card_context')}</span><LandingIcon name="rupee" size={24} /></div>
               </div>
             </div>
           </div>
-        </section>
-
-        <section className="public-section" aria-labelledby="home-why-title">
-          <h2 id="home-why-title" className="tamil-text">{t('ui.why_choose_title')}</h2>
-          <div className="public-trust-grid">
-            <div className="card public-trust-card">
-              <span className="public-trust-icon"><Eye size={22} /></span>
-              <div>
-                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_charges')}</p>
-                <p className="tamil-text text-muted text-sm">{t('ui.why1_desc')}</p>
-              </div>
-            </div>
-            <div className="card public-trust-card">
-              <span className="public-trust-icon"><MessageSquare size={22} /></span>
-              <div>
-                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_support')}</p>
-                <p className="tamil-text text-muted text-sm">{t('ui.why2_desc')}</p>
-              </div>
-            </div>
-            <div className="card public-trust-card">
-              <span className="public-trust-icon"><ShieldCheck size={22} /></span>
-              <div>
-                <p className="tamil-text" style={{ fontWeight: 700 }}>{t('ui.home_trust_secure')}</p>
-                <p className="tamil-text text-muted text-sm">{t('ui.why3_desc')}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="public-section" aria-labelledby="home-products-title">
-          <h2 id="home-products-title" className="tamil-text">{t('ui.solutions_title')}</h2>
-          <p className="tamil-text text-muted">{t('ui.solutions_sub')}</p>
-          <div className="public-products-grid" style={{ marginTop: 'var(--space-4)' }}>
-            {products.map((product) => (
-              <div key={product.key} className={`public-product-card ${product.cardClass}`}>
-                <div className="public-product-left">
-                  <span className={`public-product-icon${product.gold ? ' public-product-icon-gold' : ''}`}>{product.icon}</span>
-                  <div>
-                    <h3 className="tamil-text">{t(`ui.loan_${product.key}`)}</h3>
-                    <p className="text-sm text-muted tamil-text">{t(product.rateKey)}</p>
-                  </div>
-                </div>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => navigate('/calculator')}>
-                  {t('ui.apply_now')}
-                </button>
-              </div>
-            ))}
-          </div>
-          <div style={{ marginTop: 'var(--space-5)', textAlign: 'center' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => navigate('/loans')}>
-              <Wallet size={16} /> {t('ui.home_products_cta')} <ArrowRight size={16} aria-hidden="true" />
-            </button>
-          </div>
-          <p className="tamil-text text-muted text-sm" style={{ marginTop: 'var(--space-3)', textAlign: 'center' }}>
-            {t('ui.products_note')}
-          </p>
-        </section>
+        </div>
+      </section>
+      <div className="public-landing-ribbons" aria-hidden="true">
+        <div className="public-landing-ribbon"><div className="landing-ribbon-track">{[0, 1, 2, 3].map((copy) => <span key={copy}>{t('ui.customers')} <i>✦</i> <b>{t('ui.loans')}</b> <i>✦</i> {t('ui.payments')} <i>✦</i> <b>{t('ui.landing_digital_reports')}</b></span>)}</div></div>
+        <div className="public-landing-ribbon public-landing-ribbon--reverse"><div className="landing-ribbon-track">{[0, 1, 2, 3].map((copy) => <span key={copy}><b>{t('ui.feature_bilingual_title')}</b> <i>✦</i> <b>INR · ₹</b> <i>✦</i> {t('ui.home_calculator_cta')}</span>)}</div></div>
       </div>
+      <section className="public-wrap public-landing-section landing-service-section" aria-labelledby="landing-service-title">
+        <div className="landing-service-copy"><p className="public-eyebrow">{t('ui.landing_section_01')}</p><h2 id="landing-service-title" className="tamil-text">{t('ui.landing_service_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_service_desc')}</p><button type="button" className="landing-text-link" onClick={() => document.getElementById('landing-modes')?.scrollIntoView({ behavior: 'smooth' })}>{t('ui.landing_modes_cta')} <LandingIcon name="arrow" size={16} /></button></div>
+        <div className="landing-platform-grid">{platformAreas.map((area, index) => <article key={area.title} className={`landing-platform-card${index === 1 ? ' landing-platform-card--featured' : ''}`}><span className="landing-platform-icon">{area.icon}</span><h3 className="tamil-text">{t(area.title)}</h3><p className="tamil-text text-muted">{t(area.description)}</p></article>)}</div>
+      </section>
+      <section className="public-landing-photo-story" aria-labelledby="landing-photo-title">
+        <div className="public-wrap">
+          <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_photos_kicker')}</p><h2 id="landing-photo-title" className="tamil-text">{t('ui.landing_photos_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_photos_desc')}</p></div>
+          <div className="landing-photo-carousel" role="region" aria-roledescription="carousel" aria-label={t('ui.landing_photos_title')} onMouseEnter={() => setPhotoPaused(true)} onMouseLeave={() => setPhotoPaused(false)} onFocus={() => setPhotoPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPhotoPaused(false); }} onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            setActivePhoto((current) => (current + (event.key === 'ArrowRight' ? 1 : landingPhotos.length - 1)) % landingPhotos.length);
+          }}>
+            <div className="landing-photo-stage" aria-live="off">
+              {landingPhotos.map((photo, index) => {
+                const offset = ((index - activePhoto + landingPhotos.length + Math.floor(landingPhotos.length / 2)) % landingPhotos.length) - Math.floor(landingPhotos.length / 2);
+                const distance = Math.abs(offset);
+                return <button type="button" className={`landing-photo-card${offset === 0 ? ' is-active' : ''}`} key={photo.src} aria-label={`${t(photo.title)}: ${t(photo.description)}`} aria-pressed={offset === 0} tabIndex={offset === 0 ? 0 : -1} style={{ '--photo-x': `${offset * 14}vw`, '--photo-z': `${offset === 0 ? 110 : -distance * 72}px`, '--photo-yaw': `${offset === 0 ? 0 : -Math.sign(offset) * Math.min(distance * 7, 26)}deg`, '--photo-scale': offset === 0 ? 1 : Math.max(.76, 1 - distance * .055), zIndex: 20 - distance, opacity: distance > 3 ? .08 : 1 }} onClick={() => setActivePhoto(index)}>
+                  <img src={`/images/landing/${photo.src}`} alt={t(photo.title)} loading={distance < 2 ? 'eager' : 'lazy'} decoding="async" />
+                  <span className="landing-photo-caption"><strong className="tamil-text">{t(photo.title)}</strong><span className="tamil-text">{t(photo.description)}</span></span>
+                </button>;
+              })}
+            </div>
+            <div className="landing-photo-controls">
+              <button type="button" aria-label={t('ui.landing_showcase_previous')} onClick={() => setActivePhoto((activePhoto + landingPhotos.length - 1) % landingPhotos.length)}><LandingIcon name="arrow" size={18} /></button>
+              <span aria-live="polite">{String(activePhoto + 1).padStart(2, '0')} <i>/</i> {String(landingPhotos.length).padStart(2, '0')}</span>
+              <button type="button" aria-label={t('ui.landing_showcase_next')} onClick={() => setActivePhoto((activePhoto + 1) % landingPhotos.length)}><LandingIcon name="arrow" size={18} /></button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="public-landing-modes" id="landing-modes" aria-labelledby="landing-modes-title">
+        <div className="public-wrap">
+          <div className="landing-modes-intro"><div><p className="public-eyebrow">{t('ui.landing_section_02')}</p><h2 id="landing-modes-title" className="tamil-text">{t('ui.landing_modes_title')}</h2></div><p className="tamil-text landing-dark-copy">{t('ui.landing_modes_desc')}</p></div>
+          <div className="landing-mode-tabs" role="tablist" aria-label={t('ui.landing_nav_modes')} onKeyDown={(event) => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            event.preventDefault();
+            const next = (activeMode + (event.key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length;
+            setActiveMode(next);
+            event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+          }}>
+            {modes.map((mode, index) => <button key={mode.n} type="button" role="tab" id={`landing-mode-tab-${index}`} aria-selected={activeMode === index} aria-controls="landing-mode-panel" tabIndex={activeMode === index ? 0 : -1} className={activeMode === index ? 'is-active' : ''} onClick={() => setActiveMode(index)}><LandingIcon name={mode.icon} size={19} /><span className="landing-mode-tab-number">{mode.n}</span><span className="landing-mode-tab-title">{t(mode.title)}</span></button>)}
+          </div>
+          <div className="landing-mode-stage" onPointerMove={(event) => {
+            if (!window.matchMedia('(pointer:fine)').matches) return;
+            const box = event.currentTarget.getBoundingClientRect();
+            const x = (event.clientX - box.left) / box.width - .5;
+            const y = (event.clientY - box.top) / box.height - .5;
+            event.currentTarget.style.setProperty('--stage-x', `${(x * 4).toFixed(2)}deg`);
+            event.currentTarget.style.setProperty('--stage-y', `${(y * -3).toFixed(2)}deg`);
+          }} onPointerLeave={(event) => {
+            event.currentTarget.style.setProperty('--stage-x', '0deg');
+            event.currentTarget.style.setProperty('--stage-y', '0deg');
+          }}>
+            <div className="landing-mode-stage-copy" id="landing-mode-panel" role="tabpanel" aria-labelledby={`landing-mode-tab-${activeMode}`} key={activeMode}>
+              <span className="landing-stage-number">{activeModeData.n}</span>
+              <h3 className="tamil-text">{t(activeModeData.title)}</h3>
+              <p className="tamil-text">{t(activeModeData.text)}</p>
+              <div className="landing-mode-tags">{activeModeData.tags.map((tag) => <span key={tag}>{t(tag)}</span>)}</div>
+            </div>
+            <div className={`landing-mode-preview landing-mode-preview-${activeMode}`} aria-hidden="true">
+              <img className="landing-mode-photo" src={`/images/landing/${activeModeData.photo}`} alt="" />
+              <div className="landing-preview-float landing-preview-float-a"><span>{sizeIcons[activeModeData.n]}</span>{t(activeModeData.tags[0])}</div>
+              <div className="landing-preview-float landing-preview-float-b"><span>{sizeIcons[activeModeData.n]}</span>{t(activeModeData.tags[1])}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="public-wrap public-landing-section" aria-labelledby="landing-capabilities">
+        <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_section_03')}</p><h2 id="landing-capabilities" className="tamil-text">{t('ui.landing_capabilities_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_capabilities_desc')}</p></div>
+        <div className="landing-capability-grid">{capabilities.map((item) => <article className="landing-capability-card" key={item.title}><span className="landing-capability-icon">{item.icon}</span><h3 className="tamil-text">{t(item.title)}</h3><p className="tamil-text text-muted">{t(item.description)}</p></article>)}</div>
+      </section>
+      <section className="public-landing-showcase" aria-labelledby="landing-showcase-title">
+        <div className="public-wrap">
+          <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_showcase_kicker')}</p><h2 id="landing-showcase-title" className="tamil-text">{t('ui.landing_showcase_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_showcase_desc')}</p></div>
+          <div className="landing-showcase" aria-roledescription="carousel">
+            <div className={`landing-showcase-visual landing-showcase-visual-${activeShowcase}`} aria-hidden="true"><img key={activeShowcase} className="landing-showcase-photo" src={`/images/landing/${showcaseItems[activeShowcase].photo}`} alt="" loading="eager" decoding="async" /></div>
+            <div className="landing-showcase-copy" aria-live="polite" aria-atomic="true"><span className="landing-showcase-count">{String(activeShowcase + 1).padStart(2, '0')} / {String(showcaseItems.length).padStart(2, '0')}</span><div className="landing-showcase-icon">{showcaseItems[activeShowcase].icon}</div><h3 className="tamil-text">{t(showcaseItems[activeShowcase].title)}</h3><p className="tamil-text text-muted">{t(showcaseItems[activeShowcase].description)}</p><div className="landing-showcase-controls"><button type="button" aria-label={t('ui.landing_showcase_previous')} onClick={() => setActiveShowcase((activeShowcase + showcaseItems.length - 1) % showcaseItems.length)}><LandingIcon name="arrow" size={18} /></button><button type="button" aria-label={t('ui.landing_showcase_next')} onClick={() => setActiveShowcase((activeShowcase + 1) % showcaseItems.length)}><LandingIcon name="arrow" size={18} /></button><div className="landing-showcase-dots" role="tablist" aria-label={t('ui.landing_showcase_title')}>{showcaseItems.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={activeShowcase === index} aria-label={`${index + 1} / ${showcaseItems.length}`} onClick={() => setActiveShowcase(index)} />)}</div></div></div>
+          </div>
+        </div>
+      </section>
+      <section className="public-landing-journey" aria-labelledby="landing-journey-title">
+        <div className="public-wrap landing-journey-inner">
+          <div><p className="public-eyebrow">{t('ui.landing_section_04')}</p><h2 id="landing-journey-title" className="tamil-text">{t('ui.landing_journey_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_journey_desc')}</p></div>
+          <div className="landing-journey-grid">{journeySteps.map((step) => <article key={step.n} className="landing-journey-card"><span className="landing-journey-num">{step.n}</span><span className="landing-journey-ic">{step.icon}</span><h3 className="tamil-text">{step.label}</h3></article>)}</div>
+        </div>
+      </section>
+      <section className="public-landing-trust" aria-labelledby="landing-trust-title"><div className="public-wrap landing-trust-inner"><div><p className="public-eyebrow">{t('ui.landing_section_05')}</p><h2 id="landing-trust-title" className="tamil-text">{t('ui.landing_trust_title')}</h2><ul className="landing-trust-list">{['ui.landing_trust_1', 'ui.landing_trust_2', 'ui.landing_trust_3', 'ui.landing_trust_4'].map((key) => <li key={key}><LandingIcon name="shield" size={17} />{t(key)}</li>)}</ul></div><aside className="landing-trust-panel"><span className="landing-trust-mark"><LandingIcon name="shield" size={26} /></span><h3 className="tamil-text">{t('ui.landing_trust_panel_title')}</h3><p className="tamil-text">{t('ui.landing_trust_panel_desc')}</p><div><span>{t('ui.feature_role_title')}</span><span>{t('ui.feature_kyc_title')}</span><span>{t('ui.feature_bilingual_title')}</span></div></aside></div></section>
+      <section className="public-wrap public-landing-section landing-pricing" id="landing-pricing" aria-labelledby="landing-pricing-title"><div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_section_06')}</p><h2 id="landing-pricing-title" className="tamil-text">{t('ui.landing_pricing_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_pricing_desc')}</p></div><div className="landing-plan-grid">{plans.map((plan, index) => <article key={plan.title} className={`landing-plan-card${index === 1 ? ' landing-plan-card--featured' : ''}`}><span className="landing-plan-kicker">{t('ui.landing_configuration')}</span><h3 className="tamil-text">{t(plan.title)}</h3><p className="tamil-text text-muted">{t(plan.text)}</p><ul>{plan.features.map((feature) => <li key={feature}><span>✓</span>{t(feature)}</li>)}</ul><button type="button" className={`btn ${index === 1 ? 'btn-primary' : 'btn-secondary'}`} onClick={() => navigate('/contact')}>{t('ui.footer_contact')} <LandingIcon name="arrow" size={16} /></button></article>)}</div></section>
+      <section className="public-landing-calculator" id="calculator" aria-label={t('ui.calc_title')}>
+        <div className="public-wrap"><p className="public-eyebrow">{t('ui.calc_title')}</p></div>
+        <CalculatorPage lang={lang} />
+      </section>
+      <section className="public-landing-faq" id="faq" aria-label={t('ui.faq_title')}>
+        <FaqPage lang={lang} />
+      </section>
+      <section className="public-wrap public-landing-cta">
+        <div><p className="public-eyebrow">{t('ui.get_started')}</p><h2 className="tamil-text">{t('ui.landing_cta_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_cta_desc')}</p></div>
+        <div className="public-hero-actions"><button type="button" className="btn btn-primary" onClick={() => navigate('/contact')}><LandingIcon name="message" size={16} />{t('ui.footer_contact')}</button><button type="button" className="btn btn-secondary" onClick={() => navigate('/staff/login')}><LandingIcon name="briefcase" size={16} />{t('ui.home_staff_login_cta')}</button></div>
+      </section>
     </div>
   );
 }
 
 export function CalculatorPage({ lang }) {
   const t = (key) => trText(lang, key);
-  const [amount, setAmount] = useState('100000');
-  const [rate, setRate] = useState('12');
-  const [tenure, setTenure] = useState('12');
+  const [amount, setAmount] = useState('');
+  const [rate, setRate] = useState('');
+  const [tenure, setTenure] = useState('');
   const [ratePeriod, setRatePeriod] = useState('annual');
   const [method, setMethod] = useState('reducing');
   const [error, setError] = useState('');
 
+  const amountNum = amount === '' || amount === null || amount === undefined ? NaN : Number(amount);
+  const rateNum = rate === '' || rate === null || rate === undefined ? NaN : Number(rate);
+  const tenureNum = tenure === '' || tenure === null || tenure === undefined ? NaN : Number(tenure);
+  const isValidInput =
+    Number.isFinite(amountNum) && amountNum > 0 &&
+    Number.isFinite(tenureNum) && tenureNum > 0 &&
+    Number.isFinite(rateNum) && rateNum >= 0;
+
   const result = useMemo(() => {
+    if (!isValidInput) {
+      return { emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
+    }
     try {
-      setError('');
       return calculatePublicEmi({
-        principal: Number(amount),
-        interestRate: Number(rate),
+        principal: amountNum,
+        interestRate: rateNum,
         ratePeriod,
         interestMethod: method,
-        tenureMonths: Number(tenure),
+        tenureMonths: tenureNum,
       });
     } catch {
-      return null;
+      return { emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [amount, rate, tenure, ratePeriod, method]);
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (!result) setError(t('ui.calc_invalid'));
+    if (!isValidInput) setError(t('ui.calc_invalid'));
+    else setError('');
   }
 
   return (
@@ -294,7 +398,7 @@ export function CalculatorPage({ lang }) {
         </div>
         <button type="submit" className="btn btn-primary">{t('ui.calc_title')}</button>
       </form>
-      {error && <div className="alert alert-danger" role="alert">{error}</div>}
+      {error && !isValidInput && <div className="alert alert-danger" role="alert">{error}</div>}
       {result && (
         <>
           <div className="public-calc-results">
@@ -317,6 +421,13 @@ export function CalculatorPage({ lang }) {
                     <td className="tabular">{formatINR(row.remaining_principal)}</td>
                   </tr>
                 ))}
+                {result.schedule.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="muted text-center p-6 tamil-text">
+                      {t('ui.enter_loan_amount_to_see_schedule')}
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

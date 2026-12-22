@@ -320,10 +320,10 @@ export default function CustomerPortalView({
           <div className="topbar-right">
             <div className="topbar-utility-group">
               <ThemeToggle lang={lang} className="topbar-control" />
-              <div className="lang-toggle topbar-lang">
+              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang">
                 <button
                   type="button"
-                  className={`lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
                   onClick={() => setLang('en')}
                   aria-label={trText(lang, 'ui.switch_to_english')}
                   aria-pressed={lang === 'en'}
@@ -332,7 +332,7 @@ export default function CustomerPortalView({
                 </button>
                 <button
                   type="button"
-                  className={`lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
                   onClick={() => setLang('ta')}
                   aria-label={trText(lang, 'ui.switch_to_tamil')}
                   aria-pressed={isTamil(lang)}
