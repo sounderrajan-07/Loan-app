@@ -8177,8 +8177,14 @@ html, body {
   min-height: 40px;
   padding: 0;
   border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: var(--bg-card);
   color: var(--text-primary);
+  cursor: pointer;
+}
+.loan-detail-overflow-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
 }
 .loan-detail-overflow-btn:focus-visible {
   outline: 2px solid var(--primary);
