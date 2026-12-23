@@ -858,7 +858,7 @@ export default function App() {
     : trText(lang, 'ui.collapse_sidebar');
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
       <Toaster />
       <CommandPalette
         open={paletteOpen}

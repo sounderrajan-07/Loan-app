@@ -136,9 +136,12 @@
   --on-primary-tint: var(--primary);
 
   /* --- Layout --- */
-  --sidebar-width: 256px;
-  --sidebar-collapsed: 64px;
-  --topbar-height: 56px;
+  --fp-shell-pad: 16px;
+  --fp-shell-gap: 16px;
+  --fp-shell-radius: 16px;
+  --sidebar-width: 240px;
+  --sidebar-collapsed: 72px;
+  --topbar-height: 64px;
 
   /* --- Radii --- */
   --radius-xs: 6px;
@@ -420,19 +423,31 @@ a { color: var(--primary); text-decoration: none; }
 }
 
 .app-shell:not(.portal-shell) {
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  row-gap: var(--fp-shell-gap);
+  column-gap: var(--fp-shell-gap);
+  padding: 0 var(--fp-shell-pad) var(--fp-shell-pad);
+  transition: grid-template-columns 150ms var(--ease-out);
+}
+
+.app-shell:not(.portal-shell).is-sidebar-collapsed {
+  grid-template-columns: var(--sidebar-collapsed) minmax(0, 1fr);
 }
 
 .app-shell:not(.portal-shell) > .topbar {
-  width: 100%;
-  margin: 0;
+  grid-column: 1 / -1;
+  width: calc(100% + var(--fp-shell-pad) * 2);
+  margin: 0 calc(var(--fp-shell-pad) * -1);
+  height: var(--topbar-height);
   border-radius: 0;
   border-top: none;
   border-left: none;
   border-right: none;
-  border-bottom: 1px solid var(--fp-frost-chrome-border);
+  border-bottom: 1px solid var(--border);
   box-shadow: none;
-  padding: 0 20px;
+  padding: 0 var(--fp-shell-pad);
 }
 
 .topbar-brand-btn {
@@ -446,51 +461,75 @@ a { color: var(--primary); text-decoration: none; }
 }
 
 .app-shell:not(.portal-shell) > .sidebar {
-  top: calc(var(--topbar-height) + 14px);
-  left: 14px;
-  bottom: 14px;
-  border-radius: 20px;
-  border: 1px solid var(--fp-frost-chrome-border);
-  box-shadow: var(--fp-glass-shell-shadow);
-  padding-top: var(--space-1);
-}
-
-.sidebar-toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 8px 12px 2px;
-  flex-shrink: 0;
-}
-
-.sidebar.collapsed .sidebar-toggle-row {
-  justify-content: center;
-  padding: 8px 0 2px;
-}
-
-.app-shell:not(.portal-shell) > .main-area {
-  flex: 1;
-  height: auto;
+  position: relative;
+  top: auto;
+  left: auto;
+  bottom: auto;
+  width: 100%;
+  max-width: none;
+  height: 100%;
   min-height: 0;
-  margin-left: calc(var(--sidebar-width) + 14px);
+  border-radius: var(--fp-shell-radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  padding: 8px;
+  transform: none;
 }
 
+.app-shell:not(.portal-shell) > .main-area,
 .app-shell:not(.portal-shell) > .main-area.sidebar-collapsed {
-  margin-left: calc(var(--sidebar-collapsed) + 14px);
+  flex: none;
+  margin-left: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: var(--fp-shell-radius);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-@media (max-width: 1024px) {
-  .app-shell:not(.portal-shell) > .main-area,
-  .app-shell:not(.portal-shell) > .main-area.sidebar-collapsed {
-    margin-left: 0;
+.app-shell:not(.portal-shell) > .main-area > .workspace,
+.app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
+.app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  padding: 20px 24px;
+}
+
+@media (max-width: 899px) {
+  .app-shell:not(.portal-shell) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 var(--fp-shell-pad) calc(var(--fp-shell-pad) + env(safe-area-inset-bottom, 0px));
   }
-}
-
-@media (max-width: 768px) {
+  .app-shell:not(.portal-shell).is-sidebar-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .app-shell:not(.portal-shell) > .topbar {
+    height: var(--topbar-height);
+    padding: 0 var(--fp-shell-pad);
+  }
+  .app-shell:not(.portal-shell) > .sidebar {
+    position: fixed;
+    top: calc(var(--fp-shell-pad) + env(safe-area-inset-top, 0px));
+    left: var(--fp-shell-pad);
+    bottom: calc(var(--fp-shell-pad) + env(safe-area-inset-bottom, 0px));
+    width: min(86vw, 280px);
     height: auto;
-    min-height: 56px;
-    padding: 10px 14px;
+    z-index: 60;
+    transform: translateX(calc(-100% - 24px));
+    transition: transform 150ms var(--ease-out);
+  }
+  .app-shell:not(.portal-shell) > .sidebar.open {
+    transform: translateX(0);
   }
 }
 
