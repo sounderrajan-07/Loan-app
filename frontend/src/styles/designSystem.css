@@ -399,7 +399,9 @@ a { color: var(--primary); text-decoration: none; }
 --------------------------------------------------------------------------- */
 .app-shell {
   display: flex;
+  height: 100dvh;
   min-height: 100dvh;
+  overflow: hidden;
   background: var(--bg-main);
 }
 
@@ -910,8 +912,9 @@ a { color: var(--primary); text-decoration: none; }
   display: flex;
   flex-direction: column;
   min-width: 0;
-  overflow-x: clip;
-  min-height: 100dvh;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
   background-color: var(--bg-main);
   background-image: var(--bg-top-gradient);
   background-repeat: no-repeat;
@@ -925,17 +928,17 @@ a { color: var(--primary); text-decoration: none; }
 
 .topbar {
   height: 56px;
+  flex-shrink: 0;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
-  margin: var(--space-3) var(--space-6) 0;
+  margin: var(--space-3) var(--space-6) var(--space-3);
   padding: 0 10px 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  position: sticky;
-  top: var(--space-3);
+  position: relative;
   z-index: 30;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -1080,6 +1083,10 @@ a { color: var(--primary); text-decoration: none; }
   flex: 1;
   min-height: 0;
   min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 28px;
