@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
-import CommandPalette from './components/CommandPalette';
+import GlobalSearch from './components/GlobalSearch';
 import { Toaster } from './components/ui/sonner';
 import {
   DropdownMenu,
@@ -165,24 +165,12 @@ export default function App() {
   });
   const [sidebarTooltip, setSidebarTooltip] = useState(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
   const [mobileSearch, setMobileSearch] = useState('');
-  const [quickResults, setQuickResults] = useState(null);
   const [loanDetailMobile, setLoanDetailMobile] = useState(false);
   const [loanJumpId, setLoanJumpId] = useState(null);
   const skipSearchResetRef = useRef(false);
   const workspaceRef = useRef(null);
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
 
   const toggleSidebarCollapsed = () => {
     setSidebarTooltip(null);
@@ -251,44 +239,8 @@ export default function App() {
     } else {
       setMobileSearch('');
     }
-    setQuickResults(null);
     if (activeTab !== 'loans') setLoanDetailMobile(false);
   }, [activeTab]);
-
-  const SEARCHABLE_TABS = ['loans', 'customers', 'payments'];
-  useEffect(() => {
-    if (SEARCHABLE_TABS.includes(activeTab)) {
-      setQuickResults(null);
-      return undefined;
-    }
-    const q = mobileSearch.trim();
-    if (q.length < 2) {
-      setQuickResults(null);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      try {
-        const enc = encodeURIComponent(q);
-        const [loanData, customerData] = await Promise.all([
-          apiFetch(`/loans?search=${enc}`).catch(() => []),
-          apiFetch(`/customers?search=${enc}`).catch(() => []),
-        ]);
-        if (!cancelled) {
-          setQuickResults({
-            loans: Array.isArray(loanData) ? loanData.slice(0, 5) : [],
-            customers: Array.isArray(customerData) ? customerData.slice(0, 5) : [],
-          });
-        }
-      } catch {
-        if (!cancelled) setQuickResults(null);
-      }
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [mobileSearch, activeTab]);
 
   useEffect(() => {
     document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
@@ -860,21 +812,6 @@ export default function App() {
   return (
     <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
       <Toaster />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        lang={lang}
-        navItems={navItems.map((item) => ({
-          id: item.id,
-          label: item.label,
-          icon: item.icon,
-          onSelect: () => { setActiveTab(item.id); setSidebarOpen(false); },
-        }))}
-        quickActions={[
-          ...(fabConfig?.mode === 'menu' ? fabConfig.actions : []),
-          ...(fabConfig?.mode === 'direct' && fabConfig.label ? [{ id: 'fab-direct', label: fabConfig.label, icon: fabConfig.icon, onClick: fabConfig.onClick }] : []),
-        ]}
-      />
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Docked Top Header */}
@@ -908,62 +845,38 @@ export default function App() {
               onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
               aria-label={trText(lang, 'ui.dashboard')}
             >
-              <FinanceProLogo variant="full" size={28} />
+              <FinanceProLogo variant="full" size={32} />
             </button>
           )}
-          <div key={activeTab} className="topbar-title tamil-text hide-mobile">{activeNavLabel}</div>
-          <form
-            role="search"
-            className="topbar-search-desktop"
-            onSubmit={(e) => e.preventDefault()}
-          >
-            <SearchIcon size={16} className="topbar-search-icon" aria-hidden="true" />
-            <input
-              type="search"
-              inputMode="search"
-              className="topbar-search-input"
-              value={mobileSearch}
-              onChange={(e) => setMobileSearch(e.target.value)}
-              placeholder={trText(lang, 'ui.search_placeholder')}
-              aria-label={trText(lang, 'ui.search')}
+          {effectiveRole !== 'customer' && (
+            <GlobalSearch
+              lang={lang}
+              canLoans={can('loans', 'view')}
+              canCustomers={can('customers', 'view')}
+              resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+              onSelectCustomer={(c) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(c.full_name || '');
+                setActiveTab('customers');
+              }}
+              onSelectLoan={(l) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(l.loan_number || '');
+                setLoanJumpId(l.id);
+                setActiveTab('loans');
+              }}
+              onSeeAllCustomers={(q) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(q);
+                setActiveTab('customers');
+              }}
+              onSeeAllLoans={(q) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(q);
+                setActiveTab('loans');
+              }}
             />
-            {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-              <div className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-                {quickResults.loans.map((l) => (
-                  <button
-                    key={`dloan-${l.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(l.loan_number);
-                      setActiveTab('loans');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                    <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                  </button>
-                ))}
-                {quickResults.customers.map((c) => (
-                  <button
-                    key={`dcust-${c.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(c.full_name);
-                      setActiveTab('customers');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                    <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </form>
+          )}
         </div>
 
         <div className="topbar-right">
@@ -1175,58 +1088,6 @@ export default function App() {
                 </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-
-        {/* Mobile search pill (Row 2, < 768px only) */}
-        <div className="mobile-search-row">
-          <form role="search" onSubmit={(e) => e.preventDefault()} className="mobile-search-form">
-            <SearchIcon size={18} className="mobile-search-icon" aria-hidden="true" />
-            <input
-              type="search"
-              inputMode="search"
-              className="mobile-search-input"
-              value={mobileSearch}
-              onChange={(e) => setMobileSearch(e.target.value)}
-              placeholder={trText(lang, 'ui.search_placeholder')}
-              aria-label={trText(lang, 'ui.search')}
-            />
-          </form>
-          {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-            <div className="mobile-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-              {quickResults.loans.map((l) => (
-                <button
-                  key={`loan-${l.id}`}
-                  type="button"
-                  className="mobile-search-result"
-                  onClick={() => {
-                    skipSearchResetRef.current = true;
-                    setMobileSearch(l.loan_number);
-                    setActiveTab('loans');
-                    setQuickResults(null);
-                  }}
-                >
-                  <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                  <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                </button>
-              ))}
-              {quickResults.customers.map((c) => (
-                <button
-                  key={`cust-${c.id}`}
-                  type="button"
-                  className="mobile-search-result"
-                  onClick={() => {
-                    skipSearchResetRef.current = true;
-                    setMobileSearch(c.full_name);
-                    setActiveTab('customers');
-                    setQuickResults(null);
-                  }}
-                >
-                  <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                  <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                </button>
-              ))}
-            </div>
-          )}
         </div>
       </header>
 
