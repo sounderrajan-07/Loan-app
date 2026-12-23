@@ -75,7 +75,28 @@ export function WorkspaceProvider({ children }) {
       : Promise.resolve(null);
 
     try {
-      const [data, prefetched] = await Promise.all([apiFetch('/me/workspace'), summaryPromise]);
+      /* Boot timeout: never show an infinite skeleton. After 20s the
+         workspace load fails into the retry state (shell stays visible);
+         a late success still applies normally below. */
+      let bootTimer;
+      const bootTimeout = new Promise((_, reject) => {
+        bootTimer = setTimeout(() => {
+          const htmlLang = typeof document !== 'undefined' ? document.documentElement.lang : 'en';
+          const err = new Error(trText(isTamil(htmlLang) ? 'ta' : 'en', 'ui.request_timed_out'));
+          err.code = 'BOOT_TIMEOUT';
+          reject(err);
+        }, 20000);
+      });
+      let data;
+      let prefetched;
+      try {
+        [data, prefetched] = await Promise.race([
+          Promise.all([apiFetch('/me/workspace'), summaryPromise]),
+          bootTimeout,
+        ]);
+      } finally {
+        clearTimeout(bootTimer);
+      }
       setWorkspace(data);
       if (
         prefetched &&
@@ -223,6 +244,7 @@ export function WorkspaceProvider({ children }) {
       navigation: workspace?.navigation || [],
       loading,
       error,
+      bootError: Boolean(error && !workspace && !forbidden),
       forbidden,
       can,
       isModuleEnabled,

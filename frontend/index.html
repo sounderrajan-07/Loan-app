@@ -6,15 +6,179 @@
     <title>FinancePro — Enterprise Loan Management</title>
     <meta name="description" content="FinancePro — loans, EMI calculator and support in Tamil and English." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <script>
+      /* Pre-paint boot: apply stored theme / language / sidebar state and
+         decide whether the static app shell may paint. The shell only
+         shows for a token that exists and has not expired (exp claim);
+         signed-out and expired sessions go straight to login/public
+         pages and never see the dashboard shell. */
+      (function () {
+        try {
+          var theme = localStorage.getItem('fp_theme');
+          var dark = theme === 'dark' ||
+            (theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+          if (localStorage.getItem('fp_lang') === 'ta') document.documentElement.lang = 'ta';
+          var collapsedSaved = localStorage.getItem('financepro_sidebar_collapsed');
+          var collapsed = collapsedSaved === '1' ||
+            (collapsedSaved !== '0' && window.innerWidth >= 900 && window.innerWidth < 1280);
+          if (collapsed) document.documentElement.dataset.sidebarCollapsed = '1';
+          var token = localStorage.getItem('fp_token');
+          var valid = false;
+          if (token) {
+            try {
+              var part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+              while (part.length % 4) part += '=';
+              var claims = JSON.parse(atob(part));
+              valid = !claims.exp || claims.exp * 1000 > Date.now();
+            } catch (e) { valid = true; }
+          }
+          var path = window.location.pathname || '/';
+          var isAuthRoute = /^\/(staff\/login|customer\/login|login|customer-login)\/?$/.test(path);
+          if (valid && !isAuthRoute) document.documentElement.classList.add('boot-show');
+        } catch (e) { /* storage unavailable: React renders the normal path */ }
+      })();
+    </script>
+    <style>
+      /* Critical boot-shell CSS (mirrors designSystem.css shell tokens so
+         React replaces this pixel-for-pixel with no layout shift). */
+      :root {
+        --boot-bg: #F4F6FA; --boot-card: #FFFFFF; --boot-border: #E4E2E0;
+        --boot-skel: #EDF0F6; --boot-text: #2D2D2D;
+        color-scheme: light;
+      }
+      .dark {
+        --boot-bg: #17181b; --boot-card: #222326; --boot-border: rgba(255,255,255,.12);
+        --boot-skel: #292a2d; --boot-text: #EDEEF0;
+        color-scheme: dark;
+      }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: 'Inter', 'Inter Fallback', 'Noto Sans Tamil', 'Noto Sans Tamil Fallback', system-ui, -apple-system, sans-serif;
+        background: var(--boot-bg); color: var(--boot-text);
+      }
+      .boot-shell { display: none; }
+      html.boot-show .boot-shell {
+        display: grid; height: 100dvh; min-height: 100dvh; overflow: hidden;
+        grid-template-rows: 60px minmax(0, 1fr);
+        grid-template-columns: 240px minmax(0, 1fr);
+        row-gap: 12px; column-gap: 16px;
+        padding: 0 16px 16px; background: var(--boot-bg);
+        box-sizing: border-box;
+      }
+      html.boot-show[data-sidebar-collapsed="1"] .boot-shell { grid-template-columns: 72px minmax(0, 1fr); }
+      .boot-topbar {
+        grid-column: 1 / -1; width: calc(100% + 32px); margin: 0 -16px;
+        height: 60px; box-sizing: border-box; padding: 0 16px;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        background: var(--boot-card); border-bottom: 1px solid var(--boot-border);
+      }
+      .boot-topbar-left { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+      .boot-brand { width: 32px; height: 32px; border-radius: 9px; background: var(--boot-skel); flex: none; }
+      .boot-search {
+        flex: 1; max-width: 420px; height: 36px; box-sizing: border-box;
+        border: 1px solid var(--boot-border); border-radius: 999px; background: var(--boot-card);
+        color: var(--boot-text); font: inherit; font-size: 14px; padding: 0 16px; min-width: 0;
+      }
+      .boot-topbar-right { display: flex; align-items: center; gap: 10px; flex: none; }
+      .boot-lang { display: flex; border: 1px solid var(--boot-border); border-radius: 999px; overflow: hidden; font-size: 12px; font-weight: 600; }
+      .boot-lang span { padding: 6px 10px; }
+      .boot-circle { width: 36px; height: 36px; border-radius: 50%; background: var(--boot-skel); flex: none; }
+      .boot-sidebar, .boot-main {
+        background: var(--boot-card); border: 1px solid var(--boot-border);
+        border-radius: 16px; box-sizing: border-box; min-height: 0; overflow: hidden;
+      }
+      .boot-sidebar { padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+      .boot-nav-row { height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 12px; box-sizing: border-box; flex: none; }
+      .boot-nav-icon { width: 20px; height: 20px; border-radius: 6px; background: var(--boot-skel); flex: none; }
+      .boot-nav-line { height: 14px; border-radius: 6px; background: var(--boot-skel); }
+      html[data-sidebar-collapsed="1"] .boot-nav-line { display: none; }
+      .boot-sidebar-footer { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+      .boot-main { padding: 22px 24px 28px; }
+      .boot-page-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; min-height: 44px; }
+      .boot-lines { display: flex; flex-direction: column; gap: 8px; }
+      .boot-line { background: var(--boot-skel); border-radius: 6px; }
+      .boot-actions { display: flex; gap: 12px; }
+      .boot-action { height: 44px; border-radius: 10px; background: var(--boot-skel); }
+      .boot-grid { display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 16px; }
+      .boot-card { border: 1px solid var(--boot-border); border-radius: 12px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; min-height: 150px; }
+      .boot-bar-track { height: 4px; border-radius: 999px; background: var(--boot-skel); }
+      .boot-chart { min-height: 300px; }
+      .boot-chart-block { height: 260px; border-radius: 10px; background: var(--boot-skel); }
+      .boot-list-row { height: 46px; border-radius: 8px; background: var(--boot-skel); }
+      .boot-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      @media (max-width: 899px) {
+        html.boot-show .boot-shell { grid-template-columns: minmax(0, 1fr); }
+        .boot-sidebar { display: none; }
+        .boot-search { max-width: none; }
+        .boot-actions { display: none; }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .boot-line, .boot-nav-icon, .boot-brand, .boot-circle, .boot-chart-block, .boot-list-row, .boot-action {
+          background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
+          background-size: 220% 100%;
+          animation: boot-shimmer 1.2s ease-in-out infinite;
+        }
+        .dark .boot-line, .dark .boot-nav-icon, .dark .boot-brand, .dark .boot-circle, .dark .boot-chart-block, .dark .boot-list-row, .dark .boot-action {
+          background-image: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.08) 50%, transparent 70%);
+        }
+        @keyframes boot-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-shell" aria-hidden="true">
+        <header class="boot-topbar">
+          <div class="boot-topbar-left">
+            <div class="boot-brand"></div>
+            <input class="boot-search" type="search" placeholder="Search…" aria-label="Search" />
+          </div>
+          <div class="boot-topbar-right">
+            <div class="boot-circle"></div>
+            <div class="boot-circle"></div>
+            <div class="boot-lang"><span>EN</span><span>தமிழ்</span></div>
+            <div class="boot-circle"></div>
+          </div>
+        </header>
+        <aside class="boot-sidebar">
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:62%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:48%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:70%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:54%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:66%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:44%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:58%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:50%"></span></div>
+          <div class="boot-nav-row"><span class="boot-nav-icon"></span><span class="boot-nav-line" style="width:64%"></span></div>
+          <div class="boot-sidebar-footer"><span class="boot-circle"></span><span class="boot-nav-line" style="width:46%;height:14px"></span></div>
+        </aside>
+        <main class="boot-main" aria-busy="true">
+          <span class="boot-sr-only" role="status">Loading…</span>
+          <div class="boot-page-header">
+            <div class="boot-lines">
+              <div class="boot-line" style="width:280px;max-width:70vw;height:24px"></div>
+              <div class="boot-line" style="width:220px;max-width:55vw;height:14px"></div>
+            </div>
+            <div class="boot-actions">
+              <div class="boot-action" style="width:150px"></div>
+              <div class="boot-action" style="width:170px"></div>
+              <div class="boot-action" style="width:160px"></div>
+            </div>
+          </div>
+          <div class="boot-grid">
+            <div class="boot-card" style="grid-column:span 3"><div class="boot-line" style="width:55%;height:12px"></div><div class="boot-line" style="width:75%;height:28px"></div><div class="boot-bar-track"></div><div class="boot-line" style="width:65%;height:12px"></div></div>
+            <div class="boot-card" style="grid-column:span 3"><div class="boot-line" style="width:55%;height:12px"></div><div class="boot-line" style="width:75%;height:28px"></div><div class="boot-bar-track"></div><div class="boot-line" style="width:65%;height:12px"></div></div>
+            <div class="boot-card" style="grid-column:span 3"><div class="boot-line" style="width:55%;height:12px"></div><div class="boot-line" style="width:75%;height:28px"></div><div class="boot-bar-track"></div><div class="boot-line" style="width:65%;height:12px"></div></div>
+            <div class="boot-card" style="grid-column:span 3"><div class="boot-line" style="width:55%;height:12px"></div><div class="boot-line" style="width:75%;height:28px"></div><div class="boot-bar-track"></div><div class="boot-line" style="width:65%;height:12px"></div></div>
+            <div class="boot-card boot-chart" style="grid-column:span 8"><div class="boot-chart-block"></div></div>
+            <div class="boot-card boot-chart" style="grid-column:span 4"><div class="boot-chart-block"></div></div>
+            <div class="boot-card" style="grid-column:span 8;min-height:260px"><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div></div>
+            <div class="boot-card" style="grid-column:span 4;min-height:260px"><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div><div class="boot-list-row"></div></div>
+          </div>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

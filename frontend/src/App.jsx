@@ -126,6 +126,7 @@ export default function App() {
     earlySummary,
     loading: checkingAuth,
     forbidden,
+    bootError,
     error: workspaceError,
     can,
     isReadOnlyMode,
@@ -716,39 +717,97 @@ export default function App() {
     return list;
   }, [dashboardData, overdueCount, lang]);
 
-  if (checkingAuth) {
-    return (
-      <div className="app-shell">
-        <aside className="sidebar" aria-hidden="true">
-          <div className="sidebar-brand">
-            <div className="brand-lockup">
-              <div className="brand-mark">
-                <FinanceProLogo variant="full" size={32} />
-              </div>
+  /* Instant boot shell (also mirrored by the static shell in index.html):
+     real logo, usable search input, working language + theme controls, and
+     skeleton bell/avatar — none of these depend on the server. Sidebar
+     shows skeleton rows only (never a cached role menu) until workspace
+     permissions arrive, so read-only roles never flash mutating items. */
+  const bootCollapsed = !isMobile && sidebarCollapsed;
+  const renderBootShell = (mainContent, busy = true) => (
+    <div className={`app-shell${bootCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+      <header className="topbar">
+        <div className="topbar-left">
+          <span className="topbar-brand-btn" aria-hidden="true">
+            <FinanceProLogo variant="full" size={32} />
+          </span>
+          <GlobalSearch
+            lang={lang}
+            canLoans={false}
+            canCustomers={false}
+            resetKey=""
+          />
+        </div>
+        <div className="topbar-right">
+          <div className="topbar-utility-group">
+            <Skeleton width={40} height={40} radius={999} />
+            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
+            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+              <span className="lang-toggle-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                onClick={() => setLang('en')}
+                aria-label={trText(lang, 'ui.switch_to_english')}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                onClick={() => setLang('ta')}
+                aria-label={trText(lang, 'ui.switch_to_tamil')}
+                aria-pressed={isTamil(lang)}
+              >
+                <span className="hide-mobile">தமிழ்</span>
+                <span className="show-mobile">த</span>
+              </button>
             </div>
           </div>
-          <nav className="sidebar-nav">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="nav-item" style={{ pointerEvents: 'none' }}>
-                <Skeleton width="78%" height={16} radius={6} />
-              </div>
-            ))}
-          </nav>
-        </aside>
-        <div className="main-area dashboard-shell">
-          <header className="topbar">
-            <div className="topbar-left">
-              <Skeleton width={140} height={20} radius={6} />
-            </div>
-            <div className="topbar-right">
-              <Skeleton width={110} height={30} radius={999} />
-            </div>
-          </header>
-          <main className="workspace workspace-dashboard">
-            <DashboardView data={null} lang={lang} />
-          </main>
+          <span className="topbar-divider hide-mobile" aria-hidden="true" />
+          <Skeleton width={40} height={40} radius={999} />
         </div>
+      </header>
+      <aside className={`sidebar${bootCollapsed ? ' collapsed' : ''}`} aria-busy={busy || undefined}>
+        <nav className="sidebar-nav" aria-hidden="true">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <div key={i} className="nav-item" style={{ pointerEvents: 'none', minHeight: 44 }}>
+              <span className="nav-item-left relative" style={{ display: 'flex', alignItems: 'center', gap: bootCollapsed ? 0 : 12 }}>
+                <Skeleton width={20} height={20} radius={6} />
+                {!bootCollapsed && <Skeleton width={i % 2 ? '62%' : '48%'} height={14} radius={6} />}
+              </span>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer" aria-hidden="true">
+          <Skeleton width={36} height={36} radius={999} />
+          {!bootCollapsed && <Skeleton width={90} height={14} radius={6} />}
+        </div>
+      </aside>
+      <div className="main-area dashboard-shell">
+        <main className="workspace workspace-dashboard">
+          {mainContent}
+        </main>
       </div>
+    </div>
+  );
+
+  if (checkingAuth) {
+    return renderBootShell(<DashboardView data={null} lang={lang} />);
+  }
+
+  if (bootError && !user) {
+    return renderBootShell(
+      <div className="card" role="alert" style={{ padding: 32, textAlign: 'center', maxWidth: 520, margin: '48px auto' }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{trText(lang, 'ui.request_timed_out')}</h2>
+        <p className="tamil-text" style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 14 }}>
+          {workspaceError}
+        </p>
+        <Button className="btn btn-primary" onClick={() => refreshWorkspace({ prefetchDashboard: true })}>
+          {trText(lang, 'ui.retry')}
+        </Button>
+      </div>,
+      false,
     );
   }
 
