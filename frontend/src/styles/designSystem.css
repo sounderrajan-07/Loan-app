@@ -4900,9 +4900,6 @@ html, body {
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
   }
-  .view-search-form {
-    display: none;
-  }
   /* Header stays above the fullscreen loan detail panel; panel content clears it. */
   .topbar {
     z-index: 70;

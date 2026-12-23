@@ -3,7 +3,6 @@ import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import {
-  Search,
   Plus,
   IndianRupee,
   MessageSquare,
@@ -20,7 +19,6 @@ import {
 } from './icons';
 import { apiFetch, isAbortError } from '../api/client';
 import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trFormat } from '../i18n/translations';
-import { useMediaQuery } from '../lib/useMediaQuery';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
@@ -34,12 +32,10 @@ export default function LoansView({
   onOpenQuickReminder,
   refreshKey,
   searchQuery,
-  onSearchQueryChange,
   jumpLoanId,
   mobileDetailOpen: controlledMobileDetailOpen,
   onMobileDetailOpenChange,
 }) {
-  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -61,12 +57,7 @@ export default function LoansView({
   const [nextCursor, setNextCursor] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [status, setStatus] = useState('all');
-  const [search, setSearchState] = useState(() => searchQuery ?? '');
-  const setSearch = (value) => {
-    setSearchState(value);
-    onSearchQueryChange?.(value);
-  };
-  const debouncedSearch = useDebouncedValue(search, 300);
+  const debouncedSearch = useDebouncedValue(searchQuery ?? '', 300);
   const [loading, setLoading] = useState(true);
   const [selectedLoanId, setSelectedLoanId] = useState(null);
   const [selectedLoanDetail, setSelectedLoanDetail] = useState(null);
@@ -79,13 +70,6 @@ export default function LoansView({
   };
   const [detailTab, setDetailTab] = useState('schedule');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-
-  useEffect(() => {
-    if (searchQuery !== undefined && searchQuery !== search) {
-      setSearchState(searchQuery);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -243,29 +227,10 @@ export default function LoansView({
       <div className="page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.loans}</h1>
       </div>
-      {/* Filter & Search Bar */}
+      {/* Filter Bar */}
       <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
         <div className="row row-between row-wrap row-gap-3">
           <SegmentedControl options={filterOptions} value={status} onChange={setStatus} />
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadLoans(search);
-            }}
-            className="row row-gap-2 grow view-search-form"
-          >
-            <div className="search-pill grow">
-              <Search size={15} />
-              <input
-                placeholder={trText(lang, narrowSearch ? 'ui.search_short_loans' : 'ui.search_loan_borrower_phone')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Button className="btn btn-pill-outline btn-pill-sm" type="submit">
-              {trText(lang, 'ui.search')}
-            </Button>
-          </form>
           {can('loans', 'create') && (
             <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
               <Plus size={16} strokeWidth={2} />
