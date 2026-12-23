@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
@@ -70,6 +70,9 @@ export default function LoansView({
   };
   const [detailTab, setDetailTab] = useState('schedule');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const listPaneRef = useRef(null);
+  const detailPaneRef = useRef(null);
+  const savedMobileScrollRef = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -133,10 +136,22 @@ export default function LoansView({
   }
 
   function handleSelectLoan(id) {
+    if (!mobileDetailOpen) {
+      const ws = listPaneRef.current?.closest('.workspace');
+      savedMobileScrollRef.current = ws ? ws.scrollTop : 0;
+    }
     setSelectedLoanId(id);
     setDetailTab('schedule');
     setMobileDetailOpen(true);
+    if (detailPaneRef.current) detailPaneRef.current.scrollTop = 0;
   }
+
+  useLayoutEffect(() => {
+    if (!mobileDetailOpen && savedMobileScrollRef.current > 0) {
+      const ws = listPaneRef.current?.closest('.workspace');
+      if (ws) ws.scrollTop = savedMobileScrollRef.current;
+    }
+  }, [mobileDetailOpen]);
 
   const handledJumpRef = useRef(null);
   useEffect(() => {
@@ -223,7 +238,7 @@ export default function LoansView({
   );
 
   return (
-    <div className="stack stack-gap-4">
+    <div className="stack stack-gap-4 loans-view-shell">
       <div className="page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.loans}</h1>
       </div>
@@ -243,7 +258,7 @@ export default function LoansView({
       {/* Master-Detail Split Layout */}
       <div className="split-layout">
         {/* Left: Loan Card List */}
-        <div className="split-list">
+        <div className="split-list" ref={listPaneRef}>
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="loan-card">
@@ -355,8 +370,9 @@ export default function LoansView({
           )}
         </div>
 
-        {/* Right: Sticky Detail Panel (Full-screen on mobile when open) */}
+        {/* Right: Independent Detail Panel (Full-screen on mobile when open) */}
         <div
+          ref={detailPaneRef}
           className={`split-detail ${
             mobileDetailOpen ? 'split-detail-mobile-fullscreen' : 'split-detail-pane-desktop-hidden'
           }`}

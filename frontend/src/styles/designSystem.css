@@ -3408,27 +3408,41 @@ html, body {
 }
 
 @media (min-width: 1024px) {
-  .split-layout {
-    /* Natural height: list grows the page and the outer document scrolls.
-       No height:calc(100dvh - 168px) / height:100% inner trap. */
-    align-items: start;
+  .workspace.workspace-loans {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .loans-view-shell {
+    flex: 1;
     min-height: 0;
+    overflow: hidden;
+  }
+  .loans-view-shell > .page-head,
+  .loans-view-shell > .card {
+    flex-shrink: 0;
+  }
+  .split-layout {
+    flex: 1;
+    min-height: 0;
+    align-items: stretch;
+    overflow: hidden;
   }
   .split-list {
-    height: auto;
+    height: 100%;
     min-height: 0;
-    overflow-y: visible;
-    overscroll-behavior: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding-right: var(--space-1);
     padding-bottom: var(--split-bottom-clearance);
   }
   .split-detail {
-    height: auto;
+    height: 100%;
     min-height: 0;
-    position: sticky;
-    top: var(--split-sticky-top);
-    max-height: calc(100dvh - var(--split-sticky-top) - var(--split-bottom-clearance));
+    position: static;
+    max-height: 100%;
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .split-list > * {
     flex-shrink: 0;
