@@ -566,7 +566,7 @@ export default function DashboardView({
           <>
             <div
               className="overdue-list"
-              style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : undefined}
+              style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0, paddingRight: 14, scrollbarGutter: 'stable' } : undefined}
             >
               {visibleOverdueDues.map((d) => {
                 const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
@@ -666,7 +666,7 @@ export default function DashboardView({
             className="stack stack-gap-2"
             style={{
               marginTop: 12,
-              ...(promisesExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : {}),
+              ...(promisesExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0, paddingRight: 14, scrollbarGutter: 'stable' } : {}),
             }}
           >
             {visiblePromises.map((p) => {
