@@ -1528,6 +1528,16 @@ export default function App() {
           {navItems.slice(0, 4).map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
+            const shortKey = item.id === 'dashboard'
+              ? 'ui.nav_dashboard_short'
+              : item.id === 'customers'
+                ? 'ui.nav_customers_short'
+                : item.id === 'loans'
+                  ? 'ui.nav_loans_short'
+                  : item.id === 'payments'
+                    ? 'ui.nav_payments_short'
+                    : null;
+            const shortLabel = shortKey ? trText(lang, shortKey) : item.label;
             return (
               <button
                 key={`bn-${item.id}`}
@@ -1537,10 +1547,12 @@ export default function App() {
                   setActiveTab(item.id);
                   setSidebarOpen(false);
                 }}
+                aria-label={item.label}
+                title={item.label}
                 aria-current={active ? 'page' : undefined}
               >
                 <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span className="tamil-text">{item.label}</span>
+                <span className="tamil-text">{shortLabel}</span>
                 {item.badge && <span className="mobile-bottom-nav-badge">{item.badge}</span>}
               </button>
             );

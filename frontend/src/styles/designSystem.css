@@ -4236,25 +4236,42 @@ html, body {
     box-shadow: var(--glass-shadow);
   }
   .mobile-bottom-nav-item {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    min-width: 44px;
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
     min-height: 52px;
-    padding: 4px 2px;
+    padding: 5px 2px;
     background: transparent;
     border: none;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-family: inherit;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
-    line-height: 1.15;
+    line-height: 1.2;
     text-align: center;
     cursor: pointer;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+  }
+  .mobile-bottom-nav-item > span:not(.mobile-bottom-nav-badge) {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    line-height: 1.25;
+    padding-inline: 2px;
+  }
+  html[lang="ta"] .mobile-bottom-nav-item {
+    font-size: 10px;
+    letter-spacing: 0;
   }
   .mobile-bottom-nav-item.active { color: var(--accent-highlight); font-weight: 600; }
   .mobile-bottom-nav-item svg { flex-shrink: 0; }
