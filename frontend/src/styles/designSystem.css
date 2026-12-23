@@ -8142,11 +8142,13 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* Modest, even gap between items (16px), left-aligned: tight enough
-     that the fields read as one line without wide empty stretches, and
-     the same gap applies on wrapped lines (360px / Tamil) so items
-     never touch or stretch apart. */
-  gap: var(--space-1) var(--space-4);
+  /* Spread edge-to-edge: first item flush left, last flush right, equal
+     gaps between. The column gap is the floor when wrapped (e.g. 360px,
+     Tamil type) so items never touch; wrapped 2-item lines justify on
+     their own, a wrapped 3+ item line falls back via .is-natural (set
+     in LoanDetailHeader). Single-item/last lines stay left-aligned. */
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
   margin-top: var(--space-2);
   font-size: var(--fs-base);
   line-height: 1.5;
@@ -8154,6 +8156,11 @@ html, body {
 }
 .loan-detail-meta > * {
   min-width: 0;
+}
+/* Set from LoanDetailHeader when the row wraps with 3+ items on a
+   non-last line: natural flow instead of stretched orphan gaps. */
+.loan-detail-meta.is-natural {
+  justify-content: flex-start;
 }
 .loan-detail-meta-item {
   display: inline-flex;

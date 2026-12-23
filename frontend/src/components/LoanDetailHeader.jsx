@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { MoreHorizontal } from 'lucide-react';
 import { Button } from './ui/button';
 import {
@@ -82,6 +82,32 @@ export default function LoanDetailHeader({
 
   const disbursedText = formatDisbursedDate(loan.disbursement_date, lang);
 
+  /* Row 2 spreads edge-to-edge via space-between, which is clean on one
+     line and on wrapped 2-item lines. But a wrapped non-last line with
+     3+ items (e.g. Tamil at ~1440px: loan no + type + phone stretched
+     over the full width, disbursed date orphaned below) reads broken,
+     so fall back to natural flow exactly for that case. */
+  const metaRef = useRef(null);
+  const [metaNatural, setMetaNatural] = useState(false);
+  useEffect(() => {
+    const el = metaRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const items = [...el.children].map((c) => c.getBoundingClientRect().top);
+      const lines = [];
+      for (const top of items) {
+        const line = lines.find((l) => Math.abs(l[0] - top) < 3);
+        if (line) line.push(top);
+        else lines.push([top]);
+      }
+      setMetaNatural(lines.length > 1 && lines.slice(0, -1).some((l) => l.length >= 3));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [loan.loan_number, loan.loan_type, loan.customer_phone, disbursedText, lang]);
+
   const metaItems = [
     <span key="no" className="loan-detail-meta-num tabular">{loan.loan_number}</span>,
     loan.loan_type ? <span key="type">{formatLoanType(loan.loan_type, lang)}</span> : null,
@@ -155,12 +181,15 @@ export default function LoanDetailHeader({
         ) : null}
       </div>
 
-      {/* Row 2: one muted meta line with a modest, even gap between
-          items (see .loan-detail-meta). No dot separators: the even
-          spacing alone groups the fields, and dots would float in the
-          gaps. The fixed gap also removes the old wrap-stretch problem,
-          so no measurement/fallback logic is needed here. */}
-      <div className={`loan-detail-meta${taCls}`} aria-label={loan.loan_number}>
+      {/* Row 2: one muted meta line, spread edge-to-edge (first item flush
+          left, last flush right, equal gaps between). No dot separators:
+          in the wide distributed gaps they would float mid-gap and break
+          the even rhythm; spacing alone groups the fields. */}
+      <div
+        ref={metaRef}
+        className={`loan-detail-meta${metaNatural ? ' is-natural' : ''}${taCls}`}
+        aria-label={loan.loan_number}
+      >
         {metaItems}
       </div>
 
