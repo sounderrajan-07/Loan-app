@@ -36,7 +36,7 @@ import {
   Wallet,
   PanelLeft,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
@@ -1206,7 +1206,7 @@ export default function App() {
               aria-controls="app-sidebar"
               title={toggleLabel}
             >
-              {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+              <PanelLeft size={17} />
             </button>
           )}
         </div>
