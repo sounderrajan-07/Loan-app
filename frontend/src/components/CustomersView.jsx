@@ -250,7 +250,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
             </span>
           )}
         </div>
-        <div className="page-head-actions">
+        <div className="page-head-actions hide-mobile">
           {can('customers', 'create') && (
             <Button className="btn btn-pill-outline" onClick={onOpenAddCustomer}>
               <UserPlus size={16} strokeWidth={2} />
