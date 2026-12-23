@@ -175,7 +175,6 @@ export default function App() {
   const skipSearchResetRef = useRef(false);
   const workspaceRef = useRef(null);
   const sidebarRef = useRef(null);
-  const mobileMenuBtnRef = useRef(null);
   const tooltipTimerRef = useRef(null);
 
   useEffect(() => {
@@ -277,9 +276,6 @@ export default function App() {
       cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
-      if (typeof window !== 'undefined' && window.innerWidth < 900) {
-        requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
-      }
     };
   }, [sidebarOpen]);
 
@@ -894,17 +890,6 @@ export default function App() {
       {/* Docked Top Header */}
       <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
         <div className="topbar-left">
-          <button
-            ref={mobileMenuBtnRef}
-            className="mobile-menu-btn"
-            type="button"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            aria-label={trText(lang, 'ui.toggle_navigation')}
-            aria-expanded={sidebarOpen}
-            aria-controls="app-sidebar"
-          >
-            <Menu size={19} strokeWidth={1.8} />
-          </button>
           {loanDetailMobile && activeTab === 'loans' ? (
             <div className="mobile-header-back">
               <button
