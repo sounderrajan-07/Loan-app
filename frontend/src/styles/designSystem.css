@@ -13,25 +13,41 @@
   --font-sans: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --bg-subtle: var(--bg-elevated);
-  /* --- Default Light Theme (STEP 2 Tokens) --- */
-  --bg-main: #FFFFFF;
-  --surface-page: #E8EEFA;
-  --bg-top-gradient: linear-gradient(155deg, #E8EFFD 0%, #EEF4FF 48%, #E4ECFB 100%);
+  /* --- Default Light Theme (Matte Frosted Glass) --- */
+  --bg-main: #F4F6FA;
+  --surface-page: #EEF1F7;
+  --bg-top-gradient: radial-gradient(circle at 14% 12%, rgba(0, 79, 203, 0.055) 0%, transparent 45%), radial-gradient(circle at 86% 80%, rgba(0, 79, 203, 0.04) 0%, transparent 50%), linear-gradient(160deg, #F7F9FC 0%, #F1F4F9 100%);
   --fp-canvas-bg: var(--bg-top-gradient);
-  --fp-glass-shell-bg: rgba(255, 255, 255, 0.42);
-  --fp-glass-shell-border: rgba(255, 255, 255, 0.72);
-  --fp-glass-shell-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --fp-glass-shell-shadow: 0 20px 50px -24px rgba(15, 35, 80, 0.18);
-  --fp-glass-blur: blur(22px) saturate(150%);
-  --fp-glass-card-bg: rgba(255, 255, 255, 0.80);
-  --fp-glass-card-border: rgba(255, 255, 255, 0.94);
-  --fp-glass-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);
-  --fp-glass-card-shadow: 0 8px 24px -10px rgba(15, 35, 80, 0.12), 0 0 0 1px rgba(15, 42, 95, 0.05);
-  --fp-glass-well-bg: rgba(219, 231, 250, 0.52);
-  --fp-glass-well-border: rgba(255, 255, 255, 0.68);
-  --fp-glass-modal-bg: rgba(248, 251, 255, 0.92);
-  --fp-glass-modal-border: rgba(255, 255, 255, 0.95);
-  --fp-glass-modal-blur: blur(28px) saturate(170%);
+
+  /* --- Unified Matte Frosted Tokens (Light) --- */
+  --fp-frost-chrome-bg: rgba(255, 255, 255, 0.78);
+  --fp-frost-chrome-border: rgba(15, 23, 42, 0.08);
+  --fp-frost-chrome-blur: blur(18px) saturate(115%);
+  --fp-frost-card-bg: rgba(255, 255, 255, 0.86);
+  --fp-frost-card-border: rgba(15, 23, 42, 0.08);
+  --fp-frost-card-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.10), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --fp-frost-card-blur: blur(10px) saturate(110%);
+  --fp-frost-well-bg: rgba(235, 240, 248, 0.72);
+  --fp-frost-well-border: rgba(15, 23, 42, 0.08);
+  --fp-frost-modal-bg: rgba(255, 255, 255, 0.90);
+  --fp-frost-modal-border: rgba(15, 23, 42, 0.10);
+  --fp-frost-modal-blur: blur(20px) saturate(115%);
+
+  /* Legacy aliases mapped to matte frosted tokens */
+  --fp-glass-shell-bg: var(--fp-frost-chrome-bg);
+  --fp-glass-shell-border: var(--fp-frost-chrome-border);
+  --fp-glass-shell-highlight: none;
+  --fp-glass-shell-shadow: 0 14px 36px -22px rgba(15, 23, 42, 0.14);
+  --fp-glass-blur: var(--fp-frost-chrome-blur);
+  --fp-glass-card-bg: var(--fp-frost-card-bg);
+  --fp-glass-card-border: var(--fp-frost-card-border);
+  --fp-glass-card-highlight: none;
+  --fp-glass-card-shadow: var(--fp-frost-card-shadow);
+  --fp-glass-well-bg: var(--fp-frost-well-bg);
+  --fp-glass-well-border: var(--fp-frost-well-border);
+  --fp-glass-modal-bg: var(--fp-frost-modal-bg);
+  --fp-glass-modal-border: var(--fp-frost-modal-border);
+  --fp-glass-modal-blur: var(--fp-frost-modal-blur);
   --fp-note-stroke: #7FB2D9;
   --fp-note-detail: #95C0E1;
   --fp-note-detail-fill: rgba(149, 192, 225, 0.22);
@@ -85,12 +101,11 @@
   --info-tint: transparent;
   --info-border: transparent;
 
-  /* --- Floating Layer Tokens (Light) — opaque: layered surfaces must never
-     let content behind them bleed through --- */
-  --glass-bg: #FFFFFF;
-  --glass-border: 1px solid rgba(228, 228, 231, 0.8);
-  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --scrim-bg: rgba(0, 0, 0, 0.45);
+  /* --- Floating Layer Tokens (Light Matte Frosted) --- */
+  --glass-bg: var(--fp-frost-modal-bg);
+  --glass-border: 1px solid var(--fp-frost-modal-border);
+  --glass-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.12);
+  --scrim-bg: rgba(15, 23, 42, 0.28);
 
   /* --- Semantic Money Tokens (Light) --- */
   --money-overdue: #B91C1C;
@@ -180,24 +195,39 @@
 .dark, [data-theme="dark"] {
   color-scheme: dark;
   --bg-subtle: var(--bg-elevated);
-  /* Neutral Zinc Dark Theme */
+  /* Neutral Charcoal/Zinc Dark Theme (Matte Frosted Glass) */
   --bg-main: #09090B;
-  --surface-page: #0B0B0F;
-  --bg-top-gradient: none;
+  --surface-page: #0B0B0E;
+  --bg-top-gradient: radial-gradient(circle at 18% 14%, rgba(63, 63, 70, 0.22) 0%, transparent 48%), radial-gradient(circle at 84% 82%, rgba(39, 39, 42, 0.26) 0%, transparent 52%), #09090B;
   --fp-canvas-bg: var(--bg-top-gradient);
-  --fp-glass-shell-bg: rgba(34, 35, 38, 0.52);
-  --fp-glass-shell-border: rgba(255, 255, 255, 0.12);
-  --fp-glass-shell-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --fp-glass-shell-shadow: 0 24px 56px -24px rgba(0, 0, 0, 0.60);
-  --fp-glass-card-bg: rgba(255, 255, 255, 0.085);
-  --fp-glass-card-border: rgba(255, 255, 255, 0.15);
-  --fp-glass-card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.20);
-  --fp-glass-card-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.45);
-  --fp-glass-well-bg: rgba(12, 13, 15, 0.34);
-  --fp-glass-well-border: rgba(255, 255, 255, 0.09);
-  --fp-glass-modal-bg: rgba(28, 29, 32, 0.92);
-  --fp-glass-modal-border: rgba(255, 255, 255, 0.16);
-  --fp-glass-modal-blur: blur(28px) saturate(170%);
+
+  /* --- Unified Matte Frosted Tokens (Dark — Neutral Zinc) --- */
+  --fp-frost-chrome-bg: rgba(24, 24, 27, 0.76);
+  --fp-frost-chrome-border: rgba(255, 255, 255, 0.09);
+  --fp-frost-chrome-blur: blur(18px) saturate(115%);
+  --fp-frost-card-bg: rgba(24, 24, 27, 0.82);
+  --fp-frost-card-border: rgba(255, 255, 255, 0.09);
+  --fp-frost-card-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.50);
+  --fp-frost-card-blur: blur(10px) saturate(110%);
+  --fp-frost-well-bg: rgba(39, 39, 42, 0.58);
+  --fp-frost-well-border: rgba(255, 255, 255, 0.08);
+  --fp-frost-modal-bg: rgba(24, 24, 27, 0.86);
+  --fp-frost-modal-border: rgba(255, 255, 255, 0.11);
+  --fp-frost-modal-blur: blur(20px) saturate(115%);
+
+  --fp-glass-shell-bg: var(--fp-frost-chrome-bg);
+  --fp-glass-shell-border: var(--fp-frost-chrome-border);
+  --fp-glass-shell-highlight: none;
+  --fp-glass-shell-shadow: 0 20px 48px -24px rgba(0, 0, 0, 0.60);
+  --fp-glass-card-bg: var(--fp-frost-card-bg);
+  --fp-glass-card-border: var(--fp-frost-card-border);
+  --fp-glass-card-highlight: none;
+  --fp-glass-card-shadow: var(--fp-frost-card-shadow);
+  --fp-glass-well-bg: var(--fp-frost-well-bg);
+  --fp-glass-well-border: var(--fp-frost-well-border);
+  --fp-glass-modal-bg: var(--fp-frost-modal-bg);
+  --fp-glass-modal-border: var(--fp-frost-modal-border);
+  --fp-glass-modal-blur: var(--fp-frost-modal-blur);
   --fp-note-stroke: #525252;
   --fp-note-detail: #404040;
   --fp-note-detail-fill: rgba(255, 255, 255, 0.05);
@@ -256,11 +286,11 @@
   --shadow-pop: 0 6px 18px rgba(0, 0, 0, 0.5);
   --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.6);
 
-  /* --- Floating Layer Glass Tokens (Dark) --- */
-  --glass-bg: #18181B;
-  --glass-border: 1px solid rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  --scrim-bg: rgba(0, 0, 0, 0.45);
+  /* --- Floating Layer Glass Tokens (Dark Matte Frosted) --- */
+  --glass-bg: var(--fp-frost-modal-bg);
+  --glass-border: 1px solid var(--fp-frost-modal-border);
+  --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  --scrim-bg: rgba(0, 0, 0, 0.48);
 
   /* --- Semantic Money Tokens (Dark) --- */
   --money-overdue: #F87171;
@@ -2496,27 +2526,37 @@ body {
   background-attachment: fixed;
 }
 .app-shell {
+  position: relative;
   background-color: var(--bg-main);
   background-image: var(--fp-canvas-bg);
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
+.app-shell::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
 .sidebar,
 .topbar,
 .topbar.topbar--scrolled,
 .public-header {
-  background: var(--fp-glass-shell-bg);
-  border-color: var(--fp-glass-shell-border);
-  box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
-  -webkit-backdrop-filter: var(--fp-glass-blur);
-  backdrop-filter: var(--fp-glass-blur);
+  background: var(--fp-frost-chrome-bg);
+  border-color: var(--fp-frost-chrome-border);
+  box-shadow: var(--fp-glass-shell-shadow);
+  -webkit-backdrop-filter: var(--fp-frost-chrome-blur);
+  backdrop-filter: var(--fp-frost-chrome-blur);
 }
 .workspace,
 .workspace:not(.workspace-dashboard),
 .workspace-dashboard {
-  background: var(--fp-glass-shell-bg);
-  border-color: var(--fp-glass-shell-border);
-  box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 .card,
 .stat-tile,
@@ -2525,15 +2565,16 @@ body {
 .auth-card,
 .public-product-card,
 .public-trust-card,
-.public-story-card {
-  background: var(--fp-glass-card-bg);
-  border-color: var(--fp-glass-card-border);
-  box-shadow: var(--fp-glass-card-shadow), var(--fp-glass-card-highlight);
+.public-story-card,
+.glass-card {
+  background: var(--fp-frost-card-bg);
+  border-color: var(--fp-frost-card-border);
+  box-shadow: var(--fp-frost-card-shadow);
 }
 .card-interactive:hover,
 .kpi-card:not(.kpi-hero):hover {
-  background: var(--fp-glass-card-bg);
-  border-color: var(--fp-glass-card-border);
+  background: var(--fp-frost-card-bg);
+  border-color: var(--fp-frost-card-border);
 }
 .search-pill,
 .search-input-wrap,
@@ -2541,65 +2582,74 @@ body {
 .select,
 .textarea,
 .kpi-bar-track,
-.stat-tile-inner {
-  background: var(--fp-glass-well-bg);
-  border-color: var(--fp-glass-well-border);
+.stat-tile-inner,
+.glass-well {
+  background: var(--fp-frost-well-bg);
+  border-color: var(--fp-frost-well-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .modal,
 .dropdown-menu,
 .more-sheet,
+.glass-modal,
 [data-slot="dialog-content"],
 [data-slot="drawer-content"] {
-  background: var(--fp-glass-modal-bg);
-  border: 1px solid var(--fp-glass-modal-border);
-  box-shadow: var(--shadow-modal), inset 0 1px 0 var(--fp-glass-modal-border);
-  -webkit-backdrop-filter: var(--fp-glass-modal-blur);
-  backdrop-filter: var(--fp-glass-modal-blur);
+  background: var(--fp-frost-modal-bg);
+  border: 1px solid var(--fp-frost-modal-border);
+  box-shadow: var(--shadow-modal);
+  -webkit-backdrop-filter: var(--fp-frost-modal-blur);
+  backdrop-filter: var(--fp-frost-modal-blur);
 }
 .modal-backdrop,
 .more-sheet-backdrop,
 [data-slot="dialog-overlay"],
 [data-slot="drawer-overlay"] {
-  background: rgba(0, 0, 0, 0.32);
+  background: var(--scrim-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.fp-glass-shell {
-  background: var(--fp-glass-shell-bg);
-  border: 1px solid var(--fp-glass-shell-border);
-  box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
-  -webkit-backdrop-filter: var(--fp-glass-blur);
-  backdrop-filter: var(--fp-glass-blur);
+.fp-glass-shell,
+.glass-shell {
+  background: var(--fp-frost-card-bg);
+  border: 1px solid var(--fp-frost-card-border);
+  box-shadow: var(--fp-frost-card-shadow);
+  -webkit-backdrop-filter: var(--fp-frost-card-blur);
+  backdrop-filter: var(--fp-frost-card-blur);
 }
 .fp-glass-card {
-  background: var(--fp-glass-card-bg);
-  border: 1px solid var(--fp-glass-card-border);
-  box-shadow: var(--fp-glass-card-shadow), var(--fp-glass-card-highlight);
+  background: var(--fp-frost-card-bg);
+  border: 1px solid var(--fp-frost-card-border);
+  box-shadow: var(--fp-frost-card-shadow);
 }
 .fp-glass-well {
-  background: var(--fp-glass-well-bg);
-  border: 1px solid var(--fp-glass-well-border);
+  background: var(--fp-frost-well-bg);
+  border: 1px solid var(--fp-frost-well-border);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .fp-glass-modal {
-  background: var(--fp-glass-modal-bg);
-  border: 1px solid var(--fp-glass-modal-border);
-  -webkit-backdrop-filter: var(--fp-glass-modal-blur);
-  backdrop-filter: var(--fp-glass-modal-blur);
+  background: var(--fp-frost-modal-bg);
+  border: 1px solid var(--fp-frost-modal-border);
+  -webkit-backdrop-filter: var(--fp-frost-modal-blur);
+  backdrop-filter: var(--fp-frost-modal-blur);
 }
 .auth-shell .auth-trust-list {
   margin: 0;
   padding: var(--space-5);
-  border: 1px solid var(--fp-glass-shell-border);
+  border: 1px solid var(--fp-frost-card-border);
   border-radius: 20px;
-  background: var(--fp-glass-shell-bg);
-  box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
-  -webkit-backdrop-filter: var(--fp-glass-blur);
-  backdrop-filter: var(--fp-glass-blur);
+  background: var(--fp-frost-card-bg);
+  box-shadow: var(--fp-frost-card-shadow);
+  -webkit-backdrop-filter: var(--fp-frost-card-blur);
+  backdrop-filter: var(--fp-frost-card-blur);
 }
 .auth-shell .auth-card {
-  background: var(--fp-glass-modal-bg);
-  border-color: var(--fp-glass-modal-border);
-  box-shadow: var(--fp-glass-shell-shadow), inset 0 1px 0 var(--fp-glass-modal-border);
-  -webkit-backdrop-filter: var(--fp-glass-modal-blur);
-  backdrop-filter: var(--fp-glass-modal-blur);
+  background: var(--fp-frost-modal-bg);
+  border-color: var(--fp-frost-modal-border);
+  box-shadow: var(--fp-frost-card-shadow);
+  -webkit-backdrop-filter: var(--fp-frost-modal-blur);
+  backdrop-filter: var(--fp-frost-modal-blur);
 }
 .auth-brand-copy { display: flex; flex-direction: column; gap: var(--space-2); }
 .auth-brand-headline {
@@ -3672,8 +3722,11 @@ html, body {
   :root,
   .dark,
   [data-theme="dark"] {
-    --fp-glass-blur: blur(10px) saturate(130%);
-    --fp-glass-modal-blur: blur(14px) saturate(140%);
+    --fp-frost-chrome-blur: blur(10px) saturate(110%);
+    --fp-frost-card-blur: none;
+    --fp-frost-modal-blur: blur(12px) saturate(110%);
+    --fp-glass-blur: var(--fp-frost-chrome-blur);
+    --fp-glass-modal-blur: var(--fp-frost-modal-blur);
   }
   .app-shell:not(.portal-shell) .mobile-menu-btn {
     display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display; portal keeps its mobile drawer toggle */
@@ -3853,8 +3906,10 @@ html, body {
     bottom: 0;
     z-index: 46;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
-    background: var(--bg-card);
-    border-top: 1px solid var(--border);
+    background: var(--fp-frost-chrome-bg);
+    -webkit-backdrop-filter: var(--fp-frost-chrome-blur);
+    backdrop-filter: var(--fp-frost-chrome-blur);
+    border-top: 1px solid var(--fp-frost-chrome-border);
     box-shadow: var(--glass-shadow);
   }
   .mobile-bottom-nav-item {
@@ -4449,8 +4504,8 @@ html, body {
 .modal-backdrop-confirm {
   z-index: 80;
   background: var(--scrim-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .modal-confirm {
   z-index: 81;

@@ -13,9 +13,9 @@ Tokens are defined in `frontend/src/styles/designSystem.css` (`:root` for Light 
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Primary Canvas | `--bg-main` | `#FFFFFF` |
-| Page Surface / Backing | `--surface-page` | `#E8EEFA` |
-| Canvas Gradient | `--bg-top-gradient` / `--fp-canvas-bg` | `linear-gradient(155deg, #E8EFFD 0%, #EEF4FF 48%, #E4ECFB 100%)` |
+| Primary Canvas | `--bg-main` | `#F4F6FA` |
+| Page Surface / Backing | `--surface-page` | `#EEF1F7` |
+| Canvas Gradient | `--bg-top-gradient` / `--fp-canvas-bg` | Static matte `#F7F9FC → #F1F4F9` with 4–5.5% `#004FCB` radial whisper |
 | Sidebar / Card / Input | `--bg-sidebar`, `--bg-card`, `--bg-input` | `#FFFFFF` |
 | Elevated Surface | `--bg-elevated` / `--bg-subtle` | `#F7F9FF` |
 | Chip / Sunken Surface | `--bg-chip`, `--bg-sunken` | `#F3F2F1` |
@@ -38,8 +38,8 @@ Tokens are defined in `frontend/src/styles/designSystem.css` (`:root` for Light 
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Primary Canvas | `--bg-main` / `--surface-page` | `#09090B` / `#0B0B0F` |
-| Canvas Gradient | `--bg-top-gradient` | `none` |
+| Primary Canvas | `--bg-main` / `--surface-page` | `#09090B` / `#0B0B0E` |
+| Canvas Gradient | `--bg-top-gradient` | Static neutral zinc radial whispers (`#27272A` / `#3F3F46` over `#09090B`) |
 | Sidebar | `--bg-sidebar` | `#111113` |
 | Card | `--bg-card` | `#18181B` |
 | Elevated / Chip | `--bg-elevated`, `--bg-chip` | `#27272A` |
@@ -77,18 +77,20 @@ Tokens are defined in `frontend/src/styles/designSystem.css` (`:root` for Light 
 
 ---
 
-## 3. Glassmorphism, Surfaces & Elevation
+## 3. Matte Frosted Glass, Surfaces & Elevation
 
-### Live Glass Tokens (`--fp-glass-*`)
+### Live Matte Frosted Tokens (`--fp-frost-*`)
 
-| Tier | Light | Dark | Blur |
-| --- | --- | --- | --- |
-| **Shell** (`.fp-glass-shell`, `.sidebar`, `.topbar`, `.workspace`, `.public-header`) | `rgba(255, 255, 255, 0.42)` / border `rgba(255, 255, 255, 0.72)` | `rgba(34, 35, 38, 0.52)` / border `rgba(255, 255, 255, 0.12)` | `blur(22px) saturate(150%)` |
-| **Card** (`.fp-glass-card`, `.card`, `.stat-tile`, `.settings-section`, `.audit-card`, `.auth-card`) | `rgba(255, 255, 255, 0.80)` / border `rgba(255, 255, 255, 0.94)` | `rgba(255, 255, 255, 0.085)` / border `rgba(255, 255, 255, 0.15)` | none (inherits shell backdrop) |
-| **Well** (`.fp-glass-well`, `.fp-pill-rail`, `.input`, `.select`, `.textarea`, `.search-pill`) | `rgba(219, 231, 250, 0.52)` / border `rgba(255, 255, 255, 0.68)` | `rgba(12, 13, 15, 0.34)` / border `rgba(255, 255, 255, 0.09)` | none |
-| **Modal / Overlay** (`.fp-glass-modal`, `.modal`, `.dropdown-menu`, `.more-sheet`, `[data-slot="dialog-content"]`, `[data-slot="drawer-content"]`) | `rgba(248, 251, 255, 0.92)` / border `rgba(255, 255, 255, 0.95)` | `rgba(28, 29, 32, 0.92)` / border `rgba(255, 255, 255, 0.16)` | `blur(28px) saturate(170%)` |
+FinancePro uses a **Matte Frosted Glass** aesthetic (milky, diffused, etched matte — no diagonal white glare, no bright inner highlights, low saturation `110–115%`, and an ultra-subtle `0.024` static SVG noise overlay on `.app-shell::before`). Legacy `--fp-glass-*` and `--glass-bg` tokens alias directly to `--fp-frost-*`.
 
-Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]`) apply `backdrop-filter: blur(16px)` with `--scrim-bg: rgba(0, 0, 0, 0.45)`.
+| Tier | Light | Dark (Neutral Zinc) | Desktop Blur | Mobile (`<= 768px`) |
+| --- | --- | --- | --- | --- |
+| **Chrome** (`.sidebar`, `.topbar`, `.mobile-bottom-nav`, `.public-header`) | `rgba(255, 255, 255, 0.78)` / border `rgba(15, 23, 42, 0.08)` | `rgba(24, 24, 27, 0.76)` / border `rgba(255, 255, 255, 0.09)` | `blur(18px) saturate(115%)` | `blur(10px) saturate(110%)` |
+| **Card / Shell** (`.glass-shell`, `.glass-card`, `.card`, `.stat-tile`, `.auth-card`) | `rgba(255, 255, 255, 0.86)` / border `rgba(15, 23, 42, 0.08)` | `rgba(24, 24, 27, 0.82)` / border `rgba(255, 255, 255, 0.09)` | `blur(10px) saturate(110%)` (only on standalone shells without blurred ancestors) | `none` |
+| **Well** (`.glass-well`, `.fp-pill-rail`, `.input`, `.select`, `.textarea`) | `rgba(235, 240, 248, 0.72)` / border `rgba(15, 23, 42, 0.08)` | `rgba(39, 39, 42, 0.58)` / border `rgba(255, 255, 255, 0.08)` | `none` (keeps text, `.tabular`, and `.tamil-text` sharp) | `none` |
+| **Modal / Overlay** (`.glass-modal`, `.fp-glass-modal`, `.modal`, `.dropdown-menu`, `.more-sheet`, `FpDialog`, `FpSheet`) | `rgba(255, 255, 255, 0.90)` / border `rgba(15, 23, 42, 0.10)` | `rgba(24, 24, 27, 0.86)` / border `rgba(255, 255, 255, 0.11)` | `blur(20px) saturate(115%)` | `blur(12px) saturate(110%)` |
+
+Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]`) and `.workspace*` containers keep **`backdrop-filter: none`** using plain translucent scrims (`rgba(15, 23, 42, 0.28)` Light / `rgba(0, 0, 0, 0.48)` Dark) so parent+child blur layers never stack.
 
 ### Fallbacks & Transparency Preferences
 - `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))` disables blur and falls back to solid surfaces.
@@ -99,12 +101,9 @@ Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `[data-slot="dialog-overla
 - Shadows: `--shadow-card: none`, `--shadow-hover: 0 1px 2px rgba(15, 23, 42, 0.04)`, `--shadow-pop: 0 4px 14px rgba(15, 23, 42, 0.08)`, `--shadow-modal: 0 12px 32px rgba(15, 23, 42, 0.16)` (stronger in dark mode).
 - Focus ring: `--ring-focus: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--primary)`.
 
-### Known Token Drift / Bugs (Verified in Live Code)
-1. **Cyclic `--border-strong` in Light `:root`:** Line 61 defines `--border-strong: #D0CECC;`, but line 113 redefines `--border-strong: var(--border-strong);` — a CSS cycle that makes `--border-strong` guaranteed-invalid in Light mode.
-2. **Opaque `--glass-bg` vs translucent `--fp-glass-*`:** `--glass-bg` is `#FFFFFF` (Light, line 90) and `#18181B` (Dark, line 261), used by Tailwind's `--popover`, while `.modal`/`.dropdown-menu`/`.more-sheet` use translucent `--fp-glass-modal-bg` (`rgba(..., 0.92)`).
-3. **Stacked `backdrop-filter` layers:** `.topbar` (`blur(22px)`), `.workspace` (`blur(22px)`), `.modal-backdrop` (`blur(16px)`), and `.modal` (`blur(28px)`) stack multiple blur compositing layers, which can degrade mobile GPU performance.
-4. **Stale header comment:** Line 3 of `designSystem.css` still reads *"Premium fintech dark interface — inspired by Linear / Vercel / Stripe."* even though Light is the default theme.
-5. **Dual Tailwind + legacy CSS layering:** `tailwind.css` loads first, and `designSystem.css` (6,414 lines) overrides overlapping selectors. Some landing sections (`.landing-mode-card`, `.landing-trust-panel`) are redefined multiple times across lines 5409–6239.
+### Notes on Legacy / Dual Styling
+- `--border-strong` in Light `:root` is `#D0CECC` (non-cyclic), and `--glass-bg` aliases `--fp-frost-modal-bg` so Tailwind `--popover` matches the matte frosted overlay surface.
+- `tailwind.css` loads before `designSystem.css`, so `designSystem.css` wins any overlapping selectors.
 
 ---
 
