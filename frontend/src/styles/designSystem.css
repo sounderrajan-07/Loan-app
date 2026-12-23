@@ -8033,3 +8033,24 @@ html, body {
     font-size: 13.5px;
   }
 }
+
+/* Thin pills on every screen + no floating sub-headers while scrolling on
+   mobile (sub-bars scroll away naturally; the shell topbar stays put). */
+@media (min-width: 769px) {
+  .segmented-btn,
+  .fp-pill-rail-item {
+    min-height: 32px;
+    padding-block: 5px;
+  }
+}
+@media (max-width: 768px) {
+  .segmented-btn,
+  .fp-pill-rail-item {
+    min-height: 36px;
+  }
+  .sh-bar,
+  .sh-search,
+  .sh-centered {
+    position: static;
+  }
+}
