@@ -556,62 +556,64 @@ export default function DashboardView({
       <Card className="shadow-none col-8 card">
         <div className="card-header">
           <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
-          <div className="row row-gap-2 items-center">
-            <span className="text-xs muted tabular">
-              {overdueDues.length} of {kpis.overdue_installments} EMIs
-            </span>
-            {overdueDues.length > 3 && (
-              <button
-                type="button"
-                className="icon-btn"
-                style={{ width: 30, height: 30 }}
-                aria-expanded={overdueExpanded}
-                aria-label={
-                  overdueExpanded
-                    ? trText(lang, 'ui.show_less')
-                    : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
-                }
-                title={
-                  overdueExpanded
-                    ? trText(lang, 'ui.show_less')
-                    : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
-                }
-                onClick={() => setOverdueExpanded((v) => !v)}
-              >
-                {overdueExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
-              </button>
-            )}
-          </div>
+          <span className="text-xs muted tabular">
+            {overdueDues.length} of {kpis.overdue_installments} EMIs
+          </span>
         </div>
         {overdueDues.length === 0 ? (
           <EmptyState title={trText(lang, 'ui.overdue_empty')} />
         ) : (
-          <div
-            className="overdue-list"
-            style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : undefined}
-          >
-            {visibleOverdueDues.map((d) => {
-              const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
-              const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
-              const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
-              const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
-              return (
+          <>
+            <div
+              className="overdue-list"
+              style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : undefined}
+            >
+              {visibleOverdueDues.map((d) => {
+                const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
+                const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
+                const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
+                const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className="overdue-row"
+                    onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
+                  >
+                    <span className="overdue-avatar" aria-hidden="true">{initials}</span>
+                    <span className="overdue-row-main">
+                      <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
+                      <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
+                    </span>
+                    <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {overdueDues.length > 3 && (
+              <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
                 <button
-                  key={d.id}
                   type="button"
-                  className="overdue-row"
-                  onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
+                  className="icon-btn"
+                  style={{ width: 30, height: 30 }}
+                  aria-expanded={overdueExpanded}
+                  aria-label={
+                    overdueExpanded
+                      ? trText(lang, 'ui.show_less')
+                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                  }
+                  title={
+                    overdueExpanded
+                      ? trText(lang, 'ui.show_less')
+                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                  }
+                  onClick={() => setOverdueExpanded((v) => !v)}
                 >
-                  <span className="overdue-avatar" aria-hidden="true">{initials}</span>
-                  <span className="overdue-row-main">
-                    <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
-                    <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
-                  </span>
-                  <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
+                  {overdueExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
                 </button>
-              );
-            })}
-          </div>
+              </div>
+            )}
+          </>
         )}
       </Card>
 
@@ -622,27 +624,6 @@ export default function DashboardView({
             <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
             {trText(lang, 'ui.promise_to_pay_today')}
           </h3>
-          {pendingPromises.length > 3 && (
-            <button
-              type="button"
-              className="icon-btn"
-              style={{ width: 30, height: 30 }}
-              aria-expanded={promisesExpanded}
-              aria-label={
-                promisesExpanded
-                  ? trText(lang, 'ui.show_less')
-                  : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
-              }
-              title={
-                promisesExpanded
-                  ? trText(lang, 'ui.show_less')
-                  : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
-              }
-              onClick={() => setPromisesExpanded((v) => !v)}
-            >
-              {promisesExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
-            </button>
-          )}
         </div>
         {pendingPromises.length === 0 ? (
           <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
@@ -680,6 +661,7 @@ export default function DashboardView({
             </div>
           </>
         ) : (
+          <>
           <div
             className="stack stack-gap-2"
             style={{
@@ -718,6 +700,30 @@ export default function DashboardView({
               );
             })}
           </div>
+          {pendingPromises.length > 3 && (
+            <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 30, height: 30 }}
+                aria-expanded={promisesExpanded}
+                aria-label={
+                  promisesExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+                }
+                title={
+                  promisesExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+                }
+                onClick={() => setPromisesExpanded((v) => !v)}
+              >
+                {promisesExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+              </button>
+            </div>
+          )}
+          </>
         )}
       </Card>
     </Stagger>
