@@ -1477,7 +1477,7 @@ export default function App() {
           )}
           {activeTab === 'branches' && (
             <RequirePermission module="settings" action="view" checkModule={false} lang={lang}>
-              <WorkspaceSettingsView lang={lang} section="branches" />
+              <WorkspaceSettingsView lang={lang} section="branches" onBack={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')} />
             </RequirePermission>
           )}
           {activeTab === 'audit' && (
@@ -1490,7 +1490,7 @@ export default function App() {
               <PlatformSystemSettingsView lang={lang} dbEngine={dbEngine} />
             ) : (
               <RequirePermission module="settings" action="view" lang={lang}>
-                <WorkspaceSettingsView lang={lang} section="settings" />
+                <WorkspaceSettingsView lang={lang} section="settings" onBack={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')} />
               </RequirePermission>
             )
           )}

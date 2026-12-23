@@ -5,7 +5,9 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangle, RefreshCw } from './icons';
 import { apiFetch, getTabCache, setTabCache } from '../api/client';
-import { translations, formatPaymentMode } from '../i18n/translations';
+import { translations, formatPaymentMode, trText } from '../i18n/translations';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { ScreenHeader } from './ScreenHeader';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
 import { toast } from 'sonner';
@@ -44,10 +46,13 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     setTextQuery(searchQuery);
   }, [searchQuery]);
 
+  // Debounced so typing does not refilter/repaginate on every keystroke.
+  const debouncedTextQuery = useDebouncedValue(textQuery, 300);
+
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     setPage(1);
-  }, [textQuery]);
+  }, [debouncedTextQuery]);
 
   // Reverse modal state
   const [reverseTarget, setReverseTarget] = useState(null);
@@ -102,14 +107,14 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
 
   const filtered = useMemo(() => {
     const byMode = mode === 'all' ? payments : payments.filter((p) => p.payment_mode === mode);
-    const q = textQuery.trim().toLowerCase();
+    const q = debouncedTextQuery.trim().toLowerCase();
     if (!q) return byMode;
     return byMode.filter((p) =>
       `${p.receipt_number || ''} ${p.loan_number || ''} ${p.customer_name || ''} ${p.phone || ''}`
         .toLowerCase()
         .includes(q)
     );
-  }, [payments, mode, textQuery]);
+  }, [payments, mode, debouncedTextQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice(0, visibleCount);
@@ -231,6 +236,17 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.payments}</h1>
       </div>
+      {/* Collections search header: sticky pill bound to the same textQuery
+          the global topbar search syncs into (single filter state). */}
+      <ScreenHeader
+        variant="search"
+        className="col-12"
+        value={textQuery}
+        onChange={setTextQuery}
+        placeholder={trText(lang, 'ui.search_placeholder')}
+        searchLabel={trText(lang, 'ui.search')}
+        clearLabel={trText(lang, 'ui.clear_search')}
+      />
       {/* Summary tiles */}
       <div className="col-4 stat-tile">
         <span className="stat-tile-label">{pt.totalCollected}</span>

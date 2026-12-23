@@ -22,6 +22,7 @@ import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trF
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
+import { ScreenHeader } from './ScreenHeader';
 
 const PAGE_SIZE = 8;
 
@@ -246,21 +247,19 @@ export default function LoansView({
 
   return (
     <div className="stack stack-gap-4 loans-view-shell">
-      <div className="page-head" style={{ marginBottom: 0 }}>
-        <h1 className="tamil-text">{t.nav.loans}</h1>
-      </div>
-      {/* Filter Bar */}
-      <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
-        <div className="row row-between row-wrap row-gap-3">
-          <SegmentedControl options={filterOptions} value={status} onChange={setStatus} />
-          {can('loans', 'create') && (
-            <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
-              <Plus size={16} strokeWidth={2} />
-              {t.actions.createLoan}
-            </Button>
-          )}
-        </div>
-      </Card>
+      {/* Adaptive header: large collapsing title + sticky status tabs.
+          Search stays in the global topbar (no inline pill here). */}
+      <ScreenHeader
+        variant="collapsing"
+        title={trText(lang, 'ui.loan_portfolio')}
+        tabs={{ options: filterOptions, value: status, onChange: setStatus }}
+        action={can('loans', 'create') ? (
+          <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
+            <Plus size={16} strokeWidth={2} />
+            {t.actions.createLoan}
+          </Button>
+        ) : null}
+      />
 
       {/* Master-Detail Split Layout */}
       <div className="split-layout">

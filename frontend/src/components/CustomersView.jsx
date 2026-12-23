@@ -1,4 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { ScreenHeader } from './ScreenHeader';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
@@ -8,7 +10,7 @@ import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client'
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState, ProgressBar, Money } from './ui/primitives';
+import { Skeleton, EmptyState, ProgressBar, Money, Avatar } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, searchQuery, onSearchQueryChange }) {
@@ -23,6 +25,24 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   const debouncedSearch = useDebouncedValue(search, 300);
   const [loading, setLoading] = useState(() => !cachedCustomers);
   const [detail, setDetail] = useState(null);
+  const [detailMenuOpen, setDetailMenuOpen] = useState(false);
+  const detailMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!detail) setDetailMenuOpen(false);
+  }, [detail]);
+
+  useEffect(() => {
+    if (!detailMenuOpen) return undefined;
+    detailMenuRef.current?.querySelector('button')?.focus();
+    function onPointerDown(event) {
+      if (detailMenuRef.current && !detailMenuRef.current.contains(event.target)) {
+        setDetailMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [detailMenuOpen]);
   const [reasonAction, setReasonAction] = useState(null); // { mode: 'delete' | 'deactivate' | 'reactivate', customer }
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
@@ -371,96 +391,144 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
 
       {/* Customer 360 Ledger Modal — hidden while a child dialog is open so forms never stack */}
       {detail && !editTarget && !portalCreds && !reasonAction && (
-        <FpDialog open onOpenChange={(open) => { if (!open) { setDetail(null); } }} className="modal modal-lg">
+        <FpDialog
+          open
+          onOpenChange={(open) => { if (!open) { setDetail(null); } }}
+          onEscapeKeyDown={(event) => {
+            // First Escape closes the overflow menu only; second closes modal.
+            if (detailMenuOpen) {
+              event.preventDefault();
+              setDetailMenuOpen(false);
+            }
+          }}
+          className="modal modal-lg"
+        >
           
-            <div className="modal-header">
-              <div>
-                <h2 className="modal-title flex items-center gap-2 flex-wrap">
-                  <span>{detail.customer.full_name}</span>
-                  {(() => {
-                    const kycStatus = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
-                    if (kycStatus === 'verified') {
-                      return <Badge className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</Badge>;
+                        <ScreenHeader
+              variant="centered"
+              titleAs="h2"
+              className="modal-header sh-centered--bare"
+              title={trText(lang, 'ui.customer_details')}
+              onBack={() => setDetail(null)}
+              backLabel={trText(lang, 'ui.close')}
+              action={(canEditCustomer || canDeleteCustomer) ? (
+                <div
+                  className="sh-overflow-wrap"
+                  ref={detailMenuRef}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                      event.stopPropagation();
+                      setDetailMenuOpen(false);
                     }
-                    if (kycStatus === 'rejected') {
-                      return <Badge className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</Badge>;
-                    }
-                    return <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</Badge>;
-                  })()}
-                </h2>
-                <div className="modal-subtitle tamil-text">
-                  {detail.customer.tamil_name ? `${detail.customer.tamil_name} • ` : ''}
-                  {detail.customer.customer_code} • {detail.customer.phone}
-                  {' • '}
-                  {trText(lang, 'ui.trust_2')}{' '}
-                  {detail.customer.trust_score === null || detail.customer.trust_score === undefined
-                    ? (trText(lang, 'ui.new'))
-                    : `${detail.customer.trust_score}/100`}
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="sh-icon-btn"
+                    aria-haspopup="menu"
+                    aria-expanded={detailMenuOpen}
+                    aria-label={trText(lang, 'ui.more')}
+                    onClick={() => setDetailMenuOpen((open) => !open)}
+                  >
+                    <MoreHorizontal size={20} aria-hidden="true" />
+                  </button>
+                  {detailMenuOpen && (
+                    <div className="sh-overflow-menu dropdown-menu" role="menu">
+                      {canEditCustomer && (
+                        <Button
+                          type="button"
+                          className="btn btn-secondary btn-sm dropdown-item"
+                          style={{ justifyContent: 'flex-start' }}
+                          onClick={() => {
+                            setDetailMenuOpen(false);
+                            setEditTarget(detail.customer);
+                            setEditForm({
+                              full_name: detail.customer.full_name || '',
+                              tamil_name: detail.customer.tamil_name || '',
+                              phone: detail.customer.phone || '',
+                              city: detail.customer.city || '',
+                              address: detail.customer.address || '',
+                              notes: detail.customer.notes || '',
+                            });
+                            setEditError('');
+                          }}
+                        >
+                          <Pencil size={14} />
+                          {trText(lang, 'ui.edit')}
+                        </Button>
+                      )}
+                      {canDeleteCustomer && detail.customer.can_hard_delete === true && (
+                        <Button
+                          type="button"
+                          className="btn btn-secondary btn-sm dropdown-item"
+                          style={{ justifyContent: 'flex-start', color: 'var(--danger)' }}
+                          onClick={() => {
+                            setDetailMenuOpen(false);
+                            setReasonAction({ mode: 'delete', customer: detail.customer });
+                            setDeleteError('');
+                          }}
+                        >
+                          <Trash2 size={14} />
+                          {trText(lang, 'ui.delete')}
+                        </Button>
+                      )}
+                      {canDeleteCustomer && detail.customer.can_hard_delete === false && (
+                        <Button
+                          type="button"
+                          className="btn btn-secondary btn-sm dropdown-item"
+                          style={{ justifyContent: 'flex-start' }}
+                          title={trText(lang, 'ui.has_loan_payment_history_deactivate_instead_of_d')}
+                          onClick={() => {
+                            setDetailMenuOpen(false);
+                            const active = detail.customer.is_active !== false;
+                            setReasonAction({
+                              mode: active ? 'deactivate' : 'reactivate',
+                              customer: detail.customer,
+                            });
+                            setDeleteError('');
+                          }}
+                        >
+                          {detail.customer.is_active !== false ? <UserX size={14} /> : <UserCheck size={14} />}
+                          {detail.customer.is_active !== false
+                            ? (trText(lang, 'ui.deactivate'))
+                            : (trText(lang, 'ui.reactivate'))}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-              <div className="row row-gap-2">
-                {canEditCustomer && (
-                  <Button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setEditTarget(detail.customer);
-                      setEditForm({
-                        full_name: detail.customer.full_name || '',
-                        tamil_name: detail.customer.tamil_name || '',
-                        phone: detail.customer.phone || '',
-                        city: detail.customer.city || '',
-                        address: detail.customer.address || '',
-                        notes: detail.customer.notes || '',
-                      });
-                      setEditError('');
-                    }}
-                  >
-                    <Pencil size={14} />
-                    {trText(lang, 'ui.edit')}
-                  </Button>
-                )}
-                {canDeleteCustomer && detail.customer.can_hard_delete === true && (
-                  <Button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ color: 'var(--danger)' }}
-                    onClick={() => {
-                      setReasonAction({ mode: 'delete', customer: detail.customer });
-                      setDeleteError('');
-                    }}
-                  >
-                    <Trash2 size={14} />
-                    {trText(lang, 'ui.delete')}
-                  </Button>
-                )}
-                {canDeleteCustomer && detail.customer.can_hard_delete === false && (
-                  <Button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    title={
-                      trText(lang, 'ui.has_loan_payment_history_deactivate_instead_of_d')
-                    }
-                    onClick={() => {
-                      const active = detail.customer.is_active !== false;
-                      setReasonAction({
-                        mode: active ? 'deactivate' : 'reactivate',
-                        customer: detail.customer,
-                      });
-                      setDeleteError('');
-                    }}
-                  >
-                    {detail.customer.is_active !== false ? <UserX size={14} /> : <UserCheck size={14} />}
-                    {detail.customer.is_active !== false
-                      ? (trText(lang, 'ui.deactivate'))
-                      : (trText(lang, 'ui.reactivate'))}
-                  </Button>
-                )}
-                <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setDetail(null)} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></Button>
-              </div>
-            </div>
+              ) : null}
+            />
 
-            <h3 className="text-lg" style={{ margin: '12px 0 8px' }}>
+            <ScreenHeader
+              variant="profile"
+              avatar={<Avatar name={detail.customer.full_name} />}
+              name={detail.customer.full_name}
+              subtitle={[detail.customer.tamil_name, detail.customer.phone, detail.customer.city].filter(Boolean).join(' • ')}
+              badge={(() => {
+                const kycStatus = detail.customer.kyc_status || (detail.customer.kyc_verified ? 'verified' : 'pending');
+                if (kycStatus === 'verified') {
+                  return <Badge className="badge badge-dot badge-active">{trText(lang, 'ui.kyc_verified_2')}</Badge>;
+                }
+                if (kycStatus === 'rejected') {
+                  return <Badge className="badge badge-dot badge-overdue">{trText(lang, 'ui.kyc_rejected_2')}</Badge>;
+                }
+                return <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.kyc_pending')}</Badge>;
+              })()}
+              stats={[
+                { value: detail.loans.length, label: trText(lang, 'ui.loans') },
+                { value: formatINR(detail.loans.reduce((sum, l) => sum + Number(l.principal_amount || 0), 0)) },
+                {
+                  value: detail.customer.trust_score === null || detail.customer.trust_score === undefined
+                    ? trText(lang, 'ui.new')
+                    : `${detail.customer.trust_score}/100`,
+                  label: trText(lang, 'ui.trust_2'),
+                },
+              ]}
+            />
+
+
+<h3 className="text-lg" style={{ margin: '12px 0 8px' }}>
               {trText(lang, 'ui.loans')} ({detail.loans.length})
             </h3>
             <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ marginBottom: 18, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
