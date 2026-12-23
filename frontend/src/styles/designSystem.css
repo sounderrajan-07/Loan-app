@@ -7026,3 +7026,114 @@ html, body {
 .landing-credit-card--front { transform: rotate(-7deg) rotateY(var(--hero-tilt-x)) rotateX(var(--hero-tilt-y)) translateZ(22px); transition: transform 220ms ease-out; }
 .landing-credit-card--back { transform: rotate(12deg) rotateY(calc(var(--hero-tilt-x) * -.65)) rotateX(calc(var(--hero-tilt-y) * -.65)) translateZ(-20px); transition: transform 260ms ease-out; }
 @media (prefers-reduced-motion: reduce) { .landing-ribbon-track,.landing-credit-card--front,.landing-credit-card--back { animation: none; transition: none; } }
+
+/* ---------------------------------------------------------------------------
+   MOBILE FLAT CANVAS & FLOATING CARDS (<= 768px only; desktop >768px unchanged)
+--------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .app-shell:not(.portal-shell) {
+    padding: 0 0 calc(env(safe-area-inset-bottom, 0px));
+    row-gap: 0;
+  }
+
+  .app-shell:not(.portal-shell) > .topbar {
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Flatten outer main-area shell on mobile so cards float directly on the ambient canvas */
+  .app-shell:not(.portal-shell) > .main-area,
+  .app-shell:not(.portal-shell) > .main-area.sidebar-collapsed,
+  .app-shell:not(.portal-shell) > .main-area.dashboard-shell,
+  .dark .app-shell:not(.portal-shell) > .main-area,
+  .dark .app-shell:not(.portal-shell) > .main-area.dashboard-shell,
+  [data-theme="dark"] .app-shell:not(.portal-shell) > .main-area,
+  [data-theme="dark"] .app-shell:not(.portal-shell) > .main-area.dashboard-shell {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  /* Single page-level 14px horizontal gutter + bottom nav clearance */
+  .app-shell:not(.portal-shell) > .main-area > .workspace,
+  .app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
+  .app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+    overflow-x: hidden;
+  }
+
+  /* Flatten outer card-flush wrappers enclosing mobile card lists */
+  .card.card-flush:has(.card-list, .audit-mobile-list, .mobile-card-list),
+  .dark .card.card-flush:has(.card-list, .audit-mobile-list, .mobile-card-list),
+  [data-theme="dark"] .card.card-flush:has(.card-list, .audit-mobile-list, .mobile-card-list) {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .card.card-flush:has(.card-list, .audit-mobile-list, .mobile-card-list) > .card-header {
+    padding: 0 2px 10px;
+    border-bottom: none;
+    background: transparent;
+  }
+
+  .card-list,
+  .audit-mobile-list,
+  .mobile-card-list {
+    padding: 0;
+    gap: 12px;
+  }
+
+  .card-list .audit-mobile-card,
+  .audit-mobile-list .audit-mobile-card,
+  .mobile-card-list .list-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px 16px;
+    box-shadow: var(--fp-frost-card-shadow);
+  }
+
+  .dark .card-list .audit-mobile-card,
+  .dark .audit-mobile-list .audit-mobile-card,
+  .dark .mobile-card-list .list-item,
+  [data-theme="dark"] .card-list .audit-mobile-card,
+  [data-theme="dark"] .audit-mobile-list .audit-mobile-card,
+  [data-theme="dark"] .mobile-card-list .list-item {
+    background: var(--fp-frost-card-bg);
+    border-color: var(--fp-frost-card-border);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Flatten Loans split-layout wrappers on mobile */
+  .split-layout {
+    gap: 12px;
+  }
+
+  .split-list {
+    gap: 12px;
+    padding: 0 0 16px;
+  }
+
+  .split-detail:not(.split-detail-mobile-fullscreen) {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen {
+    background: var(--bg-main);
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+}

@@ -137,7 +137,8 @@ Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`,
 - **Bottom Navigation (`.mobile-bottom-nav`)** displays the first 4 permitted `navItems` plus a **More** trigger when `navItems.length > 4`.
 - **More Sheet:** Renders `<FpSheet>` (Vaul bottom sheet) listing `navItems.slice(4)`.
 - **No mobile sidebar drawer button in staff shell:** `.mobile-menu-btn` is forced to `display: none !important` at `@media (max-width: 768px)` (`designSystem.css:3671`), even though legacy `sidebarOpen` / `mobile-menu-btn` JSX remains in `App.jsx` (and `CustomerPortalView.jsx`, where hiding `.mobile-menu-btn` prevents opening the portal sidebar on mobile!).
-- **Topbar:** 64px sticky rounded bottom (`border-radius: 0 0 20px 20px`), compact logo, `EN | த` toggle, Row 2 mobile search pill, plus context-aware floating action button (`.mobile-fab-wrap` / `.fab-btn`).
+- **Topbar:** 64px single-row header (`flex-wrap: nowrap`), compact logo mark (`< 480px`), search icon button opening full-screen search overlay, notification bell, and profile avatar, plus context-aware floating action button (`.mobile-fab-wrap` / `.fab-btn`).
+- **Flat-Canvas Floating Cards (`<= 768px`):** Outer `.main-area`, `.card.card-flush:has(.card-list, .audit-mobile-list, .mobile-card-list)`, and `.split-detail` wrappers are flattened (`background: transparent; border: none; box-shadow: none; padding: 0;`) so individual cards float directly on the ambient canvas with a single `14px` horizontal gutter and `12px` vertical gap.
 
 ### Key CSS Breakpoints Verified in `designSystem.css`
 - **Desktop/Wide:** `min-width: 1600px`, `min-width: 1536px`, `min-width: 1101px`, `min-width: 1025px`, `min-width: 1024px`.
