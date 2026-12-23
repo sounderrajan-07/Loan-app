@@ -8022,3 +8022,14 @@ html, body {
     transition: none;
   }
 }
+
+/* Loan Portfolio pills in the sticky bar keep natural pill proportions on
+   mobile (the <=480px equal-width squeeze must not collapse short labels
+   like "All" into tall ovals). Standalone segmented controls elsewhere
+   keep the original <=480px behavior. */
+@media (max-width: 768px) {
+  .sh-bar .segmented-btn {
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+}
