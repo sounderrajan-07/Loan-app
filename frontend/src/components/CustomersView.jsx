@@ -4,8 +4,9 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, isAbortError } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState, ProgressBar, Money } from './ui/primitives';
 import ReasonModal from './ReasonModal';
@@ -14,7 +15,8 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   const { can, user, isReadOnlyMode } = useWorkspace();
   const t = translations[lang];
   const [customers, setCustomers] = useState([]);
-  const [search, setSearchState] = useState('');
+  const [search, setSearchState] = useState(() => searchQuery ?? '');
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState(null);
   const [reasonAction, setReasonAction] = useState(null); // { mode: 'delete' | 'deactivate' | 'reactivate', customer }
@@ -66,27 +68,29 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   }
 
   useEffect(() => {
-    loadCustomers();
-  }, [refreshKey]);
-
-  // Mobile header search drives the same server search (debounced).
-  useEffect(() => {
-    if (searchQuery === undefined) return undefined;
-    const timer = setTimeout(() => {
+    if (searchQuery !== undefined && searchQuery !== search) {
       setSearchState(searchQuery);
-      loadCustomers(searchQuery);
-    }, 300);
-    return () => clearTimeout(timer);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
 
-  async function loadCustomers(q = search) {
+  useEffect(() => {
+    const controller = new AbortController();
+    loadCustomers(debouncedSearch, controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch, refreshKey]);
+
+  async function loadCustomers(q = debouncedSearch, signal) {
     setLoading(true);
     try {
-      const data = await apiFetch(`/customers${q ? `?search=${encodeURIComponent(q)}` : ''}`);
-      setCustomers(data);
+      const data = await apiFetch(`/customers${q ? `?search=${encodeURIComponent(q)}` : ''}`, { signal });
+      if (!signal?.aborted) setCustomers(data);
+    } catch (err) {
+      if (isAbortError(err)) return;
+      throw err;
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 

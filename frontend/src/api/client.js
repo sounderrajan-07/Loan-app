@@ -37,6 +37,10 @@ export function setActiveManagedOrg(org) {
   }
 }
 
+export function isAbortError(err) {
+  return Boolean(err && (err.name === 'AbortError' || err.code === 'ABORT_ERR'));
+}
+
 export async function apiFetch(path, options = {}) {
   const token = getToken();
   const managedOrg = getActiveManagedOrg();
@@ -50,6 +54,7 @@ export async function apiFetch(path, options = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
+    signal: options.signal,
   });
 
   if (res.status === 401) {

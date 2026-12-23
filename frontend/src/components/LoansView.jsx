@@ -18,9 +18,10 @@ import {
   X,
   AlertTriangle,
 } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, isAbortError } from '../api/client';
 import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trFormat } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 
@@ -57,11 +58,12 @@ export default function LoansView({
   const [savingLoanEdit, setSavingLoanEdit] = useState(false);
   const [loans, setLoans] = useState([]);
   const [status, setStatus] = useState('all');
-  const [search, setSearchState] = useState('');
+  const [search, setSearchState] = useState(() => searchQuery ?? '');
   const setSearch = (value) => {
     setSearchState(value);
     onSearchQueryChange?.(value);
   };
+  const debouncedSearch = useDebouncedValue(search, 300);
   const [loading, setLoading] = useState(true);
   const [selectedLoanId, setSelectedLoanId] = useState(null);
   const [selectedLoanDetail, setSelectedLoanDetail] = useState(null);
@@ -76,51 +78,67 @@ export default function LoansView({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
-    loadLoans();
-  }, [status, refreshKey]);
-
-  // Mobile header search drives the same server search (debounced).
-  useEffect(() => {
-    if (searchQuery === undefined) return undefined;
-    const timer = setTimeout(() => {
+    if (searchQuery !== undefined && searchQuery !== search) {
       setSearchState(searchQuery);
-      loadLoans(searchQuery);
-    }, 300);
-    return () => clearTimeout(timer);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchQuery]);
 
-  async function loadLoans(customSearch = search) {
+  useEffect(() => {
+    const controller = new AbortController();
+    loadLoans(debouncedSearch, controller.signal);
+    return () => controller.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, debouncedSearch, refreshKey]);
+
+  useEffect(() => {
+    if (!selectedLoanId) {
+      setSelectedLoanDetail(null);
+      setDetailLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    fetchDetail(selectedLoanId, controller.signal);
+    return () => controller.abort();
+  }, [selectedLoanId]);
+
+  async function loadLoans(customSearch = debouncedSearch, signal) {
     setLoading(true);
     try {
       const qs = new URLSearchParams();
       if (status !== 'all') qs.set('status', status);
       if (customSearch) qs.set('search', customSearch);
-      const data = await apiFetch(`/loans?${qs.toString()}`);
+      const data = await apiFetch(`/loans?${qs.toString()}`, { signal });
+      if (signal?.aborted) return;
       setLoans(data);
       setVisibleCount(PAGE_SIZE);
       if (data.length > 0) {
         const keep = data.find((item) => item.id === selectedLoanId);
         const nextId = keep ? keep.id : data[0].id;
         setSelectedLoanId(nextId);
-        fetchDetail(nextId);
       } else {
         setSelectedLoanId(null);
         setSelectedLoanDetail(null);
       }
+    } catch (err) {
+      if (isAbortError(err)) return;
+      throw err;
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
-  async function fetchDetail(id) {
+  async function fetchDetail(id, signal) {
     if (!id) return;
     setDetailLoading(true);
     try {
-      const data = await apiFetch(`/loans/${id}`);
-      setSelectedLoanDetail(data);
+      const data = await apiFetch(`/loans/${id}`, { signal });
+      if (!signal?.aborted) setSelectedLoanDetail(data);
+    } catch (err) {
+      if (isAbortError(err)) return;
+      throw err;
     } finally {
-      setDetailLoading(false);
+      if (!signal?.aborted) setDetailLoading(false);
     }
   }
 
@@ -128,7 +146,6 @@ export default function LoansView({
     setSelectedLoanId(id);
     setDetailTab('schedule');
     setMobileDetailOpen(true);
-    fetchDetail(id);
   }
 
   const handledJumpRef = useRef(null);
