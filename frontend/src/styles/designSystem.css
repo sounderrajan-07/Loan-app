@@ -414,6 +414,68 @@ a { color: var(--primary); text-decoration: none; }
   background: var(--bg-main);
 }
 
+.app-shell:not(.portal-shell) {
+  flex-direction: column;
+}
+
+.app-shell:not(.portal-shell) > .topbar {
+  width: 100%;
+  margin: 0;
+  border-radius: 0;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px solid var(--fp-frost-chrome-border);
+  box-shadow: none;
+  padding: 0 20px;
+}
+
+.topbar-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.app-shell:not(.portal-shell) > .sidebar {
+  top: calc(var(--topbar-height) + 14px);
+  left: 14px;
+  bottom: 14px;
+  border-radius: 20px;
+  border: 1px solid var(--fp-frost-chrome-border);
+  box-shadow: var(--fp-glass-shell-shadow);
+  padding-top: var(--space-2);
+}
+
+.app-shell:not(.portal-shell) > .main-area {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  margin-left: calc(var(--sidebar-width) + 14px);
+}
+
+.app-shell:not(.portal-shell) > .main-area.sidebar-collapsed {
+  margin-left: calc(var(--sidebar-collapsed) + 14px);
+}
+
+@media (max-width: 1024px) {
+  .app-shell:not(.portal-shell) > .main-area,
+  .app-shell:not(.portal-shell) > .main-area.sidebar-collapsed {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell:not(.portal-shell) > .topbar {
+    height: auto;
+    min-height: 56px;
+    padding: 10px 14px;
+  }
+}
+
 /* --- Sidebar --- */
 .sidebar {
   width: var(--sidebar-width);

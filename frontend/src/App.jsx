@@ -877,35 +877,40 @@ export default function App() {
       />
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
-      {/* Sidebar */}
-      <aside
-        id="app-sidebar"
-        className={`sidebar ${sidebarOpen ? 'open' : ''} ${isDesktopCollapsed ? 'collapsed' : ''}`}
-        inert={isMobile && !sidebarOpen ? '' : undefined}
-        aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
-      >
-        <div className="sidebar-brand">
-          <div className="brand-lockup">
-            <div className="brand-mark">
-              {isDesktopCollapsed ? (
-                <FinanceProLogo variant="badge" size={32} />
-              ) : (
-                <FinanceProLogo variant="full" size={32} />
-              )}
+      {/* Docked Top Header */}
+      <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
+        <div className="topbar-left">
+          <button
+            className="mobile-menu-btn"
+            type="button"
+            onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={trText(lang, 'ui.toggle_navigation')}
+            aria-expanded={sidebarOpen}
+            aria-controls="app-sidebar"
+          >
+            <Menu size={19} strokeWidth={1.8} />
+          </button>
+          {loanDetailMobile && activeTab === 'loans' ? (
+            <div className="mobile-header-back">
+              <button
+                type="button"
+                aria-label={trText(lang, 'ui.back')}
+                onClick={() => setLoanDetailMobile(false)}
+              >
+                <ArrowLeftIcon size={20} />
+              </button>
+              <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
             </div>
-            <div className="brand-text">
-              {effectiveRole === 'auditor' && (
-                <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
-                  {trText(lang, 'ui.read_only')}
-                </span>
-              )}
-              <div className="brand-sub tamil-text">
-                {navRole === 'super_admin'
-                  ? `${trText(lang, 'ui.platform_console')} • ${BRAND.company}`
-                  : (organization?.name || t.brandSub)}
-              </div>
-            </div>
-          </div>
+          ) : (
+            <button
+              type="button"
+              className="topbar-brand-btn"
+              onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+              aria-label={trText(lang, 'ui.dashboard')}
+            >
+              <FinanceProLogo variant="full" size={28} />
+            </button>
+          )}
           <button
             type="button"
             className="sidebar-collapse-btn hide-mobile"
@@ -914,9 +919,335 @@ export default function App() {
             aria-expanded={!sidebarCollapsed}
             title={toggleLabel}
           >
-            <PanelLeft size={18} />
+            <PanelLeft size={17} />
           </button>
+          <span className="topbar-divider hide-mobile" aria-hidden="true" />
+          <div key={activeTab} className="topbar-title tamil-text hide-mobile">{activeNavLabel}</div>
+          <form
+            role="search"
+            className="topbar-search-desktop"
+            onSubmit={(e) => e.preventDefault()}
+          >
+            <SearchIcon size={16} className="topbar-search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              inputMode="search"
+              className="topbar-search-input"
+              value={mobileSearch}
+              onChange={(e) => setMobileSearch(e.target.value)}
+              placeholder={trText(lang, 'ui.search_placeholder')}
+              aria-label={trText(lang, 'ui.search')}
+            />
+            {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
+              <div className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
+                {quickResults.loans.map((l) => (
+                  <button
+                    key={`dloan-${l.id}`}
+                    type="button"
+                    className="mobile-search-result"
+                    onClick={() => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(l.loan_number);
+                      setActiveTab('loans');
+                      setQuickResults(null);
+                    }}
+                  >
+                    <span className="mobile-search-result-title tabular">{l.loan_number}</span>
+                    <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
+                  </button>
+                ))}
+                {quickResults.customers.map((c) => (
+                  <button
+                    key={`dcust-${c.id}`}
+                    type="button"
+                    className="mobile-search-result"
+                    onClick={() => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(c.full_name);
+                      setActiveTab('customers');
+                      setQuickResults(null);
+                    }}
+                  >
+                    <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
+                    <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </form>
         </div>
+
+        <div className="topbar-right">
+          {effectiveRole === 'auditor' && (
+            <span className="pill-meta hide-mobile" style={{ fontSize: 11 }}>
+              <Shield size={12} />
+              {trText(lang, 'ui.read_only_audit_mode')}
+            </span>
+          )}
+          <div className="topbar-utility-group">
+            {/* Notifications */}
+            <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="icon-btn topbar-control"
+                  aria-label={trText(lang, 'ui.notifications')}
+                  aria-haspopup="true"
+                  aria-expanded={notifOpen}
+                >
+                  <BellIcon size={18} />
+                  {notifications.length > 0 && <span className="icon-btn-dot" />}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="dropdown-menu dropdown-menu--notif"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                avoidCollisions
+              >
+                <DropdownMenuLabel className="dropdown-header">
+                  {trText(lang, 'ui.notifications')}
+                </DropdownMenuLabel>
+                {notifications.length === 0 && (
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+                    {trText(lang, 'ui.all_clear_no_alerts')}
+                  </DropdownMenuItem>
+                )}
+                {notifications.map((n) => (
+                  <DropdownMenuItem
+                    key={n.id}
+                    className="dropdown-item"
+                    style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+                  >
+                    <div className="row row-gap-2">
+                      <span
+                        className="chart-legend-dot"
+                        style={{
+                          background:
+                            n.tone === 'danger'
+                              ? 'var(--danger)'
+                              : n.tone === 'warning'
+                                ? 'var(--warning)'
+                                : 'var(--primary)',
+                        }}
+                      />
+                      <span className="font-semibold text-sm tamil-text">{n.title}</span>
+                    </div>
+                    <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+                      {n.desc}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
+            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
+
+            {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
+            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+              <span className="lang-toggle-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                onClick={() => setLang('en')}
+                aria-label={trText(lang, 'ui.switch_to_english')}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                onClick={() => setLang('ta')}
+                aria-label={trText(lang, 'ui.switch_to_tamil')}
+                aria-pressed={isTamil(lang)}
+              >
+                <span className="hide-mobile">தமிழ்</span>
+                <span className="show-mobile">த</span>
+              </button>
+            </div>
+          </div>
+
+          <span className="topbar-divider hide-mobile" aria-hidden="true" />
+
+          {/* Profile menu */}
+          <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="profile-chip topbar-profile"
+                aria-label={trText(lang, 'ui.account_menu')}
+                aria-haspopup="true"
+                aria-expanded={profileOpen}
+                title={user.name}
+              >
+                <Avatar name={user.name} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="dropdown-menu dropdown-menu--profile"
+              align="end"
+              sideOffset={8}
+              collisionPadding={16}
+              avoidCollisions
+            >
+                <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                  <span className="font-semibold text-md">{user.name}</span>
+                  <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
+                  <span className="grow" />
+                  <span className="pill-meta pill-meta-primary">{user.role}</span>
+                </DropdownMenuItem>
+                {operatingMode !== 'solo' && user.branch_name && (
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
+                    <span className="grow" />
+                    <span className="pill-meta">{user.branch_name}</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
+                  <span className="grow" />
+                  <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <div className="profile-lang-row">
+                  <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
+                  <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                      onClick={() => setLang('en')}
+                      aria-label={trText(lang, 'ui.switch_to_english')}
+                      aria-pressed={lang === 'en'}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                      onClick={() => setLang('ta')}
+                      aria-label={trText(lang, 'ui.switch_to_tamil')}
+                      aria-pressed={isTamil(lang)}
+                    >
+                      தமிழ்
+                    </button>
+                  </div>
+                </div>
+                <div className="menu-label">{trText(lang, 'ui.theme')}</div>
+                <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
+                    onClick={() => setTheme('light')}
+                  >
+                    <Sun size={13} />
+                    <span>{trText(lang, 'ui.light')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
+                    onClick={() => setTheme('dark')}
+                  >
+                    <Moon size={13} />
+                    <span>{trText(lang, 'ui.dark')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
+                    onClick={() => setTheme('system')}
+                  >
+                    <Monitor size={13} />
+                    <span>{trText(lang, 'ui.system_2')}</span>
+                  </button>
+                </div>
+                {can('settings', 'view') && (
+                  <>
+                    <DropdownMenuSeparator className="dropdown-divider" />
+                    <DropdownMenuItem
+                      className="dropdown-item"
+                      onClick={() => setActiveTab('settings')}
+                    >
+                      <Settings size={14} />
+                      {trText(lang, 'ui.account_settings')}
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
+                  <LogOut size={18} />
+                  {t.actions.signOut}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        {/* Mobile search pill (Row 2, < 768px only) */}
+        <div className="mobile-search-row">
+          <form role="search" onSubmit={(e) => e.preventDefault()} className="mobile-search-form">
+            <SearchIcon size={18} className="mobile-search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              inputMode="search"
+              className="mobile-search-input"
+              value={mobileSearch}
+              onChange={(e) => setMobileSearch(e.target.value)}
+              placeholder={trText(lang, 'ui.search_placeholder')}
+              aria-label={trText(lang, 'ui.search')}
+            />
+          </form>
+          {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
+            <div className="mobile-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
+              {quickResults.loans.map((l) => (
+                <button
+                  key={`loan-${l.id}`}
+                  type="button"
+                  className="mobile-search-result"
+                  onClick={() => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(l.loan_number);
+                    setActiveTab('loans');
+                    setQuickResults(null);
+                  }}
+                >
+                  <span className="mobile-search-result-title tabular">{l.loan_number}</span>
+                  <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
+                </button>
+              ))}
+              {quickResults.customers.map((c) => (
+                <button
+                  key={`cust-${c.id}`}
+                  type="button"
+                  className="mobile-search-result"
+                  onClick={() => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(c.full_name);
+                    setActiveTab('customers');
+                    setQuickResults(null);
+                  }}
+                >
+                  <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
+                  <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Floating Desktop Sidebar (no logo) */}
+      <aside
+        id="app-sidebar"
+        className={`sidebar ${sidebarOpen ? 'open' : ''} ${isDesktopCollapsed ? 'collapsed' : ''}`}
+        inert={isMobile && !sidebarOpen ? '' : undefined}
+        aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
+      >
 
         <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
           <div className="nav-group-label">
@@ -1057,350 +1388,6 @@ export default function App() {
 
       {/* Main Content */}
       <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''} ${activeTab === 'dashboard' ? 'dashboard-shell' : ''}`}>
-        <motion.header animate={{ scale: topbarScrolled && !reducedMotion ? 0.995 : 1 }} transition={motionTransition(reducedMotion, TWEEN.fast)} className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
-          <div className="topbar-left">
-            <button
-              className="mobile-menu-btn"
-              type="button"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label={trText(lang, 'ui.toggle_navigation')}
-              aria-expanded={sidebarOpen}
-              aria-controls="app-sidebar"
-            >
-              <Menu size={19} strokeWidth={1.8} />
-            </button>
-            {loanDetailMobile && activeTab === 'loans' ? (
-              <div className="mobile-header-back">
-                <button
-                  type="button"
-                  aria-label={trText(lang, 'ui.back')}
-                  onClick={() => setLoanDetailMobile(false)}
-                >
-                  <ArrowLeftIcon size={20} />
-                </button>
-                <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
-              </div>
-            ) : (
-              <FinanceProLogo variant="full" size={28} className="mobile-header-logo" />
-            )}
-            <div key={activeTab} className="topbar-title tamil-text">{activeNavLabel}</div>
-            <form
-              role="search"
-              className="topbar-search-desktop"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <SearchIcon size={16} className="topbar-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                inputMode="search"
-                className="topbar-search-input"
-                value={mobileSearch}
-                onChange={(e) => setMobileSearch(e.target.value)}
-                placeholder={trText(lang, 'ui.search_placeholder')}
-                aria-label={trText(lang, 'ui.search')}
-              />
-              {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-                <div className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-                  {quickResults.loans.map((l) => (
-                    <button
-                      key={`dloan-${l.id}`}
-                      type="button"
-                      className="mobile-search-result"
-                      onClick={() => {
-                        skipSearchResetRef.current = true;
-                        setMobileSearch(l.loan_number);
-                        setActiveTab('loans');
-                        setQuickResults(null);
-                      }}
-                    >
-                      <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                      <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                    </button>
-                  ))}
-                  {quickResults.customers.map((c) => (
-                    <button
-                      key={`dcust-${c.id}`}
-                      type="button"
-                      className="mobile-search-result"
-                      onClick={() => {
-                        skipSearchResetRef.current = true;
-                        setMobileSearch(c.full_name);
-                        setActiveTab('customers');
-                        setQuickResults(null);
-                      }}
-                    >
-                      <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                      <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
-          </div>
-
-          <div className="topbar-right">
-            {effectiveRole === 'auditor' && (
-              <span className="pill-meta hide-mobile" style={{ fontSize: 11 }}>
-                <Shield size={12} />
-                {trText(lang, 'ui.read_only_audit_mode')}
-              </span>
-            )}
-            <div className="topbar-utility-group">
-              {/* Notifications */}
-              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="icon-btn topbar-control"
-                    aria-label={trText(lang, 'ui.notifications')}
-                    aria-haspopup="true"
-                    aria-expanded={notifOpen}
-                  >
-                    <BellIcon size={18} />
-                    {notifications.length > 0 && <span className="icon-btn-dot" />}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  className="dropdown-menu dropdown-menu--notif"
-                  align="end"
-                  sideOffset={8}
-                  collisionPadding={16}
-                  avoidCollisions
-                >
-                  <DropdownMenuLabel className="dropdown-header">
-                    {trText(lang, 'ui.notifications')}
-                  </DropdownMenuLabel>
-                  {notifications.length === 0 && (
-                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                      {trText(lang, 'ui.all_clear_no_alerts')}
-                    </DropdownMenuItem>
-                  )}
-                  {notifications.map((n) => (
-                    <DropdownMenuItem
-                      key={n.id}
-                      className="dropdown-item"
-                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
-                    >
-                      <div className="row row-gap-2">
-                        <span
-                          className="chart-legend-dot"
-                          style={{
-                            background:
-                              n.tone === 'danger'
-                                ? 'var(--danger)'
-                                : n.tone === 'warning'
-                                  ? 'var(--warning)'
-                                  : 'var(--primary)',
-                          }}
-                        />
-                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
-                      </div>
-                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
-                        {n.desc}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
-              <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
-
-              {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
-              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
-                <span className="lang-toggle-indicator" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                  onClick={() => setLang('en')}
-                  aria-label={trText(lang, 'ui.switch_to_english')}
-                  aria-pressed={lang === 'en'}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                  onClick={() => setLang('ta')}
-                  aria-label={trText(lang, 'ui.switch_to_tamil')}
-                  aria-pressed={isTamil(lang)}
-                >
-                  <span className="hide-mobile">தமிழ்</span>
-                  <span className="show-mobile">த</span>
-                </button>
-              </div>
-            </div>
-
-            <span className="topbar-divider hide-mobile" aria-hidden="true" />
-
-            {/* Profile menu */}
-            <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="profile-chip topbar-profile"
-                  aria-label={trText(lang, 'ui.account_menu')}
-                  aria-haspopup="true"
-                  aria-expanded={profileOpen}
-                  title={user.name}
-                >
-                  <Avatar name={user.name} />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="dropdown-menu dropdown-menu--profile"
-                align="end"
-                sideOffset={8}
-                collisionPadding={16}
-                avoidCollisions
-              >
-                  <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                    <span className="font-semibold text-md">{user.name}</span>
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
-                    <span className="grow" />
-                    <span className="pill-meta pill-meta-primary">{user.role}</span>
-                  </DropdownMenuItem>
-                  {operatingMode !== 'solo' && user.branch_name && (
-                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
-                      <span className="grow" />
-                      <span className="pill-meta">{user.branch_name}</span>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
-                    <span className="grow" />
-                    <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <div className="profile-lang-row">
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
-                    <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
-                      <button
-                        type="button"
-                        className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                        onClick={() => setLang('en')}
-                        aria-label={trText(lang, 'ui.switch_to_english')}
-                        aria-pressed={lang === 'en'}
-                      >
-                        EN
-                      </button>
-                      <button
-                        type="button"
-                        className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                        onClick={() => setLang('ta')}
-                        aria-label={trText(lang, 'ui.switch_to_tamil')}
-                        aria-pressed={isTamil(lang)}
-                      >
-                        தமிழ்
-                      </button>
-                    </div>
-                  </div>
-                  <div className="menu-label">{trText(lang, 'ui.theme')}</div>
-                  <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
-                      onClick={() => setTheme('light')}
-                    >
-                      <Sun size={13} />
-                      <span>{trText(lang, 'ui.light')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
-                      onClick={() => setTheme('dark')}
-                    >
-                      <Moon size={13} />
-                      <span>{trText(lang, 'ui.dark')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
-                      onClick={() => setTheme('system')}
-                    >
-                      <Monitor size={13} />
-                      <span>{trText(lang, 'ui.system_2')}</span>
-                    </button>
-                  </div>
-                  {can('settings', 'view') && (
-                    <>
-                      <DropdownMenuSeparator className="dropdown-divider" />
-                      <DropdownMenuItem
-                        className="dropdown-item"
-                        onClick={() => setActiveTab('settings')}
-                      >
-                        <Settings size={14} />
-                        {trText(lang, 'ui.account_settings')}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
-                    <LogOut size={18} />
-                    {t.actions.signOut}
-                  </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-
-          {/* Mobile search pill (Row 2, < 768px only) */}
-          <div className="mobile-search-row">
-            <form role="search" onSubmit={(e) => e.preventDefault()} className="mobile-search-form">
-              <SearchIcon size={18} className="mobile-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                inputMode="search"
-                className="mobile-search-input"
-                value={mobileSearch}
-                onChange={(e) => setMobileSearch(e.target.value)}
-                placeholder={trText(lang, 'ui.search_placeholder')}
-                aria-label={trText(lang, 'ui.search')}
-              />
-            </form>
-            {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-              <div className="mobile-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-                {quickResults.loans.map((l) => (
-                  <button
-                    key={`loan-${l.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(l.loan_number);
-                      setActiveTab('loans');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                    <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                  </button>
-                ))}
-                {quickResults.customers.map((c) => (
-                  <button
-                    key={`cust-${c.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(c.full_name);
-                      setActiveTab('customers');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                    <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </motion.header>
 
         <main ref={workspaceRef} className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''} ${activeTab === 'loans' ? 'workspace-loans' : ''}`}>
           {supportNotice && !isManagingTenant && (

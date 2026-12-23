@@ -128,9 +128,9 @@ Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`,
 ## 5. Layout & Responsive Architecture
 
 ### Authenticated Desktop Shell (`App.jsx`)
-- Fixed/collapsible left **Sidebar** (`--sidebar-width: 256px`, collapsed `--sidebar-collapsed: 64px`, persisted in `localStorage` as `financepro_sidebar_collapsed`). Shows tooltips (`.sidebar-collapsed-tooltip`) when collapsed.
-- Sticky **Topbar** (`--topbar-height: 56px`): active page title, desktop inline search pill (quick-jumps to loans/customers), notification bell dropdown, desktop theme toggle, `EN | தமிழ்` `.fp-pill-rail--sm`, divider, and profile avatar dropdown (includes role/scope badges, language toggle, Light/Dark/System segmented control, settings link, and sign out).
-- Main workspace container (`.workspace` / `.workspace-dashboard`) renders RBAC-gated views plus a timed Support Access banner when a Super Admin enters a tenant workspace.
+- **Docked Top Header (`.topbar`, `--topbar-height: 56px`):** Flush full-width header pinned at the top (`border-radius: 0`, `border-bottom: 1px solid var(--fp-frost-chrome-border)`), holding the clickable `<FinanceProLogo />` + sidebar collapse toggle (`PanelLeft`) on the left, active page title, desktop inline search pill, notification bell, theme toggle, `EN | தமிழ்` `.fp-pill-rail--sm`, and profile dropdown.
+- **Floating Desktop Sidebar (`.sidebar`, `> 768px`, no logo):** Detached floating panel positioned below the docked header (`top: calc(var(--topbar-height) + 14px)`, `left: 14px`, `bottom: 14px`, `border-radius: 20px`), `--sidebar-width: 256px` / collapsed `--sidebar-collapsed: 64px` (persisted in `localStorage` as `financepro_sidebar_collapsed`) with internal `.sidebar-nav` scrolling and hover/focus tooltips when collapsed.
+- Main workspace container (`.workspace` / `.workspace-dashboard`) aligns to the right of the floating sidebar (`margin-left: calc(var(--sidebar-width) + 14px)` / `calc(var(--sidebar-collapsed) + 14px)`) and below the docked header, with `backdrop-filter: none` and `overflow-y: auto` (`scrollbar-gutter: stable`).
 - Keyboard shortcut: `Ctrl/Cmd + K` opens `<CommandPalette />`.
 
 ### Authenticated Mobile Shell (`<= 768px`)
