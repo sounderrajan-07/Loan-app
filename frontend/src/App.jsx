@@ -36,7 +36,7 @@ import {
   Wallet,
   PanelLeft,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
@@ -158,7 +158,10 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('financepro_sidebar_collapsed') === '1';
+      const saved = localStorage.getItem('financepro_sidebar_collapsed');
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+      return typeof window !== 'undefined' && window.innerWidth >= 900 && window.innerWidth < 1280;
     } catch {
       return false;
     }
@@ -171,6 +174,30 @@ export default function App() {
   const [loanJumpId, setLoanJumpId] = useState(null);
   const skipSearchResetRef = useRef(false);
   const workspaceRef = useRef(null);
+  const sidebarRef = useRef(null);
+  const mobileMenuBtnRef = useRef(null);
+  const tooltipTimerRef = useRef(null);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+        e.preventDefault();
+        setSidebarCollapsed((prev) => {
+          const next = !prev;
+          try {
+            localStorage.setItem('financepro_sidebar_collapsed', next ? '1' : '0');
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const toggleSidebarCollapsed = () => {
     setSidebarTooltip(null);
@@ -216,20 +243,45 @@ export default function App() {
     };
   }, [activeTab, user?.id]);
 
-  // Lock background scroll and close the drawer on Escape (mobile navigation).
+  // Lock background scroll, trap focus, close on Escape, and return focus (mobile drawer).
   useEffect(() => {
     if (!sidebarOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const focusTimer = requestAnimationFrame(() => {
+      const firstFocusable = sidebarRef.current?.querySelector('button, [href], [tabindex]:not([tabindex="-1"])');
+      firstFocusable?.focus();
+    });
     function onKeyDown(e) {
-      if (e.key === 'Escape') setSidebarOpen(false);
+      if (e.key === 'Escape') {
+        setSidebarOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && sidebarRef.current) {
+        const focusables = Array.from(sidebarRef.current.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
+      if (isMobile) {
+        requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
+      }
     };
-  }, [sidebarOpen]);
+  }, [sidebarOpen, isMobile]);
 
   // Mobile header search: reset per tab (unless a quick-result jump set it),
   // and clear the loan-detail back state when leaving Loans.
@@ -304,7 +356,7 @@ export default function App() {
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(max-width: 768px)');
+    const mq = window.matchMedia('(max-width: 899px)');
     const onChange = (e) => setIsMobile(e.matches);
     if (mq.addEventListener) mq.addEventListener('change', onChange);
     else mq.addListener(onChange);
@@ -340,7 +392,7 @@ export default function App() {
   const [commLoanId, setCommLoanId] = useState(null);
   const [commTone, setCommTone] = useState('polite');
   const [supportRemainingSec, setSupportRemainingSec] = useState(null);
-  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 899px)').matches : false));
 
   const fabRef = useRef(null);
 
@@ -795,19 +847,43 @@ export default function App() {
   const isDesktopCollapsed = !isMobile && sidebarCollapsed;
   const showSidebarTooltip = (e, label) => {
     if (!isDesktopCollapsed || !label) return;
+    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
     const rect = e.currentTarget.getBoundingClientRect();
-    setSidebarTooltip({
-      label,
-      top: rect.top + rect.height / 2,
-      left: rect.right + 10,
-    });
+    tooltipTimerRef.current = setTimeout(() => {
+      setSidebarTooltip({
+        label,
+        top: rect.top + rect.height / 2,
+        left: rect.right + 10,
+      });
+    }, 300);
   };
   const hideSidebarTooltip = () => {
+    if (tooltipTimerRef.current) {
+      clearTimeout(tooltipTimerRef.current);
+      tooltipTimerRef.current = null;
+    }
     if (sidebarTooltip) setSidebarTooltip(null);
   };
   const toggleLabel = sidebarCollapsed
     ? trText(lang, 'ui.expand_sidebar')
     : trText(lang, 'ui.collapse_sidebar');
+  const primarySectionLabel = navRole === 'super_admin'
+    ? trText(lang, 'ui.platform')
+    : navRole === 'auditor'
+      ? trText(lang, 'ui.audit_view')
+      : operatingMode === 'solo'
+        ? trText(lang, 'ui.lending')
+        : trText(lang, 'ui.operations');
+  const secondarySectionLabel = operatingMode === 'solo'
+    ? trText(lang, 'ui.system')
+    : trText(lang, 'ui.governance');
+  const roleSubtitle = effectiveRole === 'super_admin'
+    ? BRAND.company
+    : effectiveRole === 'business_owner'
+      ? trText(lang, 'ui.business_owner_role')
+      : effectiveRole === 'auditor'
+        ? trText(lang, 'ui.internal_auditor_role')
+        : (user.branch_name || user.role || '');
 
   return (
     <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
@@ -818,6 +894,7 @@ export default function App() {
       <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
         <div className="topbar-left">
           <button
+            ref={mobileMenuBtnRef}
             className="mobile-menu-btn"
             type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
@@ -1091,40 +1168,49 @@ export default function App() {
         </div>
       </header>
 
-      {/* Floating Desktop Sidebar (no logo) */}
+      {/* Floating Desktop Sidebar / Mobile Drawer */}
       <aside
+        ref={sidebarRef}
         id="app-sidebar"
         className={`sidebar ${sidebarOpen ? 'open' : ''} ${isDesktopCollapsed ? 'collapsed' : ''}`}
         inert={isMobile && !sidebarOpen ? '' : undefined}
         aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
       >
-        <div className="sidebar-toggle-row hide-mobile">
-          <button
-            type="button"
-            className="sidebar-collapse-btn"
-            onClick={toggleSidebarCollapsed}
-            onMouseEnter={(e) => showSidebarTooltip(e, toggleLabel)}
-            onMouseLeave={hideSidebarTooltip}
-            onFocus={(e) => showSidebarTooltip(e, toggleLabel)}
-            onBlur={hideSidebarTooltip}
-            aria-label={toggleLabel}
-            aria-expanded={!sidebarCollapsed}
-            title={toggleLabel}
-          >
-            <PanelLeft size={17} />
-          </button>
+        <div className="sidebar-header-row">
+          {!isDesktopCollapsed && groupedNav.core.length > 0 && (
+            <span className="nav-group-label tamil-text" title={primarySectionLabel}>
+              {primarySectionLabel}
+            </span>
+          )}
+          {isMobile ? (
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={() => setSidebarOpen(false)}
+              aria-label={trText(lang, 'ui.close')}
+            >
+              <X size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={toggleSidebarCollapsed}
+              onMouseEnter={(e) => showSidebarTooltip(e, toggleLabel)}
+              onMouseLeave={hideSidebarTooltip}
+              onFocus={(e) => showSidebarTooltip(e, toggleLabel)}
+              onBlur={hideSidebarTooltip}
+              aria-label={toggleLabel}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="app-sidebar"
+              title={toggleLabel}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+            </button>
+          )}
         </div>
 
         <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
-          <div className="nav-group-label">
-            {navRole === 'super_admin'
-              ? (trText(lang, 'ui.platform'))
-              : navRole === 'auditor'
-                ? (trText(lang, 'ui.audit_view'))
-                : operatingMode === 'solo'
-                  ? (trText(lang, 'ui.lending'))
-                  : (trText(lang, 'ui.operations'))}
-          </div>
           {groupedNav.core.map((item) => {
             const Icon = item.icon;
             return (
@@ -1144,8 +1230,8 @@ export default function App() {
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 <span className="nav-item-left relative">
-                  <Icon size={18} strokeWidth={1.7} />
-                  <span className="tamil-text">{item.label}</span>
+                  <span className="nav-item-icon"><Icon size={20} strokeWidth={1.7} /></span>
+                  <span className="nav-item-label tamil-text">{item.label}</span>
                 </span>
                 {item.badge && <span className="nav-badge">{item.badge}</span>}
               </button>
@@ -1153,12 +1239,14 @@ export default function App() {
           })}
 
           {groupedNav.ops.length > 0 && (
-            <>
-              <div className="nav-group-label mt-2">
-                {operatingMode === 'solo'
-                  ? trText(lang, 'ui.system')
-                  : trText(lang, 'ui.governance')}
-              </div>
+            <div className="nav-section">
+              {isDesktopCollapsed ? (
+                <div className="nav-section-divider" aria-hidden="true" />
+              ) : (
+                <div className="nav-group-label tamil-text" title={secondarySectionLabel}>
+                  {secondarySectionLabel}
+                </div>
+              )}
               {groupedNav.ops.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -1177,61 +1265,45 @@ export default function App() {
                     aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
-                <span className="nav-item-left relative">
-                      <Icon size={18} strokeWidth={1.7} />
-                      <span className="tamil-text">{item.label}</span>
+                    <span className="nav-item-left relative">
+                      <span className="nav-item-icon"><Icon size={20} strokeWidth={1.7} /></span>
+                      <span className="nav-item-label tamil-text">{item.label}</span>
                     </span>
                     {item.badge && <span className="nav-badge">{item.badge}</span>}
                   </button>
                 );
               })}
-            </>
+            </div>
           )}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-user-info">
-            {effectiveRole !== 'super_admin' && (
-              <div className="sidebar-footer-row">
-                <span className="pill-meta pill-meta-primary" style={{ fontSize: 10 }}>
-                  {trText(lang, MODE_LABEL_KEYS[operatingMode] || 'ui.mode_medium_business')}
-                </span>
-              </div>
-            )}
-            {effectiveRole === 'super_admin' ? (
-              <>
-                <div className="sidebar-user-name">{trText(lang, 'ui.platform_super_admin')}</div>
-                <div className="sidebar-user-meta">{BRAND.company}</div>
-              </>
-            ) : (
-              <>
-                <div className="sidebar-user-name">{user.name}</div>
-                <div className="sidebar-user-meta">
-                  {effectiveRole === 'business_owner'
-                    ? trText(lang, 'ui.business_owner_role')
-                    : effectiveRole === 'auditor'
-                      ? trText(lang, 'ui.internal_auditor_role')
-                      : (user.branch_name || user.role || '')}
-                </div>
-              </>
-            )}
-          </div>
-          <Button
-            type="button"
-            className="btn btn-sm btn-secondary btn-block sidebar-signout-btn"
-            onClick={handleSignOut}
-            onMouseEnter={(e) => showSidebarTooltip(e, t.actions.signOut)}
+          <div
+            className="sidebar-footer-avatar"
+            onMouseEnter={(e) => showSidebarTooltip(e, user.name)}
             onMouseLeave={hideSidebarTooltip}
-            onFocus={(e) => showSidebarTooltip(e, t.actions.signOut)}
-            onBlur={hideSidebarTooltip}
-            aria-label={t.actions.signOut}
           >
-            <LogOut size={18} />
-            <span className="sidebar-footer-label">{t.actions.signOut}</span>
-          </Button>
-          <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
-            {trText(lang, 'ui.powered_by_atriowings_technologies')}
+            <Avatar name={user.name} />
           </div>
+          {!isDesktopCollapsed && (
+            <>
+              <div className="sidebar-user-info" title={`${user.name}${roleSubtitle ? ` · ${roleSubtitle}` : ''}`}>
+                <div className="sidebar-user-name tamil-text">
+                  {effectiveRole === 'super_admin' ? trText(lang, 'ui.platform_super_admin') : user.name}
+                </div>
+                <div className="sidebar-user-meta tamil-text">{roleSubtitle}</div>
+              </div>
+              <button
+                type="button"
+                className="icon-btn sidebar-signout-icon-btn"
+                onClick={handleSignOut}
+                aria-label={t.actions.signOut}
+                title={t.actions.signOut}
+              >
+                <LogOut size={18} />
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
