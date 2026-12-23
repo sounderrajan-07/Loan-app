@@ -10,9 +10,6 @@ import {
   Inbox,
   ArrowLeft,
   ChevronDown,
-  Phone,
-  Calendar,
-  Pencil,
   Lock,
   X,
   AlertTriangle,
@@ -23,6 +20,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 import { ScreenHeader } from './ScreenHeader';
+import LoanDetailHeader from './LoanDetailHeader';
 
 const PAGE_SIZE = 8;
 
@@ -236,6 +234,30 @@ export default function LoansView({
     [lang, t]
   );
 
+  const detailLoan = selectedLoanDetail?.loan || null;
+  const detailIsLocked = detailLoan
+    ? ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
+        detailLoan.pipeline_stage || detailLoan.status
+      )
+    : false;
+  const canEditPreApproval =
+    Boolean(detailLoan) && !detailIsLocked && can('loans', 'edit') && !isAuditor && !isCollectionAgent;
+  const canAnnotateLocked = Boolean(detailLoan) && detailIsLocked && isManagerOrAdmin && !isAuditor;
+  const showEditAction = canEditPreApproval || canAnnotateLocked;
+
+  function openEditLoan() {
+    if (!detailLoan) return;
+    setEditLoanModal(detailLoan);
+    setEditLoanForm({
+      principal_amount: String(detailLoan.principal_amount || ''),
+      interest_rate: String(detailLoan.interest_rate || ''),
+      tenure_months: String(detailLoan.tenure_months || ''),
+      loan_type: detailLoan.loan_type || '',
+      notes: detailLoan.collateral_note || '',
+    });
+    setEditLoanError('');
+  }
+
   const detailTabOptions = useMemo(
     () => [
       { value: 'schedule', label: trText(lang, 'ui.schedule') },
@@ -414,140 +436,25 @@ export default function LoansView({
             />
           ) : (
             <div className="stack stack-gap-4">
-              {/* Detail Header */}
-              <div className="row row-between row-wrap row-gap-3 items-start">
-                <div style={{ minWidth: 0 }}>
-                  <div className="row row-gap-2 row-wrap">
-                    <h2 className="page-title" style={{ fontSize: 'var(--fs-xl)' }}>
-                      {selectedLoanDetail.loan.loan_number}
-                    </h2>
-                    <span className={`badge badge-dot badge-${selectedLoanDetail.loan.status}`}>
-                      {t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
-                    </span>
-                  </div>
-                  <div className="font-semibold text-md tamil-text mt-1">
-                    {selectedLoanDetail.loan.customer_name}
-                  </div>
-                  <div className="row row-wrap row-gap-2 muted text-sm" style={{ marginTop: 6 }}>
-                    <span className="chip">{formatLoanType(selectedLoanDetail.loan.loan_type, lang)}</span>
-                    {selectedLoanDetail.loan.customer_phone && (
-                      <span className="chip">
-                        <Phone size={12} />
-                        {selectedLoanDetail.loan.customer_phone}
-                      </span>
-                    )}
-                    <span className="chip">
-                      <Calendar size={12} />
-                      {trText(lang, 'ui.disbursed')}{' '}
-                      {String(selectedLoanDetail.loan.disbursement_date).slice(0, 10)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="row row-gap-2 row-wrap">
-                  {(() => {
-                    const isLocked = ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
-                      selectedLoanDetail.loan.pipeline_stage || selectedLoanDetail.loan.status
-                    );
-                    const canEditPreApproval = !isLocked && can('loans', 'edit') && !isAuditor && !isCollectionAgent;
-                    const canAnnotateLocked = isLocked && isManagerOrAdmin && !isAuditor;
-                    return (
-                      <>
-                        {isLocked && (
-                          <span
-                            className="pill-meta"
-                            title={trText(lang, 'ui.approved_terms_are_locked')}
-                          >
-                            <Lock size={12} />
-                            {trText(lang, 'ui.approved_terms_are_locked_2')}
-                          </span>
-                        )}
-                        {(canEditPreApproval || canAnnotateLocked) && (
-                          <Button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => {
-                              const ln = selectedLoanDetail.loan;
-                              setEditLoanModal(ln);
-                              setEditLoanForm({
-                                principal_amount: String(ln.principal_amount || ''),
-                                interest_rate: String(ln.interest_rate || ''),
-                                tenure_months: String(ln.tenure_months || ''),
-                                loan_type: ln.loan_type || '',
-                                notes: ln.collateral_note || '',
-                              });
-                              setEditLoanError('');
-                            }}
-                          >
-                            <Pencil size={15} />
-                            {isLocked
-                              ? (trText(lang, 'ui.edit_notes'))
-                              : (trText(lang, 'ui.edit_loan'))}
-                          </Button>
-                        )}
-                      </>
-                    );
-                  })()}
-                  {selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create') && (
-                    <Button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
-                    >
-                      <IndianRupee size={15} />
-                      {t.actions.recordPayment}
-                    </Button>
-                  )}
-                  {selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create') && (
-                    <Button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
-                    >
-                      <MessageSquare size={15} />
-                      {trText(lang, 'ui.remind')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {/* Financial Breakdown */}
-              <div className="grid-12">
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.principal_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.principal_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    {trText(lang, 'ui.of')} {formatINR(selectedLoanDetail.loan.principal_amount)}
-                  </div>
-                </div>
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.interest_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.interest_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    {selectedLoanDetail.loan.interest_rate}%{' '}
-                    {selectedLoanDetail.loan.rate_period === 'monthly' ? trText(lang, 'ui.per_month_full') : trText(lang, 'ui.per_annum')}
-                  </div>
-                </div>
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.total_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.total_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    EMI: {formatINR(selectedLoanDetail.loan.emi_amount)}{trText(lang, 'ui.per_month')}
-                  </div>
-                </div>
-              </div>
+              {/* Detail Header: borrower-led rows + stats strip (sticky) */}
+              <LoanDetailHeader
+                loan={selectedLoanDetail.loan}
+                lang={lang}
+                statusLabel={t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
+                termsLocked={detailIsLocked}
+                showRecordPayment={selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create')}
+                showRemind={selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create')}
+                editActionLabel={
+                  showEditAction
+                    ? detailIsLocked
+                      ? trText(lang, 'ui.edit_notes')
+                      : trText(lang, 'ui.edit_loan')
+                    : null
+                }
+                onRecordPayment={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
+                onRemind={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
+                onEdit={openEditLoan}
+              />
 
               {/* Detail Sub-tabs */}
               <div className="row row-between row-wrap row-gap-2">

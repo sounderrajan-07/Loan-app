@@ -8055,3 +8055,194 @@ html, body {
     position: static;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Loan detail header: borrower-led rows + single-surface stats strip.
+   Sticky within the detail pane's own scroll container so the header and
+   stats stay visible while tab content scrolls beneath them.
+--------------------------------------------------------------------------- */
+.loan-detail-sticky {
+  position: sticky;
+  top: calc(var(--space-5) * -1);
+  z-index: var(--fp-z-content);
+  margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) 0;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  background: var(--bg-card);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+.loan-detail-row1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+}
+.loan-detail-heading {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.loan-detail-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.loan-detail-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.loan-detail-title-local {
+  margin-top: 2px;
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.loan-detail-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: var(--fs-base);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.loan-detail-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.loan-detail-status.is-active { color: var(--money-outstanding); }
+.loan-detail-status.is-overdue { color: var(--money-overdue); }
+.loan-detail-status.is-closed { color: var(--text-muted); }
+.loan-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+.loan-detail-primary {
+  min-height: 44px;
+}
+.loan-detail-overflow-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.loan-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+  margin-top: var(--space-2);
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.loan-detail-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.loan-detail-meta-num {
+  overflow-wrap: anywhere;
+}
+.loan-detail-meta-sep {
+  flex-shrink: 0;
+}
+.loan-detail-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin-top: var(--space-1);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+  cursor: default;
+  overflow-wrap: anywhere;
+}
+.loan-detail-locked:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.loan-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.loan-stat {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+.loan-stat + .loan-stat {
+  border-left: 1px solid var(--border-inner);
+}
+.loan-stat-label {
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+  color: var(--text-muted);
+  text-transform: lowercase;
+}
+.loan-stat-label::first-letter {
+  text-transform: uppercase;
+}
+.loan-stat-value {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+.loan-stat--total.is-active .loan-stat-value { color: var(--money-outstanding); }
+.loan-stat--total.is-overdue .loan-stat-value { color: var(--money-overdue); }
+.loan-stat--total.is-closed .loan-stat-value { color: var(--text-muted); }
+.loan-stat-sub {
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+html[lang='ta'] .loan-detail-title,
+html[lang='ta'] .loan-detail-meta,
+html[lang='ta'] .loan-detail-status,
+html[lang='ta'] .loan-detail-locked,
+html[lang='ta'] .loan-stat-label,
+html[lang='ta'] .loan-stat-sub,
+html[lang='ta'] .loan-detail-actions .btn {
+  line-height: 1.5;
+}
+@media (max-width: 768px) {
+  .loan-detail-sticky {
+    top: calc(var(--space-4) * -1);
+    margin: calc(var(--space-4) * -1) calc(var(--space-4) * -1) 0;
+    padding: var(--space-4) var(--space-4) var(--space-4);
+  }
+}
+@media (max-width: 600px) {
+  .loan-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .loan-stat + .loan-stat {
+    border-left: none;
+    border-top: 1px solid var(--border-inner);
+  }
+}
