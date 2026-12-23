@@ -105,6 +105,13 @@ export async function runMigrations(pool, engine = 'postgres') {
       continue;
     }
 
+    const executableStmts = splitSqlStatements(sql);
+    if (executableStmts.length === 0) {
+      await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+      newlyApplied.push(file);
+      continue;
+    }
+
     await pool.query('BEGIN');
     try {
       await pool.query(sql);

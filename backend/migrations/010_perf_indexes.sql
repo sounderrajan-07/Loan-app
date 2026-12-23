@@ -29,3 +29,4 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_schedule_loan_status
 CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_payments_org_status_date
   ON payments (organization_id, status, payment_date DESC);
 -- PG_ONLY_END
+SELECT 1;
