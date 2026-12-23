@@ -346,7 +346,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               })()}
             </div>
 
-            <div className="row row-gap-3 text-sm muted" style={{ marginBottom: 14 }}>
+            <div className="row row-gap-3 text-sm muted customer-card-meta">
               <span className="row row-gap-2"><Phone size={12} /> {c.phone}</span>
               <span className="row row-gap-2"><MapPin size={12} /> {c.city}</span>
             </div>

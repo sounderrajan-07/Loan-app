@@ -546,7 +546,7 @@ input, select, textarea, button {
   border-radius: 0;
   /* Internal workspace padding: 22px top optical rhythm with the 24px gutter
      (never kiss the top border). Outer shell gap stays the grid row-gap. */
-  padding: 22px 24px 28px;
+  padding: var(--fp-dash-pad-top, 22px) var(--fp-dash-pad-x, 24px) var(--fp-dash-pad-bottom, 28px);
 }
 
 @media (max-width: 899px) {
@@ -2584,7 +2584,8 @@ input[type="checkbox"] {
 }
 @media (min-width: 1025px) {
   .workspace:not(.workspace-dashboard) {
-    margin: 0 24px 24px;
+    /* Zero inline margin — matches Dashboard (no extra 24px inset per side). */
+    margin: 0;
     width: auto;
     max-width: none;
   }
@@ -7881,5 +7882,75 @@ html, body {
   }
   .sh-centered:not(.sh-centered--bare) .sh-centered-title {
     font-size: 20px;
+  }
+}
+
+/* ============================================================================
+   DESKTOP DASHBOARD-RHYTHM ALIGNMENT (> 768px only — mobile frozen)
+   Dashboard is the golden reference: its measured tokens tokenized here and
+   applied to every other desktop screen. Dashboard's own values are
+   unchanged (vars resolve to its exact current px).
+   ============================================================================ */
+@media (min-width: 769px) {
+  :root {
+    --fp-dash-pad-top: 22px;
+    --fp-dash-pad-x: 24px;
+    --fp-dash-pad-bottom: 28px;
+    --fp-dash-header-mb: 16px;
+    --fp-dash-grid-gap: 16px;
+    --fp-dash-section-gap: 16px;
+    --fp-dash-card-pad: 16px;
+  }
+  /* Loan Portfolio stack rhythm = Dashboard grid rhythm (title -> rail -> cards). */
+  .workspace > .stack.stack-gap-4.loans-view-shell {
+    gap: var(--fp-dash-section-gap);
+  }
+  /* Settings section rhythm = Dashboard (stack gap owns the 16px). */
+  .workspace > .stack.stack-gap-5 {
+    gap: var(--fp-dash-section-gap);
+  }
+  .sh-settings-head {
+    margin-bottom: 0;
+  }
+  .sh-bar {
+    margin-top: 0;
+  }
+  .split-layout {
+    gap: var(--fp-dash-grid-gap);
+  }
+  /* Customer item cards match Dashboard KPI-tile density. */
+  .card-eq {
+    padding: var(--fp-dash-card-pad);
+  }
+  .customer-card-head {
+    margin-bottom: 8px;
+  }
+  .customer-card-meta {
+    margin-bottom: 8px;
+  }
+  .customer-card-name {
+    min-width: 0;
+  }
+  .kyc-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 1536px) {
+  .card-eq {
+    padding: 20px;
+  }
+}
+@media (max-width: 768px) {
+  .customer-card-meta {
+    margin-bottom: 14px;
+  }
+}
+@media (min-width: 769px) {
+  /* Generic section stacks follow Dashboard's 16px rhythm (staff shell only;
+     the portal stack keeps its own spacing). */
+  .workspace > .stack.stack-gap-4,
+  .workspace > .stack.stack-gap-5 {
+    gap: var(--fp-dash-section-gap);
   }
 }
