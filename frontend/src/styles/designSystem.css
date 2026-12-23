@@ -8070,30 +8070,36 @@ html, body {
   background: var(--bg-card);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
-.loan-detail-row1 {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3) var(--space-4);
+/* Container queries follow the detail pane width, not the viewport, so the
+   header reflows correctly wherever the pane is narrow (split view, tablet,
+   phone fullscreen). The pane itself carries the Tailwind `@container`
+   class (LoansView) — it must be the pane, not a wrapper around the header,
+   or the wrapper's box would constrain the sticky header's travel. */
+.loan-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'heading'
+    'meta'
+    'dueline'
+    'actions';
+  row-gap: var(--space-2);
 }
 .loan-detail-heading {
-  flex: 1 1 220px;
+  grid-area: heading;
   min-width: 0;
-}
-.loan-detail-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
 }
 .loan-detail-title {
   min-width: 0;
   overflow-wrap: anywhere;
+  text-wrap: balance;
   font-size: var(--fs-2xl);
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-primary);
+}
+.loan-detail-title-last {
+  white-space: nowrap;
 }
 .loan-detail-title-local {
   margin-top: 2px;
@@ -8107,7 +8113,10 @@ html, body {
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+  margin-inline-start: var(--space-2);
+  vertical-align: middle;
   font-size: var(--fs-base);
+  font-weight: 600;
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -8122,28 +8131,55 @@ html, body {
 .loan-detail-status.is-overdue { color: var(--money-overdue); }
 .loan-detail-status.is-closed { color: var(--text-muted); }
 .loan-detail-actions {
+  grid-area: actions;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  flex-shrink: 0;
+  min-width: 0;
 }
-.loan-detail-primary {
+.loan-detail-actions .loan-detail-primary,
+.loan-detail-actions .loan-detail-secondary {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
+  white-space: normal;
 }
 .loan-detail-overflow-btn {
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
   padding: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+.loan-detail-overflow-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .loan-detail-overflow-btn {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
 }
 .loan-detail-meta {
+  grid-area: meta;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px var(--space-2);
-  margin-top: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
   font-size: var(--fs-base);
   line-height: 1.5;
   color: var(--text-muted);
@@ -8153,25 +8189,85 @@ html, body {
   align-items: center;
   gap: var(--space-1);
   min-width: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
-.loan-detail-meta-num {
-  overflow-wrap: anywhere;
-}
-.loan-detail-meta-sep {
+.loan-detail-meta-item + .loan-detail-meta-item::before {
+  content: '·';
+  margin-inline-end: var(--space-2);
   flex-shrink: 0;
+}
+.loan-detail-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.loan-detail-copy-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+}
+.loan-detail-copy-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.loan-detail-phone {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+.loan-detail-phone:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.loan-detail-phone:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+@media (pointer: coarse) {
+  .loan-detail-copy-btn {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .loan-detail-phone {
+    min-height: 44px;
+  }
 }
 .loan-detail-locked {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   width: fit-content;
-  margin-top: var(--space-1);
   font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--text-muted);
   cursor: default;
+  white-space: nowrap;
+}
+.loan-detail-dueline {
+  grid-area: dueline;
+  margin: 0;
+  font-size: var(--fs-base);
+  line-height: 1.5;
+  color: var(--text-muted);
   overflow-wrap: anywhere;
+}
+.loan-detail-dueline.is-overdue {
+  color: var(--money-overdue);
+  font-weight: 600;
 }
 .loan-detail-locked:focus-visible {
   outline: 2px solid var(--primary);
@@ -8192,6 +8288,10 @@ html, body {
 }
 .loan-stat + .loan-stat {
   border-left: 1px solid var(--border-inner);
+}
+.loan-stat dt,
+.loan-stat dd {
+  margin: 0;
 }
 .loan-stat-label {
   font-size: var(--fs-xs);
@@ -8225,6 +8325,7 @@ html[lang='ta'] .loan-detail-title,
 html[lang='ta'] .loan-detail-meta,
 html[lang='ta'] .loan-detail-status,
 html[lang='ta'] .loan-detail-locked,
+html[lang='ta'] .loan-detail-dueline,
 html[lang='ta'] .loan-stat-label,
 html[lang='ta'] .loan-stat-sub,
 html[lang='ta'] .loan-detail-actions .btn {
@@ -8251,23 +8352,40 @@ html[lang='ta'] .loan-detail-actions .btn {
     padding-top: var(--space-4);
   }
 }
-@media (max-width: 600px) {
+/* Wide pane (>=576px container): identity left, actions right-aligned and
+   top-aligned with the borrower name; meta and due line span underneath. */
+@container (min-width: 576px) {
+  .loan-detail-grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'heading actions'
+      'meta meta'
+      'dueline dueline';
+    column-gap: var(--space-4);
+  }
   .loan-detail-actions {
-    flex: 1 1 100%;
-    min-width: 0;
+    align-self: start;
+    justify-self: end;
   }
-  .loan-detail-actions .btn {
-    min-width: 0;
-    white-space: normal;
-  }
-  .loan-detail-primary {
+  .loan-detail-actions .loan-detail-primary,
+  .loan-detail-actions .loan-detail-secondary {
     flex: 0 1 auto;
   }
+}
+/* Narrow pane (<448px container): stats stack with horizontal dividers. */
+@container (max-width: 447px) {
   .loan-stats {
     grid-template-columns: minmax(0, 1fr);
   }
   .loan-stat + .loan-stat {
     border-left: none;
     border-top: 1px solid var(--border-inner);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loan-detail-copy-btn,
+  .loan-detail-overflow-btn,
+  .loan-detail-phone {
+    transition: none;
   }
 }

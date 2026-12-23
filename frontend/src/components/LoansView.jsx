@@ -401,7 +401,7 @@ export default function LoansView({
         {/* Right: Independent Detail Panel (Full-screen on mobile when open) */}
         <div
           ref={detailPaneRef}
-          className={`split-detail ${
+          className={`@container split-detail ${
             mobileDetailOpen ? 'split-detail-mobile-fullscreen' : 'split-detail-pane-desktop-hidden'
           }`}
         >
@@ -439,6 +439,7 @@ export default function LoansView({
               {/* Detail Header: borrower-led rows + stats strip (sticky) */}
               <LoanDetailHeader
                 loan={selectedLoanDetail.loan}
+                schedule={selectedLoanDetail.schedule}
                 lang={lang}
                 statusLabel={t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
                 termsLocked={detailIsLocked}
