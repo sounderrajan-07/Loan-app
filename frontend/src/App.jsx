@@ -277,11 +277,11 @@ export default function App() {
       cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
-      if (isMobile) {
+      if (typeof window !== 'undefined' && window.innerWidth < 900) {
         requestAnimationFrame(() => mobileMenuBtnRef.current?.focus());
       }
     };
-  }, [sidebarOpen, isMobile]);
+  }, [sidebarOpen]);
 
   // Mobile header search: reset per tab (unless a quick-result jump set it),
   // and clear the loan-detail back state when leaving Loans.
@@ -886,8 +886,9 @@ export default function App() {
         : (user.branch_name || user.role || '');
 
   return (
+    <>
+    <Toaster />
     <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
-      <Toaster />
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Docked Top Header */}
@@ -1663,5 +1664,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </>
   );
 }

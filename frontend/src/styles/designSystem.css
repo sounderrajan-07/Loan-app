@@ -898,7 +898,7 @@ input, select, textarea, button {
 
 .sidebar-nav {
   flex: 1;
-  padding: var(--space-2) 10px var(--space-3);
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -3961,9 +3961,6 @@ html, body {
     --fp-frost-modal-blur: blur(12px) saturate(110%);
     --fp-glass-blur: var(--fp-frost-chrome-blur);
     --fp-glass-modal-blur: var(--fp-frost-modal-blur);
-  }
-  .app-shell:not(.portal-shell) .mobile-menu-btn {
-    display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display; portal keeps its mobile drawer toggle */
   }
   .topbar {
     position: sticky;
