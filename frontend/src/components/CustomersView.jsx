@@ -262,10 +262,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   return (
     <div className="grid-12">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
-        <div>
+        <div className="fp-title-row">
           <h1 className="tamil-text">{t.nav.customers}</h1>
           {!loading && (
-            <span className="pill-meta" style={{ marginTop: 4, display: 'inline-block' }}>
+            <span className="fp-header-badge tabular">
               {customers.length} {trText(lang, 'ui.customers')}
             </span>
           )}

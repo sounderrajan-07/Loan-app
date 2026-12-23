@@ -243,7 +243,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         className="col-12"
         value={textQuery}
         onChange={setTextQuery}
-        placeholder={trText(lang, 'ui.search_placeholder')}
+        placeholder={trText(lang, 'ui.filter_payments_placeholder')}
         searchLabel={trText(lang, 'ui.search')}
         clearLabel={trText(lang, 'ui.clear_search')}
       />

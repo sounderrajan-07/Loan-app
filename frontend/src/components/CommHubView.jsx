@@ -147,7 +147,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.communications}</h1>
         <div className="page-head-actions">
-          <span className="pill-meta pill-meta-warning">{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
+          <span className={pendingCount > 0 ? 'fp-header-badge fp-header-badge--warning tabular' : 'fp-header-badge tabular'}>{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
         </div>
       </div>
 

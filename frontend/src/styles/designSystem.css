@@ -544,7 +544,9 @@ input, select, textarea, button {
   background: transparent;
   border: none;
   border-radius: 0;
-  padding: 0 24px 20px;
+  /* Internal workspace padding: 22px top optical rhythm with the 24px gutter
+     (never kiss the top border). Outer shell gap stays the grid row-gap. */
+  padding: 22px 24px 28px;
 }
 
 @media (max-width: 899px) {
@@ -1415,7 +1417,9 @@ input, select, textarea, button {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-3);
+  gap: 16px;
+  min-height: 40px;
+  margin-bottom: 16px;
 }
 
 .page-title {
@@ -2585,25 +2589,33 @@ input[type="checkbox"] {
     max-width: none;
   }
 }
-.page-head {
+.page-head,
+.fp-page-header {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: var(--space-5);
+  min-height: 40px;
+  margin-bottom: 16px;
 }
-.page-head h1 {
-  font-size: var(--fs-2xl);
+.page-head h1,
+.page-header h1,
+.fp-page-header h1 {
+  font-size: 24px;
   font-weight: 700;
-  line-height: var(--lh-snug);
-  letter-spacing: var(--ls-tight);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin: 0;
   color: var(--text-primary);
 }
-.page-head .page-subtitle {
-  margin-top: 2px;
+.page-head .page-subtitle,
+.page-header .page-subtitle,
+.fp-page-header .page-subtitle {
+  margin-top: 3px;
   color: var(--text-muted);
-  font-size: var(--fs-md);
+  font-size: 13.5px;
+  line-height: 1.4;
 }
 .page-head .page-head-actions {
   display: flex;
@@ -7132,7 +7144,7 @@ html, body {
   .app-shell:not(.portal-shell) > .main-area > .workspace,
   .app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
   .app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
-    padding: 10px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
     overflow-x: hidden;
   }
 
@@ -7446,10 +7458,10 @@ html, body {
 /* --- collapsing + tabs (Loan Portfolio) --- */
 .sh-collapse-large {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  padding: var(--space-2) 0 var(--space-3);
+  padding: var(--space-2) 0 0;
   transform-origin: left top;
   transform: scale(calc(1 - var(--sh-p, 0) * 0.05)) translateY(calc(var(--sh-p, 0) * -6px));
   opacity: calc(1 - var(--sh-p, 0) * 0.85);
@@ -7457,9 +7469,10 @@ html, body {
 .sh-collapse-title {
   margin: 0;
   min-width: 0;
-  font-size: clamp(28px, 4vw, 34px);
+  /* Uniform page-title token — identical to every other screen's h1. */
+  font-size: 24px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   overflow-wrap: anywhere;
@@ -7477,6 +7490,10 @@ html, body {
   border-radius: var(--radius-lg);
   box-shadow: var(--fp-frost-card-shadow);
   padding: 6px 10px;
+  /* Hug the pills (plus collapsing title slot) — no hollow full-width box. */
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 2px;
 }
 .sh-bar-title {
   flex: 0 0 auto;
@@ -7630,6 +7647,97 @@ html, body {
   animation: dropdown-in var(--dur) var(--ease-out);
 }
 
+/* --- Shared in-body page-header system (.fp-page-header anatomy) --- */
+/* Title + inline metadata pill share one midline row. */
+.fp-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+}
+/* Uniform count/status pill used beside page titles. */
+.fp-header-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.fp-header-badge--warning {
+  background: var(--warning-soft);
+  border-color: transparent;
+  color: var(--warning);
+}
+/* Header margin owns the gap only outside grid/stack parents (their gap
+   would otherwise double it: grid row-gap / stack gap already = 12–16px). */
+.grid-12 > .page-head,
+.grid-12 > .page-header,
+.grid-12 > .fp-page-header,
+.stack > .fp-page-header {
+  margin-bottom: 0;
+}
+/* Desktop sticky bars are borderless: the rail renders directly on the
+   workspace canvas (no hollow outer box). Mobile keeps the solid bar. */
+@media (min-width: 769px) {
+  .sh-bar {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+  }
+  /* Page (non-modal) centered headers use the uniform page-title scale. */
+  .sh-centered:not(.sh-centered--bare) .sh-centered-title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-align: left;
+  }
+  /* Settings desktop: left-aligned title, no stranded chevron (sidebar
+     owns top-level navigation; mobile keeps the centered pattern). */
+  .sh-centered--start {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sh-centered--start .sh-icon-btn {
+    display: none;
+  }
+  .sh-settings-head {
+    margin-bottom: 4px;
+  }
+  /* Collections desktop: compact contextual filter, not a topbar clone. */
+  .sh-search {
+    max-width: 380px;
+  }
+  .sh-search-input {
+    height: 38px;
+  }
+}
+@media (max-width: 768px) {
+  .page-head h1,
+  .page-header h1,
+  .fp-page-header h1,
+  .sh-collapse-title {
+    font-size: 22px;
+    line-height: 1.3;
+  }
+  .sh-centered:not(.sh-centered--bare) .sh-centered-title {
+    font-size: 21px;
+  }
+  .sh-centered.sh-settings-head {
+    margin-bottom: 2px;
+  }
+}
+
 /* Mobile: one sticky sub-header per screen (solid matte bars; the blurred
    docked topbar above remains the single backdrop-filter layer). */
 @media (max-width: 768px) {
@@ -7677,7 +7785,6 @@ html, body {
 }
 
 /* Compact vertical rhythm. These rules change no horizontal dimensions. */
-.workspace > .grid-12 { row-gap: 12px; }
 .workspace > .stack.stack-gap-4,
 .workspace > .loans-view-shell,
 .workspace > .stack.stack-gap-5,
@@ -7686,8 +7793,8 @@ html, body {
 .sh-centered > .sh-icon-btn,
 .sh-centered > .sh-slot,
 .sh-centered > .sh-slot-end { align-self: center; }
-.sh-collapse-large { padding-top: 0; padding-bottom: 8px; }
-.sh-collapse-title, .sh-centered-title, .segmented-btn, .page-head h1, .page-title {
+.sh-collapse-large { padding-top: 0; padding-bottom: 2px; }
+.segmented-btn, .page-title {
   line-height: max(1.25, var(--lh-snug, 1.25));
 }
 .portal-shell .topbar { height: var(--fp-topbar-height); margin-block: 0; }
@@ -7700,7 +7807,7 @@ html, body {
     min-height: 56px;
     padding-top: env(safe-area-inset-top, 0px);
   }
-  .workspace > .grid-12 { row-gap: 10px; }
+  .workspace > .grid-12 { row-gap: 12px; }
   .workspace > .stack.stack-gap-4,
   .workspace > .loans-view-shell,
   .workspace > .stack.stack-gap-5,

@@ -386,6 +386,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
     <div className="stack stack-gap-5">
       <ScreenHeader
         variant="centered"
+        className="sh-centered--start sh-settings-head"
         title={trText(lang, section === 'branches' ? 'nav.branches' : 'nav.settings')}
         onBack={onBack}
         backLabel={trText(lang, 'ui.back')}

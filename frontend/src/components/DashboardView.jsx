@@ -195,27 +195,8 @@ export default function DashboardView({
     <Stagger className="grid-12 kpi-grid">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
-          <h2
-            className="tamil-text"
-            style={{
-              margin: 0,
-              fontSize: 20,
-              fontWeight: 600,
-              lineHeight: 1.25,
-              letterSpacing: '-0.015em',
-              color: 'var(--text-primary)',
-            }}
-          >
-            {greetingText}
-          </h2>
-          <p
-            className="tamil-text"
-            style={{
-              margin: '4px 0 0',
-              fontSize: 13,
-              color: 'var(--text-secondary)',
-            }}
-          >
+          <h1 className="tamil-text">{greetingText}</h1>
+          <p className="page-subtitle tamil-text">
             {trText(lang, 'ui.here_s_today_s_lending_collection_overview')}
           </p>
         </div>
