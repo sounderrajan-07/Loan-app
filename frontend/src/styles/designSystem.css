@@ -8039,14 +8039,15 @@ html, body {
 @media (min-width: 769px) {
   .segmented-btn,
   .fp-pill-rail-item {
-    min-height: 32px;
-    padding-block: 5px;
+    min-height: 28px;
+    padding-block: 4px;
   }
 }
 @media (max-width: 768px) {
   .segmented-btn,
   .fp-pill-rail-item {
-    min-height: 36px;
+    min-height: 32px;
+    padding-block: 4px;
   }
   .sh-bar,
   .sh-search,
