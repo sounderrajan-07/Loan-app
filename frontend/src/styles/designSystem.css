@@ -7954,3 +7954,71 @@ html, body {
     gap: var(--fp-dash-section-gap);
   }
 }
+
+/* ============================================================================
+   MODERN TOPBAR (visual refresh only — geometry frozen: heights, grid row,
+   paddings and positions identical at every width; staff shell only, the
+   Customer Portal topbar is untouched)
+   ============================================================================ */
+@media (min-width: 769px) {
+  .app-shell:not(.portal-shell) > .topbar {
+    background: var(--fp-frost-chrome-bg);
+    border-bottom-color: var(--fp-frost-chrome-border);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 16px 40px -24px rgba(15, 23, 42, 0.28);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
+    transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+  }
+  .dark .app-shell:not(.portal-shell) > .topbar,
+  [data-theme="dark"] .app-shell:not(.portal-shell) > .topbar {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 16px 40px -24px rgba(0, 0, 0, 0.55);
+  }
+  .topbar-search-input {
+    background: var(--fp-frost-well-bg);
+    border-color: var(--fp-frost-well-border);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), background-color var(--dur) var(--ease);
+  }
+  .topbar-search-input:hover {
+    border-color: var(--border-strong);
+  }
+  .topbar-search-input:focus-visible {
+    background: var(--bg-card);
+  }
+  .app-shell:not(.portal-shell) .topbar .topbar-control,
+  .app-shell:not(.portal-shell) .topbar .icon-btn {
+    border-radius: var(--radius);
+    transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur-fast) var(--ease);
+  }
+  .app-shell:not(.portal-shell) .topbar .topbar-control:hover,
+  .app-shell:not(.portal-shell) .topbar .icon-btn:hover {
+    background: var(--bg-elevated);
+  }
+}
+
+@media (max-width: 768px) {
+  .app-shell:not(.portal-shell) > .topbar {
+    background: var(--fp-frost-chrome-bg);
+    border-bottom-color: var(--fp-frost-chrome-border);
+    box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04), 0 12px 32px -20px rgba(15, 23, 42, 0.22);
+    -webkit-backdrop-filter: var(--fp-frost-chrome-blur);
+    backdrop-filter: var(--fp-frost-chrome-blur);
+  }
+  .dark .app-shell:not(.portal-shell) > .topbar,
+  [data-theme="dark"] .app-shell:not(.portal-shell) > .topbar {
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 12px 32px -20px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.app-shell:not(.portal-shell) .topbar-profile:hover {
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell:not(.portal-shell) > .topbar,
+  .topbar-search-input,
+  .app-shell:not(.portal-shell) .topbar .topbar-control,
+  .app-shell:not(.portal-shell) .topbar .icon-btn {
+    transition: none;
+  }
+}
