@@ -91,7 +91,7 @@ export function FinanceProLogo({
   return (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       {renderMark(false)}
-      <div className="flex flex-col leading-none">
+      <div className="fp-logo-wordmark flex flex-col leading-none">
         <span className="font-bold tracking-tight text-[1.25rem] leading-none">
           <span className="text-[var(--text-primary)]">Finance</span>
           <span className="text-[var(--primary)]">Pro</span>

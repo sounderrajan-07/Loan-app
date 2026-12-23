@@ -5014,11 +5014,7 @@ html, body {
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .topbar {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 56px;
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-2);
+    flex-wrap: nowrap;
   }
 }
 .dashboard-collection-chart .chart-scroll {
@@ -5082,12 +5078,10 @@ html, body {
 }
 @media (max-width: 767px) {
   .topbar {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 0;
-    padding: max(12px, env(safe-area-inset-top)) 16px 12px;
-    row-gap: 12px;
-    border-radius: 0 0 22px 22px;
+    flex-wrap: nowrap;
+    height: var(--topbar-height);
+    min-height: var(--topbar-height);
+    padding: 0 var(--fp-shell-pad);
   }
   .mobile-header-logo {
     display: inline-flex;
