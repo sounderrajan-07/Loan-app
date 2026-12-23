@@ -29,7 +29,6 @@ import {
   ShieldAlert,
   Plus,
   UserPlus,
-  ChevronDown,
   X,
   Sun,
   Moon,
@@ -333,7 +332,6 @@ export default function App() {
 
   const [dashboardData, setDashboardData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -378,10 +376,7 @@ export default function App() {
   const [supportRemainingSec, setSupportRemainingSec] = useState(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
 
-  const quickRef = useRef(null);
   const fabRef = useRef(null);
-  const profileRef = useRef(null);
-  const notifRef = useRef(null);
 
   useEffect(() => {
     if (user && can('dashboard', 'view')) {
@@ -399,10 +394,7 @@ export default function App() {
   // Close popovers on outside click
   useEffect(() => {
     function onDocClick(e) {
-      if (quickRef.current && !quickRef.current.contains(e.target)) setQuickMenuOpen(false);
       if (fabRef.current && !fabRef.current.contains(e.target)) setFabOpen(false);
-      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
@@ -1523,7 +1515,7 @@ export default function App() {
             />
           )}
           {activeTab === 'branches' && (
-            <RequirePermission module="dashboard" action="view" checkModule={false} lang={lang}>
+            <RequirePermission module="settings" action="view" checkModule={false} lang={lang}>
               <WorkspaceSettingsView lang={lang} section="branches" />
             </RequirePermission>
           )}

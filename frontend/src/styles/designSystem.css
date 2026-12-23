@@ -1,6 +1,6 @@
 /* ============================================================================
    FinancePro Design System
-   Premium fintech dark interface — inspired by Linear / Vercel / Stripe.
+   Light theme default with neutral Charcoal/Zinc dark mode.
    Centralized design tokens (CSS variables) + reusable component classes.
    ============================================================================ */
 
@@ -110,7 +110,6 @@
   --on-surface-secondary: var(--text-secondary);
   --on-surface-muted: var(--text-muted);
   --on-primary-tint: var(--primary);
-  --border-strong: var(--border-strong);
 
   /* --- Layout --- */
   --sidebar-width: 256px;
@@ -3668,8 +3667,8 @@ html, body {
 }
 
 @media (max-width: 768px) {
-  .mobile-menu-btn {
-    display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display */
+  .app-shell:not(.portal-shell) .mobile-menu-btn {
+    display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display; portal keeps its mobile drawer toggle */
   }
   .topbar {
     position: sticky;
