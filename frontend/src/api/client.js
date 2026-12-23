@@ -4,6 +4,18 @@ const API_BASE = '/api';
 export const DEFAULT_TIMEOUT_MS = 20000;
 export const EXPORT_TIMEOUT_MS = 60000;
 
+const tabCache = new Map();
+
+export function getTabCache(key) {
+  const orgScope = getActiveManagedOrg()?.id || 'default';
+  return tabCache.get(`${orgScope}:${key}`) || null;
+}
+
+export function setTabCache(key, value) {
+  const orgScope = getActiveManagedOrg()?.id || 'default';
+  tabCache.set(`${orgScope}:${key}`, value);
+}
+
 export function getToken() {
   return localStorage.getItem('fp_token');
 }

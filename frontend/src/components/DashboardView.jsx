@@ -23,7 +23,7 @@ import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/pri
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
 import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
-import { DUR, EASE } from '../lib/motion';
+import { DUR, EASE, useReducedMotion } from '../lib/motion';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -43,6 +43,7 @@ export default function DashboardView({
   onOpenAddCustomer,
   onOpenLoan,
 }) {
+  const reducedMotion = useReducedMotion();
   const { can, user, organization, approvalLimit } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -156,17 +157,17 @@ export default function DashboardView({
           <Skeleton width={150} height={36} radius={8} />
         </div>
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ height: 150 }}>
+          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 150 }}>
             <Skeleton width="55%" height={12} />
             <Skeleton width="75%" height={28} />
             <Skeleton width="65%" height={12} />
           </Card>
         ))}
-        <Card className="shadow-none col-8 card" style={{ height: 300 }}>
-          <Skeleton width="100%" height="100%" radius={10} />
+        <Card className="shadow-none col-8 card" style={{ minHeight: 300 }}>
+          <Skeleton width="100%" height={260} radius={10} />
         </Card>
-        <Card className="shadow-none col-4 card" style={{ height: 300 }}>
-          <Skeleton width="100%" height="100%" radius={10} />
+        <Card className="shadow-none col-4 card" style={{ minHeight: 300 }}>
+          <Skeleton width="100%" height={260} radius={10} />
         </Card>
       </div>
     );
@@ -517,12 +518,10 @@ export default function DashboardView({
                         ? 'linear-gradient(180deg, var(--accent-highlight), var(--primary-hover))'
                         : 'linear-gradient(180deg, var(--accent-highlight), var(--primary))'
                       : undefined,
-                    transformOrigin: 'bottom',
                   }}
-                  initial={{ scaleY: 0.15, opacity: 0.3 }}
-                  whileInView={{ scaleY: 1, opacity: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
+                  initial={reducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={reducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
                 />
               </div>
               <span className={`week-bar-day${d.isToday ? ' week-bar-day-today' : ''}`}>{d.label}</span>

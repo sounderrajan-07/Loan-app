@@ -7,10 +7,19 @@
 /* ---------------------------------------------------------------------------
    1. DESIGN TOKENS
 --------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('DejaVu Sans');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: light;
   /* font/mono/bg-subtle were previously referenced but undefined (see .topbar-title, .more-sheet-item:hover, .mono) */
-  --font-sans: 'Inter', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', 'Inter Fallback', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --bg-subtle: var(--bg-elevated);
   /* --- Default Light Theme (Matte Frosted Glass) --- */

@@ -326,6 +326,7 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   strokeWidth={active === i ? thickness + 4 : thickness}
                   opacity={active !== null && active !== i ? 0.45 : 1}
                   strokeDasharray={`${len} ${circumference - len}`}
+                  strokeDashoffset={-offset}
                   transform={`rotate(-90 ${cx} ${cy})`}
                   tabIndex={0}
                   aria-label={`${d.label} · ${shares[i]}%`}
@@ -334,10 +335,9 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   onClick={() => setActive(i)}
-                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len }}
-                  whileInView={{ strokeDashoffset: -offset }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: 0.6, ease: EASE.out, delay: i * 0.06 }}
+                  initial={reduced ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={reduced ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
                 />
               );
               offset += len;

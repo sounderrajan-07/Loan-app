@@ -17,7 +17,7 @@ import {
   X,
   AlertTriangle,
 } from './icons';
-import { apiFetch, isAbortError } from '../api/client';
+import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client';
 import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trFormat } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -52,14 +52,15 @@ export default function LoansView({
   });
   const [editLoanError, setEditLoanError] = useState('');
   const [savingLoanEdit, setSavingLoanEdit] = useState(false);
-  const [loans, setLoans] = useState([]);
-  const [hasServerMore, setHasServerMore] = useState(false);
-  const [nextCursor, setNextCursor] = useState(null);
+  const cachedLoans = getTabCache('loans:list');
+  const [loans, setLoans] = useState(() => cachedLoans?.rows || []);
+  const [hasServerMore, setHasServerMore] = useState(() => Boolean(cachedLoans?.hasMore));
+  const [nextCursor, setNextCursor] = useState(() => cachedLoans?.nextCursor || null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [status, setStatus] = useState('all');
   const debouncedSearch = useDebouncedValue(searchQuery ?? '', 300);
-  const [loading, setLoading] = useState(true);
-  const [selectedLoanId, setSelectedLoanId] = useState(null);
+  const [loading, setLoading] = useState(() => !cachedLoans);
+  const [selectedLoanId, setSelectedLoanId] = useState(() => cachedLoans?.rows?.[0]?.id || null);
   const [selectedLoanDetail, setSelectedLoanDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [internalMobileDetailOpen, setInternalMobileDetailOpen] = useState(false);
@@ -93,7 +94,10 @@ export default function LoansView({
   }, [selectedLoanId]);
 
   async function loadLoans(customSearch = debouncedSearch, signal) {
-    setLoading(true);
+    const isDefaultQuery = status === 'all' && !customSearch;
+    if (!isDefaultQuery || loans.length === 0) {
+      setLoading(true);
+    }
     try {
       const qs = new URLSearchParams({ limit: '50' });
       if (status !== 'all') qs.set('status', status);
@@ -104,6 +108,9 @@ export default function LoansView({
       setLoans(data);
       setHasServerMore(Boolean(res?.hasMore));
       setNextCursor(res?.nextCursor || null);
+      if (isDefaultQuery) {
+        setTabCache('loans:list', { rows: data, hasMore: Boolean(res?.hasMore), nextCursor: res?.nextCursor || null });
+      }
       setVisibleCount(PAGE_SIZE);
       if (data.length > 0) {
         const keep = data.find((item) => item.id === selectedLoanId);
@@ -260,8 +267,8 @@ export default function LoansView({
         {/* Left: Loan Card List */}
         <div className="split-list" ref={listPaneRef}>
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="loan-card">
+            Array.from({ length: PAGE_SIZE }).map((_, i) => (
+              <div key={i} className="loan-card" style={{ minHeight: 132 }}>
                 <Skeleton height={18} width="55%" />
                 <Skeleton height={14} width="40%" />
                 <Skeleton height={28} width="70%" />
@@ -387,7 +394,7 @@ export default function LoansView({
             <ArrowLeft size={18} aria-hidden="true" />
           </Button>
 
-          {detailLoading ? (
+          {loading || detailLoading ? (
             <div className="stack stack-gap-4">
               <Skeleton height={28} width="45%" />
               <Skeleton height={16} width="65%" />

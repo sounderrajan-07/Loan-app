@@ -4,7 +4,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangle, RefreshCw } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, getTabCache, setTabCache } from '../api/client';
 import { translations, formatPaymentMode } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
@@ -25,10 +25,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const t = translations[lang] || translations.en;
   const pt = t.payments;
 
-  const [payments, setPayments] = useState([]);
-  const [hasServerMore, setHasServerMore] = useState(false);
-  const [nextCursor, setNextCursor] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const cachedPayments = getTabCache('payments:list');
+  const [payments, setPayments] = useState(() => cachedPayments?.rows || []);
+  const [hasServerMore, setHasServerMore] = useState(() => Boolean(cachedPayments?.hasMore));
+  const [nextCursor, setNextCursor] = useState(() => cachedPayments?.nextCursor || null);
+  const [loading, setLoading] = useState(() => !cachedPayments);
   const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
   const [page, setPage] = useState(1);
@@ -55,15 +56,17 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const [reversing, setReversing] = useState(false);
 
   const loadPayments = useCallback(() => {
-    setLoading(true);
+    if (payments.length === 0) setLoading(true);
     setLoadError(false);
     setVisibleCount(PAGE_SIZE);
     setPage(1);
     apiFetch('/payments?limit=50', { withPaginationHeaders: true })
       .then((res) => {
-        setPayments(Array.isArray(res?.rows) ? res.rows : []);
+        const rows = Array.isArray(res?.rows) ? res.rows : [];
+        setPayments(rows);
         setHasServerMore(Boolean(res?.hasMore));
         setNextCursor(res?.nextCursor || null);
+        setTabCache('payments:list', { rows, hasMore: Boolean(res?.hasMore), nextCursor: res?.nextCursor || null });
       })
       .catch(() => {
         setPayments([]);

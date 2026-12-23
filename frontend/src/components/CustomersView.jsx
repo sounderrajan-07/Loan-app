@@ -4,7 +4,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
-import { apiFetch, isAbortError } from '../api/client';
+import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -14,13 +14,14 @@ import ReasonModal from './ReasonModal';
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, searchQuery, onSearchQueryChange }) {
   const { can, user, isReadOnlyMode } = useWorkspace();
   const t = translations[lang];
-  const [customers, setCustomers] = useState([]);
-  const [hasServerMore, setHasServerMore] = useState(false);
-  const [nextCursor, setNextCursor] = useState(null);
+  const cachedCustomers = getTabCache('customers:list');
+  const [customers, setCustomers] = useState(() => cachedCustomers?.rows || []);
+  const [hasServerMore, setHasServerMore] = useState(() => Boolean(cachedCustomers?.hasMore));
+  const [nextCursor, setNextCursor] = useState(() => cachedCustomers?.nextCursor || null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearchState] = useState(() => searchQuery ?? '');
   const debouncedSearch = useDebouncedValue(search, 300);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedCustomers);
   const [detail, setDetail] = useState(null);
   const [reasonAction, setReasonAction] = useState(null); // { mode: 'delete' | 'deactivate' | 'reactivate', customer }
   const [deleteError, setDeleteError] = useState('');
@@ -85,15 +86,19 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   }, [debouncedSearch, refreshKey]);
 
   async function loadCustomers(q = debouncedSearch, signal) {
-    setLoading(true);
+    if (q || customers.length === 0) setLoading(true);
     try {
       const qs = new URLSearchParams({ limit: '50' });
       if (q) qs.set('search', q);
       const res = await apiFetch(`/customers?${qs.toString()}`, { signal, withPaginationHeaders: true });
       if (!signal?.aborted) {
-        setCustomers(Array.isArray(res?.rows) ? res.rows : []);
+        const rows = Array.isArray(res?.rows) ? res.rows : [];
+        setCustomers(rows);
         setHasServerMore(Boolean(res?.hasMore));
         setNextCursor(res?.nextCursor || null);
+        if (!q) {
+          setTabCache('customers:list', { rows, hasMore: Boolean(res?.hasMore), nextCursor: res?.nextCursor || null });
+        }
       }
     } catch (err) {
       if (isAbortError(err)) return;
