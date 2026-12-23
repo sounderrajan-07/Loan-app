@@ -58,11 +58,6 @@ export default function GlobalSearch({
   const abortRef = useRef(null);
   const seqRef = useRef(0);
 
-  const isMac = useMemo(() => {
-    if (typeof navigator === 'undefined') return false;
-    return /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
-  }, []);
-
   const clearSearch = useCallback(() => {
     if (abortRef.current) {
       abortRef.current.abort();
@@ -497,7 +492,7 @@ export default function GlobalSearch({
             aria-autocomplete="list"
             aria-activedescendant={activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
           />
-          {query ? (
+          {query && (
             <button
               type="button"
               className="topbar-search-clear"
@@ -509,10 +504,6 @@ export default function GlobalSearch({
             >
               <X size={14} />
             </button>
-          ) : (
-            <kbd className="topbar-search-kbd" aria-hidden="true">
-              {isMac ? '⌘K' : 'Ctrl K'}
-            </kbd>
           )}
         </div>
         <div className="sr-only" aria-live="polite">{liveText}</div>
