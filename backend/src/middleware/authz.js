@@ -13,31 +13,69 @@ const SCOPE_RANK = {
  * approval limit, and permission set from the database.
  */
 export async function loadAuthContext(userId) {
-  const userRes = await query(
-    `SELECT id, organization_id, branch_id, region_name, name, email, role, branch_name, preferred_lang, is_active
-     FROM users
-     WHERE id = $1`,
+  const { rows } = await query(
+    `SELECT
+       u.id, u.organization_id, u.branch_id, u.region_name, u.name, u.email, u.role, u.branch_name, u.preferred_lang, u.is_active,
+       ur.role_id, ur.branch_id AS assignment_branch_id, ur.expires_at,
+       r.slug, r.name AS role_name, r.record_scope, r.approval_limit,
+       p.module AS perm_module, p.action AS perm_action
+     FROM users u
+     LEFT JOIN user_roles ur
+       ON ur.user_id = u.id
+      AND ur.organization_id = u.organization_id
+      AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)
+     LEFT JOIN roles r
+       ON r.id = ur.role_id
+      AND r.organization_id = ur.organization_id
+     LEFT JOIN role_permissions rp
+       ON rp.role_id = r.id
+     LEFT JOIN permissions p
+       ON p.id = rp.permission_id
+     WHERE u.id = $1`,
     [userId]
   );
-  const user = userRes.rows[0];
-  if (!user) return null;
-  if (user.is_active === false) {
-    return { deactivated: true, userId: user.id };
+
+  if (rows.length === 0) return null;
+  const first = rows[0];
+  if (first.is_active === false) {
+    return { deactivated: true, userId: first.id };
   }
 
-  // Load active (non-expired) role assignments for this user within their organization
-  const rolesRes = await query(
-    `SELECT ur.role_id, ur.branch_id AS assignment_branch_id, ur.expires_at,
-            r.slug, r.name AS role_name, r.record_scope, r.approval_limit
-     FROM user_roles ur
-     JOIN roles r ON r.id = ur.role_id AND r.organization_id = ur.organization_id
-     WHERE ur.user_id = $1
-       AND ur.organization_id = $2
-       AND (ur.expires_at IS NULL OR ur.expires_at > CURRENT_TIMESTAMP)`,
-    [user.id, user.organization_id]
-  );
+  const user = {
+    id: first.id,
+    organization_id: first.organization_id,
+    branch_id: first.branch_id,
+    region_name: first.region_name,
+    name: first.name,
+    email: first.email,
+    role: first.role,
+    branch_name: first.branch_name,
+    preferred_lang: first.preferred_lang,
+    is_active: first.is_active,
+  };
 
-  const activeRoles = rolesRes.rows;
+  const seenRoleIds = new Set();
+  const activeRoles = [];
+  const permissionSet = new Set();
+
+  for (const row of rows) {
+    if (row.role_id != null && !seenRoleIds.has(row.role_id)) {
+      seenRoleIds.add(row.role_id);
+      activeRoles.push({
+        role_id: row.role_id,
+        assignment_branch_id: row.assignment_branch_id,
+        expires_at: row.expires_at,
+        slug: row.slug,
+        role_name: row.role_name,
+        record_scope: row.record_scope,
+        approval_limit: row.approval_limit,
+      });
+    }
+    if (row.perm_module && row.perm_action) {
+      permissionSet.add(`${row.perm_module}:${row.perm_action}`);
+    }
+  }
+
   let primaryRole = null;
   let recordScope = 'own'; // Strictest default
   let approvalLimit = 0;
@@ -51,22 +89,6 @@ export async function loadAuthContext(userId) {
     }
     const lim = Number(r.approval_limit || 0);
     if (lim > approvalLimit) approvalLimit = lim;
-  }
-
-  const permissionSet = new Set();
-  if (activeRoles.length > 0) {
-    const roleIds = activeRoles.map((r) => r.role_id);
-    const placeholders = roleIds.map((_, idx) => `$${idx + 1}`).join(',');
-    const permRes = await query(
-      `SELECT DISTINCT p.module, p.action
-       FROM role_permissions rp
-       JOIN permissions p ON p.id = rp.permission_id
-       WHERE rp.role_id IN (${placeholders})`,
-      roleIds
-    );
-    for (const p of permRes.rows) {
-      permissionSet.add(`${p.module}:${p.action}`);
-    }
   }
 
   return {
