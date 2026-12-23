@@ -2029,14 +2029,11 @@ input[type="checkbox"] {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: var(--scrim-bg);
+  background: rgba(0, 0, 0, 0.32);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  /* Blur the scrim only — the dialog panel below stays fully opaque and sharp. */
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   z-index: 70;
   animation: backdrop-in var(--dur) var(--ease);
 }
@@ -2507,15 +2504,19 @@ body {
 .sidebar,
 .topbar,
 .topbar.topbar--scrolled,
-.workspace,
-.workspace:not(.workspace-dashboard),
-.workspace-dashboard,
 .public-header {
   background: var(--fp-glass-shell-bg);
   border-color: var(--fp-glass-shell-border);
   box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
   -webkit-backdrop-filter: var(--fp-glass-blur);
   backdrop-filter: var(--fp-glass-blur);
+}
+.workspace,
+.workspace:not(.workspace-dashboard),
+.workspace-dashboard {
+  background: var(--fp-glass-shell-bg);
+  border-color: var(--fp-glass-shell-border);
+  box-shadow: var(--fp-glass-shell-shadow), var(--fp-glass-shell-highlight);
 }
 .card,
 .stat-tile,
@@ -2559,8 +2560,7 @@ body {
 .more-sheet-backdrop,
 [data-slot="dialog-overlay"],
 [data-slot="drawer-overlay"] {
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background: rgba(0, 0, 0, 0.32);
 }
 .fp-glass-shell {
   background: var(--fp-glass-shell-bg);
@@ -3245,11 +3245,12 @@ html, body {
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .glass,
-  .modal-backdrop,
   .topbar,
   .sidebar,
   .dropdown-menu,
   .modal,
+  .more-sheet,
+  .fp-glass-modal,
   .fab-menu {
     background: var(--bg-card);
     backdrop-filter: none;
@@ -3259,11 +3260,12 @@ html, body {
 
 @media (prefers-reduced-transparency: reduce) {
   .glass,
-  .modal-backdrop,
   .topbar,
   .sidebar,
   .dropdown-menu,
   .modal,
+  .more-sheet,
+  .fp-glass-modal,
   .fab-menu {
     background: var(--bg-card);
     backdrop-filter: none;
@@ -3667,6 +3669,12 @@ html, body {
 }
 
 @media (max-width: 768px) {
+  :root,
+  .dark,
+  [data-theme="dark"] {
+    --fp-glass-blur: blur(10px) saturate(130%);
+    --fp-glass-modal-blur: blur(14px) saturate(140%);
+  }
   .app-shell:not(.portal-shell) .mobile-menu-btn {
     display: none !important; /* !important: beats .mobile-menu-btn inline-flex base display; portal keeps its mobile drawer toggle */
   }
