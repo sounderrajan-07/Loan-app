@@ -524,6 +524,64 @@ export default function DashboardView({
         </div>
       </Card>
 
+      {/* Loan status donut */}
+      {statusDonutTotal > 0 && (
+        <Card className="shadow-none col-4 card">
+          <div className="card-header">
+            <h3 className="card-title">
+              <PieChart size={18} style={{ color: 'var(--primary)' }} />
+              {trText(lang, 'ui.loan_status_mix')}
+            </h3>
+          </div>
+          <div style={{ padding: '8px 0' }}>
+            <DonutChart
+              data={statusDonut}
+              centerValue={String(statusDonutTotal)}
+              centerLabel={trText(lang, 'ui.total_loans')}
+              lang={lang}
+              ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
+            />
+          </div>
+        </Card>
+      )}
+
+      {/* Overdue queue */}
+      <Card className="shadow-none col-8 card">
+        <div className="card-header">
+          <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
+          <span className="text-xs muted tabular">
+            {overdueDues.length} of {kpis.overdue_installments} EMIs
+          </span>
+        </div>
+        {overdueDues.length === 0 ? (
+          <EmptyState title={trText(lang, 'ui.overdue_empty')} />
+        ) : (
+          <div className="overdue-list">
+            {overdueDues.map((d) => {
+              const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
+              const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
+              const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
+              const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  className="overdue-row"
+                  onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
+                >
+                  <span className="overdue-avatar" aria-hidden="true">{initials}</span>
+                  <span className="overdue-row-main">
+                    <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
+                    <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
+                  </span>
+                  <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
       {/* Promise-to-Pay today */}
       <Card className="shadow-none col-4 card dashboard-promise-card">
         <div className="card-header" style={{ marginBottom: 0 }}>
@@ -569,64 +627,6 @@ export default function DashboardView({
           <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
         )}
       </Card>
-
-      {/* Overdue queue */}
-      <Card className="shadow-none col-8 card">
-        <div className="card-header">
-          <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
-          <span className="text-xs muted tabular">
-            {overdueDues.length} of {kpis.overdue_installments} EMIs
-          </span>
-        </div>
-        {overdueDues.length === 0 ? (
-          <EmptyState title={trText(lang, 'ui.overdue_empty')} />
-        ) : (
-          <div className="overdue-list">
-            {overdueDues.map((d) => {
-              const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
-              const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
-              const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
-              const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
-              return (
-                <button
-                  key={d.id}
-                  type="button"
-                  className="overdue-row"
-                  onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
-                >
-                  <span className="overdue-avatar" aria-hidden="true">{initials}</span>
-                  <span className="overdue-row-main">
-                    <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
-                    <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
-                  </span>
-                  <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </Card>
-
-      {/* Loan status donut */}
-      {statusDonutTotal > 0 && (
-        <Card className="shadow-none col-4 card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <PieChart size={18} style={{ color: 'var(--primary)' }} />
-              {trText(lang, 'ui.loan_status_mix')}
-            </h3>
-          </div>
-          <div style={{ padding: '8px 0' }}>
-            <DonutChart
-              data={statusDonut}
-              centerValue={String(statusDonutTotal)}
-              centerLabel={trText(lang, 'ui.total_loans')}
-              lang={lang}
-              ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
-            />
-          </div>
-        </Card>
-      )}
     </Stagger>
   );
 }
