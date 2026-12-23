@@ -240,13 +240,13 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   }
 
   return (
-    <div className="grid-12">
-      <div className="col-12 page-head" style={{ marginBottom: 0 }}>
-        <div>
+    <div className="stack stack-gap-4">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <div className="row row-gap-2 items-center">
           <h1 className="tamil-text">{t.nav.customers}</h1>
           {!loading && (
-            <span className="pill-meta" style={{ marginTop: 4, display: 'inline-block' }}>
-              {customers.length} {trText(lang, 'ui.customers')}
+            <span className="pill-meta tabular">
+              {customers.length}
             </span>
           )}
         </div>
@@ -260,109 +260,111 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
         </div>
       </div>
       {loading ? (
-        Array.from({ length: 6 }).map((_, i) => (
-          <Card key={i} className="shadow-none col-4 card">
-            <div className="row row-gap-2" style={{ marginBottom: 14 }}>
-              <Skeleton width={40} height={40} radius={20} />
-              <div style={{ flex: 1 }}>
-                <Skeleton width="65%" height={16} />
-                <div style={{ marginTop: 6 }}><Skeleton width="45%" height={12} /></div>
+        <div className="customer-grid">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Card key={i} className="shadow-none card customer-card">
+              <div className="row row-gap-2">
+                <Skeleton width={36} height={36} radius={18} />
+                <div style={{ flex: 1 }}>
+                  <Skeleton width="65%" height={15} />
+                  <div style={{ marginTop: 4 }}><Skeleton width="45%" height={12} /></div>
+                </div>
               </div>
-            </div>
-            <Skeleton width="100%" height={14} />
-            <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
-          </Card>
-        ))
+              <Skeleton width="85%" height={13} />
+              <Skeleton width="100%" height={36} />
+            </Card>
+          ))}
+        </div>
       ) : customers.length === 0 ? (
-        <Card className="shadow-none col-12 card">
+        <Card className="shadow-none card">
           <EmptyState icon={Inbox} title={trText(lang, 'ui.no_customers_found')} />
         </Card>
       ) : (
-        customers.map((c) => (
-          <Card
-            key={c.id}
-            className="shadow-none col-4 card card-interactive card-eq"
-            role="button"
-            tabIndex={0}
-            onClick={() => openDetail(c.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                openDetail(c.id);
-              }
-            }}
-          >
-            <div className="row row-between items-start mb-3 customer-card-head">
-              <div className="customer-card-name">
-                <div className="text-lg font-semibold">{c.full_name}</div>
-                {c.tamil_name && (
-                  <div className="muted tamil-text text-sm">{c.tamil_name}</div>
-                )}
-              </div>
-              {(() => {
-                const kycStatus = c.kyc_status || (c.kyc_verified ? 'verified' : 'pending');
-                if (kycStatus === 'verified') {
-                  return (
-                    <Badge className="badge badge-paid kyc-pill">
-                      <ShieldCheck size={12} />
-                      {trText(lang, 'ui.kyc_verified_2')}
-                    </Badge>
-                  );
+        <div className="customer-grid">
+          {customers.map((c) => (
+            <Card
+              key={c.id}
+              className="shadow-none card card-interactive customer-card"
+              role="button"
+              tabIndex={0}
+              onClick={() => openDetail(c.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  openDetail(c.id);
                 }
-                if (kycStatus === 'rejected') {
+              }}
+            >
+              <div className="row row-between items-start customer-card-head">
+                <div className="customer-card-name" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <div className="text-md font-semibold">{c.full_name}</div>
+                  {c.tamil_name && (
+                    <div className="muted tamil-text text-sm">{c.tamil_name}</div>
+                  )}
+                </div>
+                {(() => {
+                  const kycStatus = c.kyc_status || (c.kyc_verified ? 'verified' : 'pending');
+                  if (kycStatus === 'verified') {
+                    return (
+                      <Badge className="badge badge-paid kyc-pill">
+                        <ShieldCheck size={12} />
+                        {trText(lang, 'ui.kyc_verified_2')}
+                      </Badge>
+                    );
+                  }
+                  if (kycStatus === 'rejected') {
+                    return (
+                      <Badge className="badge badge-overdue kyc-pill">
+                        <ShieldAlert size={12} />
+                        {trText(lang, 'ui.kyc_rejected_2')}
+                      </Badge>
+                    );
+                  }
                   return (
-                    <Badge className="badge badge-overdue kyc-pill">
+                    <Badge className="badge badge-warning kyc-pill">
                       <ShieldAlert size={12} />
-                      {trText(lang, 'ui.kyc_rejected_2')}
+                      {trText(lang, 'ui.kyc_pending')}
                     </Badge>
                   );
-                }
-                return (
-                  <Badge className="badge badge-warning kyc-pill">
-                    <ShieldAlert size={12} />
-                    {trText(lang, 'ui.kyc_pending')}
-                  </Badge>
-                );
-              })()}
-            </div>
-
-            <div className="row row-gap-3 text-sm muted" style={{ marginBottom: 14 }}>
-              <span className="row row-gap-2"><Phone size={12} /> {c.phone}</span>
-              <span className="row row-gap-2"><MapPin size={12} /> {c.city}</span>
-            </div>
-
-            <div className="row row-between mt-auto" style={{ paddingTop: 12, borderTop: '1px solid var(--border-inner)' }}>
-              <div className="stack gap-[2px]">
-                <div className="split-label">{trText(lang, 'ui.principal')}</div>
-                <Money amount={c.principal_outstanding} tone="outstanding" className="font-semibold" />
+                })()}
               </div>
-              <div className="stack gap-[2px]">
-                <div className="split-label">{trText(lang, 'ui.interest')}</div>
-                <Money amount={c.interest_outstanding} tone="outstanding" className="font-semibold" />
+
+              <div className="row row-gap-3 text-sm muted">
+                <span className="row row-gap-2"><Phone size={12} /> {c.phone}</span>
+                <span className="row row-gap-2"><MapPin size={12} /> {c.city}</span>
               </div>
-              <div className="stack gap-[2px] text-right">
-                <div className="split-label">{trText(lang, 'ui.trust')}</div>
-                <div className="tabular font-semibold" style={{ color: 'var(--text-secondary)' }}>
-                  {c.trust_score === null || c.trust_score === undefined
-                    ? (trText(lang, 'ui.new'))
-                    : `${c.trust_score}/100`}
+
+              <div className="row row-between" style={{ paddingTop: 10, borderTop: '1px solid var(--border-inner)' }}>
+                <div className="stack gap-[2px]">
+                  <div className="split-label" style={{ fontSize: 11 }}>{trText(lang, 'ui.principal')}</div>
+                  <Money amount={c.principal_outstanding} tone="outstanding" className="font-semibold text-sm" />
+                </div>
+                <div className="stack gap-[2px]">
+                  <div className="split-label" style={{ fontSize: 11 }}>{trText(lang, 'ui.interest')}</div>
+                  <Money amount={c.interest_outstanding} tone="outstanding" className="font-semibold text-sm" />
+                </div>
+                <div className="stack gap-[2px] text-right">
+                  <div className="split-label" style={{ fontSize: 11 }}>{trText(lang, 'ui.trust')}</div>
+                  <div className="tabular font-semibold text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    {c.trust_score === null || c.trust_score === undefined
+                      ? (trText(lang, 'ui.new'))
+                      : `${c.trust_score}/100`}
+                  </div>
                 </div>
               </div>
-            </div>
-            <div style={{ marginTop: 10 }}>
               <ProgressBar
                 value={c.trust_score ?? 0}
                 max={100}
                 color={(c.trust_score ?? 0) >= 70 ? 'var(--money-received)' : (c.trust_score ?? 0) >= 40 ? 'var(--primary)' : 'var(--money-overdue)'}
-                height={3}
+                height={4}
               />
-            </div>
-          </Card>
-        ))
+            </Card>
+          ))}
+        </div>
       )}
 
       {hasServerMore && (
-        <div className="col-12 row row-center" style={{ paddingTop: 4 }}>
+        <div className="row row-center" style={{ paddingTop: 4 }}>
           <Button type="button" className="btn btn-secondary" onClick={handleLoadMoreCustomers} disabled={loadingMore}>
             {loadingMore ? trText(lang, 'ui.loading_more') : trText(lang, 'ui.more')}
           </Button>
