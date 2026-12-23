@@ -38,19 +38,19 @@ Tokens are defined in `frontend/src/styles/designSystem.css` (`:root` for Light 
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Primary Canvas | `--bg-main` / `--surface-page` | `#09090B` / `#0B0B0E` |
-| Canvas Gradient | `--bg-top-gradient` | Static neutral zinc radial whispers (`#27272A` / `#3F3F46` over `#09090B`) |
-| Sidebar | `--bg-sidebar` | `#111113` |
-| Card | `--bg-card` | `#18181B` |
-| Elevated / Chip | `--bg-elevated`, `--bg-chip` | `#27272A` |
-| Input / Sunken | `--bg-input`, `--bg-sunken` | `#09090B` |
+| Primary Canvas | `--bg-main` / `--surface-page` | `#17181b` / `#17181b` |
+| Canvas Gradient | `--bg-top-gradient` | Static neutral charcoal radial whispers (`#434448` / `#242528` over `#17181b`) |
+| Sidebar | `--bg-sidebar` | `#202124` |
+| Card | `--bg-card` | `#222326` |
+| Elevated / Chip | `--bg-elevated`, `--bg-chip` | `#292a2d`, `#2b2c30` |
+| Input / Sunken | `--bg-input`, `--bg-sunken` | `#17181b` |
 | Primary Brand Accent | `--primary` / `--primary-hover` | `#60A5FA` / `#3B82F6` |
-| On Primary | `--on-primary` | `#09090B` |
+| On Primary | `--on-primary` | `#17181b` |
 | Primary Tint / Soft | `--primary-tint` / `--primary-soft` | `rgba(96, 165, 250, 0.16)` / `rgba(96, 165, 250, 0.24)` |
 | Accent Highlight | `--accent-highlight` | `#93C5FD` |
-| Text Primary | `--text-primary` | `#FAFAFA` |
+| Text Primary | `--text-primary` | `#f4f4f5` |
 | Text Secondary / Muted | `--text-secondary`, `--text-muted` | `#A1A1AA` |
-| Border / Strong | `--border`, `--border-inner` / `--border-strong` | `#27272A` / `#3F3F46` |
+| Border / Strong | `--border`, `--border-inner` / `--border-strong` | `#3c3d41` / `#46474a` |
 | Success | `--success` / `--success-soft` | `#34D399` / `rgba(52, 211, 153, 0.16)` |
 | Warning | `--warning` / `--warning-soft` | `#FBBF24` / `rgba(251, 191, 36, 0.16)` |
 | Danger | `--danger` / `--danger-soft` | `#F87171` / `rgba(248, 113, 113, 0.16)` |
@@ -83,12 +83,12 @@ Tokens are defined in `frontend/src/styles/designSystem.css` (`:root` for Light 
 
 FinancePro uses a **Matte Frosted Glass** aesthetic (milky, diffused, etched matte — no diagonal white glare, no bright inner highlights, low saturation `110–115%`, and an ultra-subtle `0.024` static SVG noise overlay on `.app-shell::before`). Legacy `--fp-glass-*` and `--glass-bg` tokens alias directly to `--fp-frost-*`.
 
-| Tier | Light | Dark (Neutral Zinc) | Desktop Blur | Mobile (`<= 768px`) |
+| Tier | Light | Dark (Landing Charcoal) | Desktop Blur | Mobile (`<= 768px`) |
 | --- | --- | --- | --- | --- |
-| **Chrome** (`.sidebar`, `.topbar`, `.mobile-bottom-nav`, `.public-header`) | `rgba(255, 255, 255, 0.78)` / border `rgba(15, 23, 42, 0.08)` | `rgba(24, 24, 27, 0.76)` / border `rgba(255, 255, 255, 0.09)` | `blur(18px) saturate(115%)` | `blur(10px) saturate(110%)` |
-| **Card / Shell** (`.glass-shell`, `.glass-card`, `.card`, `.stat-tile`, `.auth-card`) | `rgba(255, 255, 255, 0.86)` / border `rgba(15, 23, 42, 0.08)` | `rgba(24, 24, 27, 0.82)` / border `rgba(255, 255, 255, 0.09)` | `blur(10px) saturate(110%)` (only on standalone shells without blurred ancestors) | `none` |
-| **Well** (`.glass-well`, `.fp-pill-rail`, `.input`, `.select`, `.textarea`) | `rgba(235, 240, 248, 0.72)` / border `rgba(15, 23, 42, 0.08)` | `rgba(39, 39, 42, 0.58)` / border `rgba(255, 255, 255, 0.08)` | `none` (keeps text, `.tabular`, and `.tamil-text` sharp) | `none` |
-| **Modal / Overlay** (`.glass-modal`, `.fp-glass-modal`, `.modal`, `.dropdown-menu`, `.more-sheet`, `FpDialog`, `FpSheet`) | `rgba(255, 255, 255, 0.90)` / border `rgba(15, 23, 42, 0.10)` | `rgba(24, 24, 27, 0.86)` / border `rgba(255, 255, 255, 0.11)` | `blur(20px) saturate(115%)` | `blur(12px) saturate(110%)` |
+| **Chrome** (`.sidebar`, `.topbar`, `.mobile-bottom-nav`, `.public-header`) | `rgba(255, 255, 255, 0.78)` / border `rgba(15, 23, 42, 0.08)` | `rgba(32, 33, 36, 0.84)` / border `rgba(255, 255, 255, 0.12)` | `blur(18px) saturate(115%)` | `blur(10px) saturate(110%)` |
+| **Card / Shell** (`.glass-shell`, `.glass-card`, `.card`, `.stat-tile`, `.auth-card`) | `rgba(255, 255, 255, 0.86)` / border `rgba(15, 23, 42, 0.08)` | `rgba(34, 35, 38, 0.88)` / border `rgba(255, 255, 255, 0.12)` | `blur(10px) saturate(110%)` (only on standalone shells without blurred ancestors) | `none` |
+| **Well** (`.glass-well`, `.fp-pill-rail`, `.input`, `.select`, `.textarea`) | `rgba(235, 240, 248, 0.72)` / border `rgba(15, 23, 42, 0.08)` | `rgba(43, 44, 48, 0.68)` / border `rgba(255, 255, 255, 0.10)` | `none` (keeps text, `.tabular`, and `.tamil-text` sharp) | `none` |
+| **Modal / Overlay** (`.glass-modal`, `.fp-glass-modal`, `.modal`, `.dropdown-menu`, `.more-sheet`, `FpDialog`, `FpSheet`) | `rgba(255, 255, 255, 0.90)` / border `rgba(15, 23, 42, 0.10)` | `rgba(36, 37, 40, 0.94)` / border `rgba(255, 255, 255, 0.14)` | `blur(20px) saturate(115%)` | `blur(12px) saturate(110%)` |
 
 Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]`) and `.workspace*` containers keep **`backdrop-filter: none`** using plain translucent scrims (`rgba(15, 23, 42, 0.28)` Light / `rgba(0, 0, 0, 0.48)` Dark) so parent+child blur layers never stack.
 
