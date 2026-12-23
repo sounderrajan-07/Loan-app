@@ -9,7 +9,7 @@ import { translations, formatPaymentMode, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { ScreenHeader } from './ScreenHeader';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { Pagination, EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel, SegmentedControl, Money } from './ui/primitives';
 import { toast } from 'sonner';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 
@@ -424,13 +424,16 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         </div>
 
         {/* Mobile Card List (360px friendly) */}
-        <div className="card-list">
+        <div className="card-list" aria-busy={loading || undefined}>
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="audit-mobile-card">
-                <Skeleton height={48} />
-              </div>
-            ))
+            <>
+              <SkeletonLoadingLabel lang={lang} />
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="audit-mobile-card" aria-hidden="true">
+                  <Skeleton height={48} />
+                </div>
+              ))}
+            </>
           ) : paged.length === 0 ? (
             <EmptyState icon={Inbox} title={pt.noPayments} />
           ) : (

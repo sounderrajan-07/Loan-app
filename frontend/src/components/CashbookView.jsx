@@ -6,7 +6,7 @@ import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
-import { EmptyState, Skeleton, Money } from './ui/primitives';
+import { EmptyState, Skeleton, SkeletonLoadingLabel, Money } from './ui/primitives';
 import { DateField } from './ui/date-field';
 
 const VERIFY_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
@@ -301,17 +301,20 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
         </div>
 
         {/* Mobile Handover Cards */}
-        <div className="card-list">
+        <div className="card-list" aria-busy={loading || undefined}>
           {loading ? (
-            Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="audit-mobile-card">
-                <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-                  <Skeleton width="45%" height={14} />
-                  <Skeleton width={56} height={18} radius={8} />
+            <>
+              <SkeletonLoadingLabel lang={lang} />
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="audit-mobile-card" aria-hidden="true">
+                  <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Skeleton width="45%" height={14} />
+                    <Skeleton width={56} height={18} radius={8} />
+                  </div>
+                  <Skeleton width="70%" height={12} />
                 </div>
-                <Skeleton width="70%" height={12} />
-              </div>
-            ))
+              ))}
+            </>
           ) : handovers.length === 0 ? (
             <EmptyState icon={Inbox} title={ct.noHandovers} />
           ) : (

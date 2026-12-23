@@ -359,7 +359,7 @@ export default function CustomerPortalView({
           )}
 
           {loading ? (
-            <div className="stack stack-gap-3">
+            <div className="stack stack-gap-3" aria-busy="true">
               <Skeleton height={90} radius={16} />
               <Skeleton height={220} radius={16} />
             </div>

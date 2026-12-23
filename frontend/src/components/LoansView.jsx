@@ -286,7 +286,7 @@ export default function LoansView({
       {/* Master-Detail Split Layout */}
       <div className="split-layout">
         {/* Left: Loan Card List */}
-        <div className="split-list" ref={listPaneRef}>
+        <div className="split-list" ref={listPaneRef} aria-busy={loading || undefined}>
           {loading ? (
             Array.from({ length: PAGE_SIZE }).map((_, i) => (
               <div key={i} className="loan-card" style={{ minHeight: 132 }}>

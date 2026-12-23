@@ -10,7 +10,7 @@ import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client'
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Skeleton, EmptyState, ProgressBar, Money, Avatar } from './ui/primitives';
+import { Skeleton, SkeletonLoadingLabel, EmptyState, ProgressBar, Money, Avatar } from './ui/primitives';
 import ReasonModal from './ReasonModal';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, searchQuery, onSearchQueryChange }) {
@@ -280,19 +280,22 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
         </div>
       </div>
       {loading ? (
-        Array.from({ length: 6 }).map((_, i) => (
-          <Card key={i} className="shadow-none col-4 card">
-            <div className="row row-gap-2" style={{ marginBottom: 14 }}>
-              <Skeleton width={40} height={40} radius={20} />
-              <div style={{ flex: 1 }}>
-                <Skeleton width="65%" height={16} />
-                <div style={{ marginTop: 6 }}><Skeleton width="45%" height={12} /></div>
+        <div className="col-12 grid-12" aria-busy="true">
+          <SkeletonLoadingLabel lang={lang} />
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i} className="shadow-none col-4 card" aria-hidden="true">
+              <div className="row row-gap-2" style={{ marginBottom: 14 }}>
+                <Skeleton width={40} height={40} radius={20} />
+                <div style={{ flex: 1 }}>
+                  <Skeleton width="65%" height={16} />
+                  <div style={{ marginTop: 6 }}><Skeleton width="45%" height={12} /></div>
+                </div>
               </div>
-            </div>
-            <Skeleton width="100%" height={14} />
-            <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
-          </Card>
-        ))
+              <Skeleton width="100%" height={14} />
+              <div style={{ marginTop: 8 }}><Skeleton width="80%" height={14} /></div>
+            </Card>
+          ))}
+        </div>
       ) : customers.length === 0 ? (
         <Card className="shadow-none col-12 card">
           <EmptyState icon={Inbox} title={trText(lang, 'ui.no_customers_found')} />

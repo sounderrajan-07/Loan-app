@@ -19,7 +19,7 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
+import { INR, Money, Skeleton, SkeletonLoadingLabel, EmptyState } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
 import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
@@ -147,27 +147,60 @@ export default function DashboardView({
   const visibleOverdueDues = overdueExpanded ? overdueDues : overdueDues.slice(0, 3);
 
   if (!data) {
+    /* Skeleton matches real layout dimensions; compute time-of-day greeting
+       immediately on the client and show a skeleton only for the user name. */
+    const hour = new Date().getHours();
+    const greetingKey = hourIsAtOrAfter(hour, 5) && hourIsBefore(hour, 12)
+      ? 'ui.good_morning_greeting'
+      : hourIsAtOrAfter(hour, 12) && hourIsBefore(hour, 17)
+        ? 'ui.good_afternoon_greeting'
+        : 'ui.good_evening_greeting';
+    const greetingPrefix = trText(lang, greetingKey).replace(/,?\s*\{name\}\s*$/, '');
     return (
-      <div className="grid-12">
-        <div className="col-12 page-header">
+      <div className="grid-12" aria-busy="true">
+        <SkeletonLoadingLabel lang={lang} />
+        <div className="col-12 page-header" style={{ minHeight: 44 }}>
           <div className="stack stack-gap-2">
-            <Skeleton width={220} height={26} />
-            <Skeleton width="min(360px, 100%)" height={14} />
+            <h1 className="tamil-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: 0 }}>
+              <span>{greetingPrefix}{user?.name ? `, ${user.name}` : ','}</span>
+              {!user?.name && <Skeleton width={140} height={24} radius={6} />}
+            </h1>
+            <Skeleton width={220} height={14} />
           </div>
-          <Skeleton width={150} height={36} radius={8} />
+          <div className="page-actions desktop-only flex flex-wrap items-center gap-3" aria-hidden="true">
+            <Skeleton width={150} height={44} radius={10} />
+            <Skeleton width={170} height={44} radius={10} />
+            <Skeleton width={160} height={44} radius={10} />
+          </div>
         </div>
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 150 }}>
+          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 150 }} aria-hidden="true">
             <Skeleton width="55%" height={12} />
             <Skeleton width="75%" height={28} />
+            <div className="kpi-bar-track"><Skeleton width="100%" height={4} radius={999} /></div>
             <Skeleton width="65%" height={12} />
+            <Skeleton width="45%" height={12} />
           </Card>
         ))}
-        <Card className="shadow-none col-8 card" style={{ minHeight: 300 }}>
+        <Card className="shadow-none col-8 card" style={{ minHeight: 300 }} aria-hidden="true">
+          <Skeleton width="45%" height={18} />
           <Skeleton width="100%" height={260} radius={10} />
         </Card>
-        <Card className="shadow-none col-4 card" style={{ minHeight: 300 }}>
+        <Card className="shadow-none col-4 card" style={{ minHeight: 300 }} aria-hidden="true">
+          <Skeleton width="55%" height={18} />
           <Skeleton width="100%" height={260} radius={10} />
+        </Card>
+        <Card className="shadow-none col-8 card" style={{ minHeight: 260 }} aria-hidden="true">
+          <Skeleton width="40%" height={18} />
+          {[1, 2, 3, 4, 5].map((r) => (
+            <Skeleton key={r} width="100%" height={46} radius={8} />
+          ))}
+        </Card>
+        <Card className="shadow-none col-4 card" style={{ minHeight: 260 }} aria-hidden="true">
+          <Skeleton width="55%" height={18} />
+          {[1, 2, 3, 4, 5].map((r) => (
+            <Skeleton key={r} width="100%" height={46} radius={8} />
+          ))}
         </Card>
       </div>
     );
@@ -192,7 +225,7 @@ export default function DashboardView({
   const statusDonutTotal = statusDonut.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
   return (
-    <Stagger className="grid-12 kpi-grid">
+    <div className="grid-12 kpi-grid">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
           <h1 className="tamil-text">{greetingText}</h1>
@@ -370,7 +403,7 @@ export default function DashboardView({
       )}
 
       {/* KPI row */}
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-hero kpi-clickable"
         role="button"
@@ -391,9 +424,9 @@ export default function DashboardView({
           <span className="whitespace-nowrap">{trText(lang, 'ui.interest_out')} {formatINR(kpis.interest_outstanding)}</span>
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-collected kpi-clickable"
         role="button"
@@ -406,7 +439,7 @@ export default function DashboardView({
           <div>
             <div className="kpi-label">{t.kpis.totalCollected}</div>
             <div className="kpi-value">
-              <Money amount={kpis.total_collected} animateCount tone="received" decimals />
+              <Money amount={kpis.total_collected} tone="received" decimals />
             </div>
           </div>
         </div>
@@ -418,9 +451,9 @@ export default function DashboardView({
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} · {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-overdue kpi-clickable"
         role="button"
@@ -433,7 +466,7 @@ export default function DashboardView({
           <div>
             <div className="kpi-label">{t.kpis.overdueAmount}</div>
             <div className="kpi-value">
-              <Money amount={kpis.overdue_amount} tone="overdue" decimals animateCount />
+              <Money amount={kpis.overdue_amount} tone="overdue" decimals />
             </div>
           </div>
         </div>
@@ -444,9 +477,9 @@ export default function DashboardView({
           {kpis.overdue_loans} {trText(lang, 'ui.accounts')} · {kpis.overdue_installments} EMIs
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-expected kpi-clickable"
         role="button"
@@ -458,7 +491,7 @@ export default function DashboardView({
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
-            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals animateCount /></div>
+            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals /></div>
           </div>
         </div>
         <div className="kpi-bar-track">
@@ -468,7 +501,7 @@ export default function DashboardView({
           {upcoming_dues.length} {trText(lang, 'ui.dues')} · {kpis.total_customers} {t.kpis.customers}
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
       {/* Collections this week */}
       <Card className="shadow-none col-8 card dashboard-collection-chart">
@@ -490,7 +523,7 @@ export default function DashboardView({
                 {d.isPeak && !d.isFuture && (
                   <span className="week-bar-tip tabular">{formatCompactINR(d.total)}</span>
                 )}
-                <motion.div
+                <div
                   className={d.total > 0 ? 'week-bar week-bar-solid' : d.isFuture ? 'week-bar hatched-bar' : 'week-bar week-bar-baseline'}
                   style={{
                     height: `${Math.max(8, d.heightPct)}%`,
@@ -500,9 +533,6 @@ export default function DashboardView({
                         : 'linear-gradient(180deg, var(--accent-highlight), var(--primary))'
                       : undefined,
                   }}
-                  initial={reducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={reducedMotion ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
                 />
               </div>
               <span className={`week-bar-day${d.isToday ? ' week-bar-day-today' : ''}`}>{d.label}</span>
@@ -706,6 +736,6 @@ export default function DashboardView({
           </>
         )}
       </Card>
-    </Stagger>
+    </div>
   );
 }

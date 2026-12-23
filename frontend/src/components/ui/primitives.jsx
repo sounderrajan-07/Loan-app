@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, animate, motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { DUR, EASE, SPRING, TWEEN, motionTransition, staggerContainer, staggerItem, useReducedMotion } from '@/lib/motion';
 import { cn } from 'cn';
 import { Check, ChevronDown, Inbox } from '../icons';
@@ -37,21 +37,11 @@ import {
    designSystem.css. */
 
 
-function useAnimatedNumber(target, enabled) {
-  const reduced = useReducedMotion();
-  const value = Number(target || 0);
-  const [display, setDisplay] = useState(reduced || !enabled ? value : 0);
-  const previous = useRef(reduced || !enabled ? value : 0);
-  useEffect(() => {
-    if (reduced || !enabled) { setDisplay(value); previous.current = value; return undefined; }
-    const controls = animate(previous.current, value, {
-      duration: DUR.slow,
-      ease: EASE.out,
-      onUpdate: (v) => { previous.current = v; setDisplay(v); },
-    });
-    return () => controls.stop();
-  }, [value, enabled, reduced]);
-  return reduced || !enabled ? value : display;
+/* Money and count values are NEVER count-up animated: a finance UI must
+   only ever display the exact API value, never an intermediate number.
+   (The animateCount prop is kept for caller compatibility and ignored.) */
+function useAnimatedNumber(target) {
+  return Number(target || 0);
 }
 
 /* Staggered reveal container/item (transform/opacity only). */
@@ -97,9 +87,9 @@ function hasAmountValue(amount) {
 }
 
 /* ---------- INR display (whole + faint decimals) ---------- */
-export function INR({ amount, className = '', style, animateCount = true }) {
+export function INR({ amount, className = '', style }) {
   const hasValue = hasAmountValue(amount);
-  const num = useAnimatedNumber(hasValue ? amount : 0, animateCount && hasValue);
+  const num = useAnimatedNumber(hasValue ? amount : 0);
   if (!hasValue) {
     return <span className={cn('tabular', className)} style={style}>—</span>;
   }
@@ -149,7 +139,7 @@ export function Money({
   animateCount = false,
 }) {
   const hasValue = hasAmountValue(amount);
-  const num = useAnimatedNumber(hasValue ? amount : 0, animateCount && hasValue);
+  const num = useAnimatedNumber(hasValue ? amount : 0);
   const resolvedTone = getMoneyTone({ amount: hasValue ? num : undefined, tone, status });
   const toneClass = resolvedTone === 'default' ? '' : (MONEY_TONE_CLASS[resolvedTone] || '');
   const alignClass = alignRight ? 'num-right' : '';
@@ -241,17 +231,23 @@ export function Avatar({ name = '', size = '', className = '' }) {
 }
 
 /* ---------- Skeleton ---------- */
-export function Skeleton({ width = '100%', height = 14, radius, style }) {
-  const reduced = useReducedMotion();
+export function Skeleton({ width = '100%', height = 14, radius, style, className = '' }) {
+  /* Calm 1.2s CSS shimmer (designSystem .skeleton), disabled under
+     prefers-reduced-motion. Blocks never dim the card container:
+     no opacity animation, the container keeps opacity 1. */
   return (
-    <motion.div
+    <div
       data-slot="skeleton"
-      className="skeleton animate-none rounded-sm bg-elevated"
+      aria-hidden="true"
+      className={`skeleton animate-none rounded-sm ${className}`.trim()}
       style={{ width, height, borderRadius: radius || undefined, ...style }}
-      animate={reduced ? undefined : { opacity: [0.55, 1, 0.55] }}
-      transition={reduced ? undefined : { duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
     />
   );
+}
+
+/* Visually hidden localized "Loading" announcement for skeleton regions. */
+export function SkeletonLoadingLabel({ lang = 'en' }) {
+  return <span className="sr-only" role="status">{trText(lang, 'ui.loading')}</span>;
 }
 
 /* ---------- Empty state ---------- */

@@ -381,7 +381,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
       )}
 
       {loading ? (
-        <Card className="shadow-none col-12 card"><Skeleton height={220} /></Card>
+        <Card className="shadow-none col-12 card" aria-busy="true"><Skeleton height={220} /></Card>
       ) : tab === 'collections' && collectionsData ? (
         <>
           <div className="col-3 stat-tile">

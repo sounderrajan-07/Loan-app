@@ -4,7 +4,7 @@ import { Button } from './ui/button';
 import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './icons';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Pagination, EmptyState, Skeleton } from './ui/primitives';
+import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel } from './ui/primitives';
 import { trText, isTamil, formatAuditAction } from '../i18n/translations';
 
 const PAGE_SIZE = 15;
@@ -262,9 +262,10 @@ export default function AuditLogsView({ lang = 'en' }) {
         )}
 
         {loading ? (
-          <div style={{ padding: 32 }}>
+          <div style={{ padding: 32 }} aria-busy="true">
+            <SkeletonLoadingLabel lang={lang} />
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} style={{ marginBottom: 12 }}><Skeleton height={18} /></div>
+              <div key={i} style={{ marginBottom: 12 }} aria-hidden="true"><Skeleton height={18} /></div>
             ))}
           </div>
         ) : paged.length === 0 ? (

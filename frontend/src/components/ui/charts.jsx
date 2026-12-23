@@ -258,10 +258,10 @@ export function BarChart({
                 fill={d.color || color}
                 opacity={active !== null && active !== i ? 0.45 : 1}
                 style={{ transformBox: 'fill-box', transformOrigin: '50% 100%', cursor: 'pointer' }}
-                initial={reduced ? undefined : { scaleY: 0 }}
-                whileInView={{ scaleY: 1 }}
+                initial={reduced ? false : { opacity: 0 }}
+                whileInView={{ opacity: active !== null && active !== i ? 0.45 : 1 }}
                 viewport={{ once: true, amount: 0.3 }}
-                transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.04 }}
+                transition={reduced ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
                 tabIndex={0}
                 aria-label={`${d.label} · ${formatValue(d.value)}`}
                 onPointerEnter={() => setActive(i)}
