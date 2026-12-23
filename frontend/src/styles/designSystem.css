@@ -3573,7 +3573,8 @@ html, body {
   }
   .breadcrumb { display: none; }
   .col-3, .col-4, .col-6 { grid-column: span 12; }
-  .hide-mobile { display: none; }
+  .hide-mobile,
+  .page-head .page-head-actions.hide-mobile { display: none; }
   .desktop-table-only { display: none; }
   .mobile-card-list {
     display: flex;
