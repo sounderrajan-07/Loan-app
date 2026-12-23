@@ -210,7 +210,7 @@
   /* Unified Charcoal Dark Theme (extracted from Landing Page palette) */
   --bg-main: #17181b;
   --surface-page: #17181b;
-  --bg-top-gradient: radial-gradient(circle at 18% 14%, rgba(67, 68, 72, 0.20) 0%, transparent 48%), radial-gradient(circle at 84% 82%, rgba(36, 37, 40, 0.34) 0%, transparent 52%), #17181b;
+  --bg-top-gradient: radial-gradient(circle at 18% 12%, rgba(96, 165, 250, 0.14) 0%, transparent 48%), radial-gradient(circle at 86% 84%, rgba(59, 130, 246, 0.10) 0%, transparent 52%), linear-gradient(135deg, #202124 0%, #17181b 100%);
   --fp-canvas-bg: var(--bg-top-gradient);
 
   /* --- Unified Matte Frosted Tokens (Dark — Landing Charcoal) --- */
@@ -2904,9 +2904,14 @@ body {
   background-attachment: fixed;
 }
 .app-shell:not(.portal-shell) > .main-area,
-.app-shell:not(.portal-shell) > .main-area.dashboard-shell,
-.dark .app-shell:not(.portal-shell) > .main-area.dashboard-shell {
+.app-shell:not(.portal-shell) > .main-area.dashboard-shell {
   background: var(--bg-card);
+}
+.dark .app-shell:not(.portal-shell) > .main-area,
+.dark .app-shell:not(.portal-shell) > .main-area.dashboard-shell,
+[data-theme="dark"] .app-shell:not(.portal-shell) > .main-area,
+[data-theme="dark"] .app-shell:not(.portal-shell) > .main-area.dashboard-shell {
+  background: var(--bg-top-gradient);
 }
 .search-pill {
   display: inline-flex;
