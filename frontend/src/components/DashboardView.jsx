@@ -22,7 +22,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
-import { PieChart } from 'lucide-react';
+import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
 import { DUR, EASE } from '../lib/motion';
 
 function hourIsBefore(hour, limit) {
@@ -122,21 +122,28 @@ export default function DashboardView({
     }));
   }, [data, lang]);
 
-  const topPromise = useMemo(() => {
-    const list = data?.pending_promises || [];
+  const [overdueExpanded, setOverdueExpanded] = useState(false);
+  const [promisesExpanded, setPromisesExpanded] = useState(false);
+
+  const pendingPromises = useMemo(() => {
+    const list = (data?.pending_promises || []).filter((p) => p.status === 'pending');
     const now = new Date();
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return (
-      list.find((p) => p.status === 'pending' && String(p.promised_date || '').slice(0, 10) === todayKey) ||
-      list.find((p) => p.status === 'pending') ||
-      null
-    );
+    return [...list].sort((a, b) => {
+      const aToday = String(a.promised_date || '').slice(0, 10) === todayKey ? 0 : 1;
+      const bToday = String(b.promised_date || '').slice(0, 10) === todayKey ? 0 : 1;
+      return aToday - bToday;
+    });
   }, [data]);
+
+  const topPromise = pendingPromises[0] || null;
+  const visiblePromises = promisesExpanded ? pendingPromises : pendingPromises.slice(0, 3);
 
   const overdueDues = useMemo(
     () => (data?.upcoming_dues || []).filter((d) => d.status === 'overdue'),
     [data]
   );
+  const visibleOverdueDues = overdueExpanded ? overdueDues : overdueDues.slice(0, 3);
 
   if (!data) {
     return (
@@ -549,15 +556,41 @@ export default function DashboardView({
       <Card className="shadow-none col-8 card">
         <div className="card-header">
           <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
-          <span className="text-xs muted tabular">
-            {overdueDues.length} of {kpis.overdue_installments} EMIs
-          </span>
+          <div className="row row-gap-2 items-center">
+            <span className="text-xs muted tabular">
+              {overdueDues.length} of {kpis.overdue_installments} EMIs
+            </span>
+            {overdueDues.length > 3 && (
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 30, height: 30 }}
+                aria-expanded={overdueExpanded}
+                aria-label={
+                  overdueExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                }
+                title={
+                  overdueExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                }
+                onClick={() => setOverdueExpanded((v) => !v)}
+              >
+                {overdueExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+              </button>
+            )}
+          </div>
         </div>
         {overdueDues.length === 0 ? (
           <EmptyState title={trText(lang, 'ui.overdue_empty')} />
         ) : (
-          <div className="overdue-list">
-            {overdueDues.map((d) => {
+          <div
+            className="overdue-list"
+            style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : undefined}
+          >
+            {visibleOverdueDues.map((d) => {
               const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
               const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
               const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
@@ -589,8 +622,31 @@ export default function DashboardView({
             <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
             {trText(lang, 'ui.promise_to_pay_today')}
           </h3>
+          {pendingPromises.length > 3 && (
+            <button
+              type="button"
+              className="icon-btn"
+              style={{ width: 30, height: 30 }}
+              aria-expanded={promisesExpanded}
+              aria-label={
+                promisesExpanded
+                  ? trText(lang, 'ui.show_less')
+                  : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+              }
+              title={
+                promisesExpanded
+                  ? trText(lang, 'ui.show_less')
+                  : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+              }
+              onClick={() => setPromisesExpanded((v) => !v)}
+            >
+              {promisesExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+            </button>
+          )}
         </div>
-        {topPromise ? (
+        {pendingPromises.length === 0 ? (
+          <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
+        ) : pendingPromises.length === 1 && topPromise ? (
           <>
             <div className="dashboard-promise-name tamil-text">
               {isTamil(lang) && topPromise.tamil_name ? topPromise.tamil_name : topPromise.full_name}
@@ -624,7 +680,44 @@ export default function DashboardView({
             </div>
           </>
         ) : (
-          <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
+          <div
+            className="stack stack-gap-2"
+            style={{
+              marginTop: 12,
+              ...(promisesExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0 } : {}),
+            }}
+          >
+            {visiblePromises.map((p) => {
+              const pName = isTamil(lang) && p.tamil_name ? p.tamil_name : p.full_name;
+              const pDate = String(p.promised_date || '').includes('T')
+                ? String(p.promised_date).slice(11, 16)
+                : String(p.promised_date || '').slice(0, 10);
+              return (
+                <div key={p.id} className="list-item row row-between row-gap-2">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="cell-strong tamil-text" style={{ overflowWrap: 'anywhere' }}>{pName}</div>
+                    <div className="cell-sub tabular">{p.loan_number} · {pDate}</div>
+                  </div>
+                  <div className="row row-gap-2 items-center" style={{ flexShrink: 0 }}>
+                    <span className="font-semibold tabular text-sm">{formatINR(p.promised_amount)}</span>
+                    {p.phone ? (
+                      <a className="btn btn-primary btn-xs" href={`tel:${p.phone}`}>
+                        {trText(lang, 'ui.call_now')}
+                      </a>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="btn btn-primary btn-xs"
+                        onClick={() => onOpenQuickReminder(p.loan_id, 'firm')}
+                      >
+                        {trText(lang, 'ui.call_now')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </Card>
     </Stagger>

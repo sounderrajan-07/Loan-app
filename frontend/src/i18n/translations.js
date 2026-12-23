@@ -1033,6 +1033,8 @@ export const translations = {
       open_calendar: 'Open calendar',
       request_timed_out: 'The server is taking longer than expected. Please try again.',
       retry: 'Retry',
+      show_more_count: 'Show {count} more',
+      show_less: 'Show less',
     },
   },
   ta: {
@@ -2064,6 +2066,8 @@ export const translations = {
       open_calendar: 'நாட்காட்டியைத் திற',
       request_timed_out: 'சேவையகம் பதிலளிக்க அதிக நேரம் எடுக்கிறது. மீண்டும் முயற்சிக்கவும்.',
       retry: 'மீண்டும் முயற்சி',
+      show_more_count: 'மேலும் {count} காட்டு',
+      show_less: 'குறைவாகக் காட்டு',
     },
   },
 };
