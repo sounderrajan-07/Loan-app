@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
@@ -172,6 +172,7 @@ export default function App() {
   const [loanDetailMobile, setLoanDetailMobile] = useState(false);
   const [loanJumpId, setLoanJumpId] = useState(null);
   const skipSearchResetRef = useRef(false);
+  const workspaceRef = useRef(null);
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -196,24 +197,36 @@ export default function App() {
     });
   };
 
+  useLayoutEffect(() => {
+    const el = workspaceRef.current;
+    if (el) {
+      el.scrollTop = 0;
+      const heading = el.querySelector('h1, h2, .page-title');
+      if (heading instanceof HTMLElement) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        try {
+          heading.focus({ preventScroll: true });
+        } catch {
+          // Ignore focus errors
+        }
+      }
+    }
+    setTopbarScrolled(false);
+  }, [activeTab, routePath]);
+
   useEffect(() => {
     const onScroll = () => {
-      const y = Math.max(
-        window.scrollY || 0,
-        document.documentElement ? document.documentElement.scrollTop : 0,
-        document.body ? document.body.scrollTop : 0
-      );
+      const y = workspaceRef.current ? workspaceRef.current.scrollTop : 0;
       const next = y > 8;
       setTopbarScrolled((prev) => (prev === next ? prev : next));
     };
+    const el = workspaceRef.current;
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    el?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('scroll', onScroll, true);
+      el?.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [activeTab, user?.id]);
 
   // Lock background scroll and close the drawer on Escape (mobile navigation).
   useEffect(() => {
@@ -1389,7 +1402,7 @@ export default function App() {
           </div>
         </motion.header>
 
-        <main className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''}`}>
+        <main ref={workspaceRef} className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''} ${activeTab === 'loans' ? 'workspace-loans' : ''}`}>
           {supportNotice && !isManagingTenant && (
             <div
               className="alert alert-danger row row-between row-gap-2"
