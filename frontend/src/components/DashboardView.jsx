@@ -202,7 +202,7 @@ export default function DashboardView({
         </div>
         {!isAuditor && (can('customers', 'create') || can('payments', 'create') || (can('loans', 'create') && !isAgent)) && (
           <div
-            className="page-actions desktop-only flex flex-wrap items-center gap-3"
+            className="page-actions flex flex-wrap items-center gap-3"
           >
             {can('customers', 'create') && !isAgent && (
               <Button className="btn btn-secondary dashboard-action-btn dashboard-action-outline" onClick={onOpenAddCustomer}>
