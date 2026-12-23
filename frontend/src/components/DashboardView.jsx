@@ -51,34 +51,8 @@ export default function DashboardView({
   const isManager = roleSlug === 'branch_manager';
   const isAuditor = roleSlug === 'auditor';
 
-  const [roleLoans, setRoleLoans] = useState([]);
-  const [pendingKycCustomers, setPendingKycCustomers] = useState([]);
-
-  useEffect(() => {
-    if (!isOfficer && !isManager) return;
-    apiFetch('/loans')
-      .then((rows) => setRoleLoans(Array.isArray(rows) ? rows : []))
-      .catch(() => {});
-    if (isOfficer) {
-      apiFetch('/customers')
-        .then((rows) =>
-          setPendingKycCustomers(
-            (Array.isArray(rows) ? rows : []).filter((c) => (c.kyc_status || 'pending') === 'pending')
-          )
-        )
-        .catch(() => {});
-    }
-  }, [isOfficer, isManager]);
-
-  const pendingApplications = useMemo(
-    () =>
-      roleLoans.filter((l) =>
-        ['enquiry', 'application', 'document_collection', 'verification', 'review'].includes(
-          l.pipeline_stage || l.status
-        )
-      ),
-    [roleLoans]
-  );
+  const pendingApplicationsCount = Number(data?.kpis?.pending_applications_count || 0);
+  const pendingKycCount = Number(data?.kpis?.pending_kyc_count || 0);
 
   const greetingText = useMemo(() => {
     const hour = new Date().getHours();
@@ -93,52 +67,51 @@ export default function DashboardView({
     return trFormat(lang, 'ui.good_evening_greeting', { name: displayName });
   }, [lang, user, organization]);
 
-  // Collections by day over the last 7 days ending on the latest payment date.
-  // The dashboard summary only carries the 5 newest payments, so pull the full
-  // payments feed (same endpoint PaymentsView uses) and fall back to it.
-  const [weekPayments, setWeekPayments] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    apiFetch('/payments')
-      .then((rows) => {
-        if (!cancelled) setWeekPayments(Array.isArray(rows) ? rows : []);
-      })
-      .catch(() => {
-        if (!cancelled) setWeekPayments([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  // Collections by day over the last 7 days from /api/dashboard/summary.
   const weekBars = useMemo(() => {
-    const dayKey = (d) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const source = (weekPayments && weekPayments.length ? weekPayments : data?.recent_payments || []).filter(
-      (p) => p.status !== 'reversed'
-    );
-    const anchor = new Date();
-    anchor.setHours(0, 0, 0, 0);
-    const anchorKey = dayKey(anchor);
-    const start = new Date(anchor);
-    start.setDate(anchor.getDate() - 6);
-    const totals = new Map();
-    source.forEach((p) => {
-      const key = String(p.payment_date || '').slice(0, 10);
-      totals.set(key, (totals.get(key) || 0) + Number(p.amount || 0));
-    });
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(start);
-      date.setDate(start.getDate() + i);
-      return {
-        date,
-        key: dayKey(date),
-        label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
-        total: totals.get(dayKey(date)) || 0,
-        isFuture: false,
-        isToday: dayKey(date) === anchorKey,
-      };
-    });
+    const serverDays = Array.isArray(data?.last_7_days_collections) ? data.last_7_days_collections : null;
+    let days;
+    if (serverDays && serverDays.length > 0) {
+      const todayKey = serverDays[serverDays.length - 1].date;
+      days = serverDays.map((entry) => {
+        const [y, m, d] = String(entry.date).split('-').map(Number);
+        const date = new Date(y, (m || 1) - 1, d || 1);
+        return {
+          date,
+          key: entry.date,
+          label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
+          total: Number(entry.amount || 0),
+          isFuture: false,
+          isToday: entry.date === todayKey,
+        };
+      });
+    } else {
+      const dayKey = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const source = (data?.recent_payments || []).filter((p) => p.status !== 'reversed');
+      const anchor = new Date();
+      anchor.setHours(0, 0, 0, 0);
+      const anchorKey = dayKey(anchor);
+      const start = new Date(anchor);
+      start.setDate(anchor.getDate() - 6);
+      const totals = new Map();
+      source.forEach((p) => {
+        const key = String(p.payment_date || '').slice(0, 10);
+        totals.set(key, (totals.get(key) || 0) + Number(p.amount || 0));
+      });
+      days = Array.from({ length: 7 }, (_, i) => {
+        const date = new Date(start);
+        date.setDate(start.getDate() + i);
+        return {
+          date,
+          key: dayKey(date),
+          label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
+          total: totals.get(dayKey(date)) || 0,
+          isFuture: false,
+          isToday: dayKey(date) === anchorKey,
+        };
+      });
+    }
     const collected = days.filter((d) => d.total > 0);
     const maxCollected = Math.max(0, ...collected.map((d) => d.total));
     const scaleMax = Math.max(maxCollected, 1);
@@ -147,7 +120,7 @@ export default function DashboardView({
       heightPct: d.total > 0 ? Math.max(14, (d.total / scaleMax) * 100) : 14,
       isPeak: d.total === maxCollected && maxCollected > 0,
     }));
-  }, [data, lang, weekPayments]);
+  }, [data, lang]);
 
   const topPromise = useMemo(() => {
     const list = data?.pending_promises || [];
@@ -331,25 +304,20 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {trText(lang, 'ui.pending_applications')} ({pendingApplications.length})
+                {trText(lang, 'ui.pending_applications')} ({pendingApplicationsCount})
               </h3>
               <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
                 {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
               </Button>
             </div>
-            {pendingApplications.length === 0 ? (
+            {pendingApplicationsCount === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_applications')} />
             ) : (
-              <div className="stack stack-gap-2">
-                {pendingApplications.slice(0, 5).map((l) => (
-                  <div key={l.id} className="list-item row row-between row-gap-2">
-                    <div>
-                      <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
-                    </div>
-                    <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
-                  </div>
-                ))}
+              <div className="list-item row row-between row-gap-2">
+                <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_applications')}</div>
+                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
+                  {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
+                </Button>
               </div>
             )}
           </Card>
@@ -357,25 +325,20 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
-                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCustomers.length})
+                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCount})
               </h3>
               <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
                 {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
               </Button>
             </div>
-            {pendingKycCustomers.length === 0 ? (
+            {pendingKycCount === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.all_kyc_checks_completed')} />
             ) : (
-              <div className="stack stack-gap-2">
-                {pendingKycCustomers.slice(0, 5).map((c) => (
-                  <div key={c.id} className="list-item row row-between row-gap-2">
-                    <div>
-                      <div className="cell-strong">{c.full_name}</div>
-                      <div className="cell-sub">{c.customer_code} • {c.phone}</div>
-                    </div>
-                    <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.pending_kyc')}</Badge>
-                  </div>
-                ))}
+              <div className="list-item row row-between row-gap-2">
+                <div className="cell-strong tabular">{pendingKycCount} {trText(lang, 'ui.pending_kyc')}</div>
+                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('customers')}>
+                  {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
+                </Button>
               </div>
             )}
           </Card>
@@ -389,7 +352,7 @@ export default function DashboardView({
             <div className="row row-between items-center gap-2 flex-nowrap">
               <h3 className="card-title tamil-text" style={{ margin: 0 }}>
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
+                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplicationsCount})</span>
               </h3>
               <Button
                 type="button"
@@ -404,29 +367,14 @@ export default function DashboardView({
               {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
             </div>
           </div>
-          {pendingApplications.length === 0 ? (
+          {pendingApplicationsCount === 0 ? (
             <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_loan_approvals')} />
           ) : (
-            <div className="stack stack-gap-2">
-              {pendingApplications.slice(0, 5).map((l) => {
-                const exceedsLimit = Number(l.principal_amount || 0) > Number(approvalLimit || 0);
-                return (
-                  <div key={l.id} className="list-item row row-between row-wrap row-gap-2">
-                    <div>
-                      <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
-                    </div>
-                    <div className="row row-gap-2">
-                      {exceedsLimit && (
-                        <Badge className="badge badge-pending">
-                          {trText(lang, 'ui.exceeds_limit_escalate_to_owner')}
-                        </Badge>
-                      )}
-                      <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="list-item row row-between row-gap-2">
+              <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_branch_approvals')}</div>
+              <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
+                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
+              </Button>
             </div>
           )}
         </Card>

@@ -7,6 +7,18 @@ const WorkspaceContext = createContext(null);
 
 const READ_ONLY_ALLOWED_ACTIONS = new Set(['view', 'export']);
 
+function decodeTokenClaims(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return null;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const json = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
 export function canPerformWrite(user, activeManagedOrg) {
   if (!user) return false;
   const isSuper = user.is_super_admin || ['platform_super_admin', 'super_admin'].includes(user.role);
@@ -21,16 +33,18 @@ export function canPerformWrite(user, activeManagedOrg) {
 
 export function WorkspaceProvider({ children }) {
   const [workspace, setWorkspace] = useState(null);
+  const [earlySummary, setEarlySummary] = useState(null);
   const [activeManagedOrg, setActiveManagedOrgState] = useState(() => getActiveManagedOrg());
   const [supportNotice, setSupportNotice] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(getToken()));
   const [error, setError] = useState(null);
   const [forbidden, setForbidden] = useState(false);
 
-  const refreshWorkspace = useCallback(async () => {
+  const refreshWorkspace = useCallback(async ({ prefetchDashboard = false } = {}) => {
     const token = getToken();
     if (!token) {
       setWorkspace(null);
+      setEarlySummary(null);
       setError(null);
       setForbidden(false);
       setLoading(false);
@@ -40,11 +54,43 @@ export function WorkspaceProvider({ children }) {
     setLoading(true);
     setError(null);
     setForbidden(false);
+
+    const claims = decodeTokenClaims(token);
+    const managedOrg = getActiveManagedOrg();
+    const assumedOrgId = managedOrg?.id ?? claims?.organization_id ?? null;
+    const shouldPrefetch =
+      prefetchDashboard &&
+      claims?.tokenType === 'staff' &&
+      claims?.id != null &&
+      assumedOrgId != null;
+
+    const summaryPromise = shouldPrefetch
+      ? apiFetch('/dashboard/summary')
+          .then((summaryData) => ({
+            userId: claims.id,
+            organizationId: Number(assumedOrgId),
+            data: summaryData,
+          }))
+          .catch(() => null)
+      : Promise.resolve(null);
+
     try {
-      const data = await apiFetch('/me/workspace');
+      const [data, prefetched] = await Promise.all([apiFetch('/me/workspace'), summaryPromise]);
       setWorkspace(data);
+      if (
+        prefetched &&
+        data?.user?.id === prefetched.userId &&
+        Number(data?.organization?.id) === Number(prefetched.organizationId) &&
+        Array.isArray(data?.permissions) &&
+        data.permissions.includes('dashboard:view')
+      ) {
+        setEarlySummary(prefetched);
+      } else {
+        setEarlySummary(null);
+      }
       return data;
     } catch (err) {
+      setEarlySummary(null);
       if (err.status === 401) {
         setToken(null);
         setWorkspace(null);
@@ -61,7 +107,7 @@ export function WorkspaceProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshWorkspace();
+    refreshWorkspace({ prefetchDashboard: true });
   }, [refreshWorkspace]);
 
   const clearWorkspace = useCallback(() => {
@@ -69,6 +115,7 @@ export function WorkspaceProvider({ children }) {
     setActiveManagedOrg(null);
     setActiveManagedOrgState(null);
     setWorkspace(null);
+    setEarlySummary(null);
     setError(null);
     setForbidden(false);
     setLoading(false);
@@ -165,6 +212,7 @@ export function WorkspaceProvider({ children }) {
   const value = useMemo(
     () => ({
       workspace,
+      earlySummary,
       user: workspace?.user || null,
       organization: workspace?.organization || null,
       operatingMode: workspace?.organization?.operating_mode || 'small',

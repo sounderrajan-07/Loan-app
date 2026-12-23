@@ -60,7 +60,7 @@ import AuditLogsView from './components/AuditLogsView';
 import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
-import { Avatar, Breadcrumb } from './components/ui/primitives';
+import { Avatar, Breadcrumb, Skeleton } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
 import { usePathRoute, navigate, PUBLIC_ROUTES, LEGACY_APP_PATHS } from './lib/router';
 import { PublicLayout, HomePage, CalculatorPage, ProductsPage, FaqPage, LegalPage, ContactPage, NotFoundPage } from './pages/public/PublicPages';
@@ -123,6 +123,7 @@ export default function App() {
     operatingMode,
     recordScope,
     navigation,
+    earlySummary,
     loading: checkingAuth,
     forbidden,
     error: workspaceError,
@@ -379,17 +380,26 @@ export default function App() {
   const fabRef = useRef(null);
 
   useEffect(() => {
-    if (user && can('dashboard', 'view')) {
-      apiFetch('/dashboard/summary')
-        .then((data) => {
-          setDashboardData(data);
-          if (data.dbEngine) setDbEngine(data.dbEngine);
-        })
-        .catch(() => {
-          // Handled cleanly if 403 or temporary error
-        });
+    if (!user || !can('dashboard', 'view')) return;
+    if (
+      refreshKey === 0 &&
+      earlySummary &&
+      earlySummary.userId === user.id &&
+      Number(earlySummary.organizationId) === Number(organization?.id)
+    ) {
+      setDashboardData(earlySummary.data);
+      if (earlySummary.data?.dbEngine) setDbEngine(earlySummary.data.dbEngine);
+      return;
     }
-  }, [user, refreshKey, can]);
+    apiFetch('/dashboard/summary')
+      .then((data) => {
+        setDashboardData(data);
+        if (data.dbEngine) setDbEngine(data.dbEngine);
+      })
+      .catch(() => {
+        // Handled cleanly if 403 or temporary error
+      });
+  }, [user, organization?.id, refreshKey, can, earlySummary]);
 
   // Close popovers on outside click
   useEffect(() => {
@@ -695,9 +705,36 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div className="loading-screen">
-        <div className="loading-spinner" />
-        <div className="text-sm">{trText(lang, 'ui.loading_financepro')}</div>
+      <div className="app-shell">
+        <aside className="sidebar" aria-hidden="true">
+          <div className="sidebar-brand">
+            <div className="brand-lockup">
+              <div className="brand-mark">
+                <FinanceProLogo variant="full" size={32} />
+              </div>
+            </div>
+          </div>
+          <nav className="sidebar-nav">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="nav-item" style={{ pointerEvents: 'none' }}>
+                <Skeleton width="78%" height={16} radius={6} />
+              </div>
+            ))}
+          </nav>
+        </aside>
+        <div className="main-area dashboard-shell">
+          <header className="topbar">
+            <div className="topbar-left">
+              <Skeleton width={140} height={20} radius={6} />
+            </div>
+            <div className="topbar-right">
+              <Skeleton width={110} height={30} radius={999} />
+            </div>
+          </header>
+          <main className="workspace workspace-dashboard">
+            <DashboardView data={null} lang={lang} />
+          </main>
+        </div>
       </div>
     );
   }
