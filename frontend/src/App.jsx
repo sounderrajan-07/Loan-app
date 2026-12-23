@@ -911,17 +911,6 @@ export default function App() {
               <FinanceProLogo variant="full" size={28} />
             </button>
           )}
-          <button
-            type="button"
-            className="sidebar-collapse-btn hide-mobile"
-            onClick={toggleSidebarCollapsed}
-            aria-label={toggleLabel}
-            aria-expanded={!sidebarCollapsed}
-            title={toggleLabel}
-          >
-            <PanelLeft size={17} />
-          </button>
-          <span className="topbar-divider hide-mobile" aria-hidden="true" />
           <div key={activeTab} className="topbar-title tamil-text hide-mobile">{activeNavLabel}</div>
           <form
             role="search"
@@ -1248,6 +1237,22 @@ export default function App() {
         inert={isMobile && !sidebarOpen ? '' : undefined}
         aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
       >
+        <div className="sidebar-toggle-row hide-mobile">
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={toggleSidebarCollapsed}
+            onMouseEnter={(e) => showSidebarTooltip(e, toggleLabel)}
+            onMouseLeave={hideSidebarTooltip}
+            onFocus={(e) => showSidebarTooltip(e, toggleLabel)}
+            onBlur={hideSidebarTooltip}
+            aria-label={toggleLabel}
+            aria-expanded={!sidebarCollapsed}
+            title={toggleLabel}
+          >
+            <PanelLeft size={17} />
+          </button>
+        </div>
 
         <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
           <div className="nav-group-label">
