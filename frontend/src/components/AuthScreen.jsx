@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Eye, EyeOff, ShieldCheck, MessageSquare, FileText, User, Lock, ArrowRight, ArrowLeft } from './icons';
-import { apiFetch, setToken } from '../api/client';
+import { apiFetch, setToken, fetchWithTimeout } from '../api/client';
 import { ThemeToggle } from '../context/ThemeContext';
 import { trText, isTamil } from '../i18n/translations';
 import { COMPANY, companyValue } from '../config/company';
@@ -71,7 +71,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
     try {
       if (loginMode === 'customer') {
         const digits = phone.replace(/[\s-]/g, '').replace(/^\+91/, '');
-        const res = await fetch('/api/customer-auth/login', {
+        const res = await fetchWithTimeout('/api/customer-auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ phone: digits, password }),

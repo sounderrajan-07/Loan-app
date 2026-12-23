@@ -1,4 +1,4 @@
-import { getToken, getActiveManagedOrg } from '../api/client';
+import { getToken, getActiveManagedOrg, fetchWithTimeout, EXPORT_TIMEOUT_MS } from '../api/client';
 
 export async function generatePaymentReceiptPDF({ payment }) {
   if (!payment?.id) {
@@ -11,7 +11,7 @@ export async function generatePaymentReceiptPDF({ payment }) {
     ...(managedOrg?.id ? { 'X-Organization-Id': String(managedOrg.id) } : {}),
   };
 
-  const res = await fetch(`/api/payments/${payment.id}/receipt.pdf`, { headers });
+  const res = await fetchWithTimeout(`/api/payments/${payment.id}/receipt.pdf`, { headers, timeoutMs: EXPORT_TIMEOUT_MS });
   if (!res.ok) {
     let errMsg = 'Failed to download PDF receipt';
     try {

@@ -1031,6 +1031,8 @@ export const translations = {
       status_expired: 'Expired',
       error_access_denied_audit: 'Access denied: missing audit:view permission',
       open_calendar: 'Open calendar',
+      request_timed_out: 'The server is taking longer than expected. Please try again.',
+      retry: 'Retry',
     },
   },
   ta: {
@@ -2060,6 +2062,8 @@ export const translations = {
       status_expired: 'காலாவதியானது',
       error_access_denied_audit: 'அணுகல் மறுக்கப்பட்டது: audit:view அனுமதி இல்லை',
       open_calendar: 'நாட்காட்டியைத் திற',
+      request_timed_out: 'சேவையகம் பதிலளிக்க அதிக நேரம் எடுக்கிறது. மீண்டும் முயற்சிக்கவும்.',
+      retry: 'மீண்டும் முயற்சி',
     },
   },
 };
