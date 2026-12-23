@@ -5,6 +5,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import pg from 'pg';
 import { runMigrations } from './migrate.js';
+import { isPerfEnabled, wrapPoolForPerf } from '../utils/perf.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +29,7 @@ export async function initDatabase() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
+    const coldStartT0 = performance.now();
     const mode = process.env.DB_MODE || 'auto';
     const isProduction = process.env.NODE_ENV === 'production';
     if (isProduction && mode === 'memory') {
@@ -48,7 +50,11 @@ export async function initDatabase() {
           ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
         });
         try {
+          const tSelect = performance.now();
           await pool.query('SELECT 1');
+          if (isPerfEnabled()) {
+            console.log(`[perf] db.select1 ${(performance.now() - tSelect).toFixed(1)}ms`);
+          }
         } catch (connErr) {
           if (connErr?.code === 'ENOTFOUND' && connErr?.hostname) {
             await pool.end().catch(() => {});
@@ -132,10 +138,20 @@ export async function initDatabase() {
     }
 
     // Run base schema then Phase 1+ migrations
+    wrapPoolForPerf(activePool);
+    const tSchema = performance.now();
     const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
     await activePool.query(schemaSql);
+    if (isPerfEnabled()) {
+      console.log(`[perf] db.schema ${(performance.now() - tSchema).toFixed(1)}ms`);
+    }
+    const tMig = performance.now();
     await runMigrations(activePool, dbEngine === 'postgres' ? 'postgres' : 'memory');
+    if (isPerfEnabled()) {
+      console.log(`[perf] db.migrations ${(performance.now() - tMig).toFixed(1)}ms`);
+    }
 
+    const tSeed = performance.now();
     // Ensure Phase 1 & Phase 2 permissions exist and are granted to system roles
     await activePool.query(`
       INSERT INTO permissions (module, action, description) VALUES
@@ -195,7 +211,10 @@ export async function initDatabase() {
       WHERE r.slug = 'auditor'
       ON CONFLICT (role_id, permission_id) DO NOTHING
     `);
-
+    if (isPerfEnabled()) {
+      console.log(`[perf] db.permSeed ${(performance.now() - tSeed).toFixed(1)}ms`);
+      console.log(`[perf] db.coldStart ${(performance.now() - coldStartT0).toFixed(1)}ms`);
+    }
 
     return activePool;
   })();

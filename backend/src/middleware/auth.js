@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { query } from '../db/index.js';
 import { loadAuthContext } from './authz.js';
+import { isPerfEnabled, getPerfMetrics } from '../utils/perf.js';
 
 const RAW_JWT_SECRET = process.env.JWT_SECRET;
 if (process.env.NODE_ENV === 'production' && (!RAW_JWT_SECRET || RAW_JWT_SECRET.length < 32)) {
@@ -20,7 +21,13 @@ export async function authenticateToken(req, res, next) {
     if (decoded.tokenType !== 'staff') {
       return res.status(403).json({ error: 'Invalid token type for staff endpoint' });
     }
+    const authT0 = performance.now();
+    const authBeforeQ = getPerfMetrics()?.queries ?? 0;
     const auth = await loadAuthContext(decoded.id);
+    if (isPerfEnabled()) {
+      const authAfterQ = getPerfMetrics()?.queries ?? 0;
+      console.log(`[perf] loadAuthContext ${(performance.now() - authT0).toFixed(1)}ms queries=${authAfterQ - authBeforeQ}`);
+    }
     if (!auth) {
       return res.status(401).json({ error: 'User no longer exists' });
     }

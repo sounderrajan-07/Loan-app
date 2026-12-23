@@ -3,11 +3,13 @@ import { query, getDbEngine } from '../db/index.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePermission, buildScopeFilter } from '../middleware/authz.js';
 import { sendServerError } from '../utils/httpErrors.js';
+import { isPerfEnabled } from '../utils/perf.js';
 
 const router = express.Router();
 
 router.get('/summary', authenticateToken, requirePermission('dashboard', 'view'), async (req, res) => {
   try {
+    const dbT0 = performance.now();
     const loanScope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -94,6 +96,9 @@ router.get('/summary', authenticateToken, requirePermission('dashboard', 'view')
     );
 
     const stats = loansRes.rows[0];
+    if (isPerfEnabled()) {
+      console.log(`[perf] dashboard.summary db=${(performance.now() - dbT0).toFixed(1)}ms`);
+    }
     const principalOut = Number(stats.principal_outstanding);
     const interestOut = Number(stats.interest_outstanding);
 
