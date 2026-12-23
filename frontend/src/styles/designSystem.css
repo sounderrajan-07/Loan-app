@@ -3140,6 +3140,20 @@ body {
   transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
 .profile-chip:hover { background: var(--bg-elevated); border-color: var(--border-strong); }
+.profile-chip.topbar-profile {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  gap: 0;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: transparent;
+  border: 1px solid transparent;
+}
+.profile-chip.topbar-profile:hover {
+  background: transparent;
+  border-color: var(--border-strong);
+}
 
 .menu-label {
   font-size: var(--fs-xs);
