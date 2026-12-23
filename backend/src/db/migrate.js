@@ -10,6 +10,31 @@ function stripPgOnlyBlocks(sql) {
   return sql.replace(/--\s*PG_ONLY_START[\s\S]*?--\s*PG_ONLY_END/g, '');
 }
 
+export function getLatestMigrationFilename() {
+  if (!fs.existsSync(MIGRATIONS_DIR)) return null;
+  const files = fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith('.sql') && !f.endsWith('.down.sql'))
+    .sort();
+  return files.length > 0 ? files[files.length - 1] : null;
+}
+
+const MIGRATION_ADVISORY_LOCK_ID = 88421001;
+
+export async function withMigrationLock(pool, engine, fn) {
+  if (engine !== 'postgres') {
+    return fn();
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock($1)', [MIGRATION_ADVISORY_LOCK_ID]);
+    return await fn(client);
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [MIGRATION_ADVISORY_LOCK_ID]).catch(() => {});
+    client.release();
+  }
+}
+
 export async function runMigrations(pool, engine = 'postgres') {
   const tableCheck = await pool.query(
     `SELECT table_name FROM information_schema.tables WHERE table_name = 'schema_migrations'`
@@ -86,9 +111,9 @@ if (isDirectRun) {
   (async () => {
     const { initDatabase, getDbEngine } = await import('./index.js');
     try {
-      const pool = await initDatabase();
-      const applied = await runMigrations(pool, getDbEngine() === 'postgres' ? 'postgres' : 'memory');
-      console.log(`[Migrate] Completed (${getDbEngine()}). Newly applied:`, applied);
+      process.env.AUTO_MIGRATE = 'true';
+      await initDatabase();
+      console.log(`[Migrate] Completed (${getDbEngine()}).`);
       process.exit(0);
     } catch (err) {
       console.error('[Migrate] Failed:', err);

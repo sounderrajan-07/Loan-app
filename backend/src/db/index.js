@@ -1,10 +1,11 @@
 import 'dotenv/config';
+import crypto from 'node:crypto';
 import dns from 'node:dns';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import pg from 'pg';
-import { runMigrations } from './migrate.js';
+import { runMigrations, getLatestMigrationFilename, withMigrationLock } from './migrate.js';
 import { isPerfEnabled, wrapPoolForPerf } from '../utils/perf.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -18,14 +19,132 @@ types.setTypeParser(1082, (val) => val);
 
 let activePool = null;
 let initPromise = null;
+let bootChecked = false;
 let dbEngine = 'postgres';
+
+const SEED_PERMISSIONS = [
+  ['employees', 'view', 'View staff and user accounts'],
+  ['employees', 'create', 'Provision new staff and user accounts'],
+  ['employees', 'update', 'Activate or deactivate staff accounts'],
+  ['employees', 'delete', 'Delete zero-activity staff accounts'],
+  ['customers', 'delete', 'Delete zero-history customer records'],
+  ['loan_products', 'view', 'View loan product templates'],
+  ['loan_products', 'create', 'Create loan product templates'],
+  ['loan_products', 'edit', 'Update loan product templates'],
+  ['loans', 'edit', 'Edit draft loans and advance pipeline stages'],
+  ['payments', 'reverse', 'Reverse a completed payment with mandatory audit reason'],
+];
+
+const SEED_ROLE_GRANTS = {
+  business_owner: ['employees:view', 'employees:create', 'employees:update', 'employees:delete', 'customers:delete', 'loan_products:view', 'loan_products:create', 'loan_products:edit', 'loans:edit', 'payments:reverse'],
+  branch_manager: ['loan_products:view', 'loans:edit'],
+  loan_officer: ['loan_products:view', 'loans:edit'],
+  collection_agent: ['loan_products:view', 'customers:edit'],
+  auditor: ['loan_products:view'],
+};
+
+export function computeSeedVersion(extraSalt = '') {
+  const hash = crypto
+    .createHash('sha256')
+    .update(JSON.stringify({ SEED_PERMISSIONS, SEED_ROLE_GRANTS, extraSalt }))
+    .digest('hex')
+    .slice(0, 12);
+  return `__seed__:v1:${hash}`;
+}
+
+function isTransientConnectionError(err) {
+  const code = err?.code || '';
+  const msg = String(err?.message || '');
+  return (
+    code === 'ECONNRESET' ||
+    code === 'ETIMEDOUT' ||
+    code === 'ENOTFOUND' ||
+    /Connection terminated|terminating connection/i.test(msg)
+  );
+}
+
+async function testPoolConnection(pool) {
+  const tSelect = performance.now();
+  await pool.query('SELECT 1');
+  if (isPerfEnabled()) {
+    console.log(`[perf] db.select1 ${(performance.now() - tSelect).toFixed(1)}ms`);
+  }
+}
+
+async function checkSchemaAndSeedCurrent(pool, latestMigration, seedVersion) {
+  try {
+    const res = await pool.query(
+      `SELECT
+         MAX(CASE WHEN filename LIKE '%.sql' THEN filename END) AS latest_migration,
+         BOOL_OR(filename = $1) AS seed_current
+       FROM schema_migrations`,
+      [seedVersion]
+    );
+    const row = res.rows[0] || {};
+    const migCurrent = !latestMigration || row.latest_migration === latestMigration;
+    return { migCurrent, seedCurrent: Boolean(row.seed_current), tableMissing: false };
+  } catch (err) {
+    if (err?.code === '42P01' || /schema_migrations/i.test(String(err?.message || ''))) {
+      return { migCurrent: false, seedCurrent: false, tableMissing: true };
+    }
+    throw err;
+  }
+}
+
+async function ensureSeededPermissions(pool, seedVersion) {
+  const valuesSql = SEED_PERMISSIONS.map((_, i) => `($${i * 3 + 1}, $${i * 3 + 2}, $${i * 3 + 3})`).join(', ');
+  const permParams = SEED_PERMISSIONS.flat();
+
+  await pool.query('BEGIN');
+  try {
+    await pool.query(
+      `INSERT INTO permissions (module, action, description) VALUES ${valuesSql}
+       ON CONFLICT (module, action) DO NOTHING`,
+      permParams
+    );
+
+    await pool.query(`
+      INSERT INTO role_permissions (role_id, permission_id)
+      SELECT r.id, p.id
+      FROM roles r
+      JOIN permissions p ON (
+        (r.slug = 'business_owner' AND (
+          (p.module = 'employees' AND p.action IN ('view', 'create', 'update', 'delete'))
+          OR (p.module = 'customers' AND p.action = 'delete')
+          OR (p.module = 'loan_products' AND p.action IN ('view', 'create', 'edit'))
+          OR (p.module = 'loans' AND p.action = 'edit')
+          OR (p.module = 'payments' AND p.action = 'reverse')
+        ))
+        OR (r.slug IN ('branch_manager', 'loan_officer') AND (
+          (p.module = 'loan_products' AND p.action = 'view')
+          OR (p.module = 'loans' AND p.action = 'edit')
+        ))
+        OR (r.slug = 'collection_agent' AND (
+          (p.module = 'loan_products' AND p.action = 'view')
+          OR (p.module = 'customers' AND p.action = 'edit')
+        ))
+        OR (r.slug = 'auditor' AND p.module = 'loan_products' AND p.action = 'view')
+      )
+      ON CONFLICT (role_id, permission_id) DO NOTHING
+    `);
+
+    await pool.query(
+      `INSERT INTO schema_migrations (filename) VALUES ($1) ON CONFLICT (filename) DO NOTHING`,
+      [seedVersion]
+    );
+    await pool.query('COMMIT');
+  } catch (err) {
+    await pool.query('ROLLBACK').catch(() => {});
+    throw err;
+  }
+}
 
 export function getDbEngine() {
   return dbEngine;
 }
 
 export async function initDatabase() {
-  if (activePool) return activePool;
+  if (activePool && bootChecked) return activePool;
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
@@ -44,18 +163,18 @@ export async function initDatabase() {
         const sanitizedConn = connectionString.replace(/([?&])channel_binding=require(&?)/i, (m, p1, p2) =>
           p2 ? p1 : ''
         );
-        let pool = new Pool({
+        const poolConfig = {
           connectionString: sanitizedConn,
-          connectionTimeoutMillis: 30000,
+          max: Number(process.env.DB_POOL_MAX) || 10,
+          idleTimeoutMillis: 30000,
+          connectionTimeoutMillis: 15000,
           ...(needsSsl ? { ssl: { rejectUnauthorized: false } } : {}),
-        });
+        };
+        let pool = new Pool(poolConfig);
         try {
-          const tSelect = performance.now();
-          await pool.query('SELECT 1');
-          if (isPerfEnabled()) {
-            console.log(`[perf] db.select1 ${(performance.now() - tSelect).toFixed(1)}ms`);
-          }
+          await testPoolConnection(pool);
         } catch (connErr) {
+          // ENOTFOUND IP fallback: some local/WSL resolvers fail on Neon DNS; resolve via public DNS (max 1 extra attempt).
           if (connErr?.code === 'ENOTFOUND' && connErr?.hostname) {
             await pool.end().catch(() => {});
             const resolver = new dns.Resolver();
@@ -64,29 +183,29 @@ export async function initDatabase() {
               resolver.resolve4(connErr.hostname, (e, ips) => (e ? reject(e) : resolve(ips)))
             );
             const parsedUrl = new URL(sanitizedConn);
-            let lastErr = connErr;
-            let connectedPool = null;
-            for (const ip of addrs) {
-              const candidate = new Pool({
-                host: ip,
-                port: Number(parsedUrl.port || 5432),
-                user: decodeURIComponent(parsedUrl.username),
-                password: decodeURIComponent(parsedUrl.password),
-                database: parsedUrl.pathname.replace(/^\//, ''),
-                connectionTimeoutMillis: 30000,
-                ssl: { rejectUnauthorized: false, servername: connErr.hostname },
-              });
-              try {
-                await candidate.query('SELECT 1');
-                connectedPool = candidate;
-                break;
-              } catch (ipErr) {
-                lastErr = ipErr;
-                await candidate.end().catch(() => {});
-              }
+            const ip = addrs[0];
+            if (!ip) throw connErr;
+            const candidate = new Pool({
+              host: ip,
+              port: Number(parsedUrl.port || 5432),
+              user: decodeURIComponent(parsedUrl.username),
+              password: decodeURIComponent(parsedUrl.password),
+              database: parsedUrl.pathname.replace(/^\//, ''),
+              max: poolConfig.max,
+              idleTimeoutMillis: poolConfig.idleTimeoutMillis,
+              connectionTimeoutMillis: poolConfig.connectionTimeoutMillis,
+              ssl: { rejectUnauthorized: false, servername: connErr.hostname },
+            });
+            try {
+              await testPoolConnection(candidate);
+              pool = candidate;
+            } catch (ipErr) {
+              await candidate.end().catch(() => {});
+              throw ipErr;
             }
-            if (!connectedPool) throw lastErr;
-            pool = connectedPool;
+          } else if (isTransientConnectionError(connErr)) {
+            // One quick retry for transient Neon wake-up / connection-level errors (never retries writes).
+            await testPoolConnection(pool);
           } else {
             throw connErr;
           }
@@ -137,85 +256,51 @@ export async function initDatabase() {
       dbEngine = 'pg-mem (PostgreSQL-compatible in-memory)';
     }
 
-    // Run base schema then Phase 1+ migrations
+    // Fast boot check: one cheap query against schema_migrations for both latest migration & seed version.
     wrapPoolForPerf(activePool);
-    const tSchema = performance.now();
-    const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
-    await activePool.query(schemaSql);
-    if (isPerfEnabled()) {
-      console.log(`[perf] db.schema ${(performance.now() - tSchema).toFixed(1)}ms`);
-    }
-    const tMig = performance.now();
-    await runMigrations(activePool, dbEngine === 'postgres' ? 'postgres' : 'memory');
-    if (isPerfEnabled()) {
-      console.log(`[perf] db.migrations ${(performance.now() - tMig).toFixed(1)}ms`);
+    const engineType = dbEngine === 'postgres' ? 'postgres' : 'memory';
+    const latestMigration = getLatestMigrationFilename();
+    const seedVersion = computeSeedVersion(process.env.SEED_VERSION_SALT || '');
+    const status = await checkSchemaAndSeedCurrent(activePool, latestMigration, seedVersion);
+
+    if (!status.migCurrent || !status.seedCurrent) {
+      const autoMigrate = process.env.AUTO_MIGRATE !== 'false';
+      if (!autoMigrate) {
+        throw new Error('Database not migrated: run npm run migrate before starting the server');
+      }
+
+      await withMigrationLock(activePool, engineType, async () => {
+        const recheck = await checkSchemaAndSeedCurrent(activePool, latestMigration, seedVersion);
+        if (!recheck.migCurrent) {
+          const tSchema = performance.now();
+          const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
+          await activePool.query(schemaSql);
+          if (isPerfEnabled()) {
+            console.log(`[perf] db.schema ${(performance.now() - tSchema).toFixed(1)}ms`);
+          }
+          const tMig = performance.now();
+          await runMigrations(activePool, engineType);
+          if (isPerfEnabled()) {
+            console.log(`[perf] db.migrations ${(performance.now() - tMig).toFixed(1)}ms`);
+          }
+        }
+        if (!recheck.migCurrent || !recheck.seedCurrent) {
+          const tSeed = performance.now();
+          await ensureSeededPermissions(activePool, seedVersion);
+          if (isPerfEnabled()) {
+            console.log(`[perf] db.permSeed ${(performance.now() - tSeed).toFixed(1)}ms`);
+          }
+        }
+      });
+    } else if (isPerfEnabled()) {
+      console.log('[perf] db.schema_and_seed_current skipped DDL/seeds');
     }
 
-    const tSeed = performance.now();
-    // Ensure Phase 1 & Phase 2 permissions exist and are granted to system roles
-    await activePool.query(`
-      INSERT INTO permissions (module, action, description) VALUES
-        ('employees', 'view', 'View staff and user accounts'),
-        ('employees', 'create', 'Provision new staff and user accounts'),
-        ('employees', 'update', 'Activate or deactivate staff accounts'),
-        ('employees', 'delete', 'Delete zero-activity staff accounts'),
-        ('customers', 'delete', 'Delete zero-history customer records'),
-        ('loan_products', 'view', 'View loan product templates'),
-        ('loan_products', 'create', 'Create loan product templates'),
-        ('loan_products', 'edit', 'Update loan product templates'),
-        ('loans', 'edit', 'Edit draft loans and advance pipeline stages'),
-        ('payments', 'reverse', 'Reverse a completed payment with mandatory audit reason')
-      ON CONFLICT (module, action) DO NOTHING
-    `);
-    await activePool.query(`
-      INSERT INTO role_permissions (role_id, permission_id)
-      SELECT r.id, p.id
-      FROM roles r
-      JOIN permissions p ON (
-        (p.module = 'employees' AND p.action IN ('view', 'create', 'update', 'delete'))
-        OR (p.module = 'customers' AND p.action = 'delete')
-        OR (p.module = 'loan_products' AND p.action IN ('view', 'create', 'edit'))
-        OR (p.module = 'loans' AND p.action = 'edit')
-        OR (p.module = 'payments' AND p.action = 'reverse')
-      )
-      WHERE r.slug = 'business_owner'
-      ON CONFLICT (role_id, permission_id) DO NOTHING
-    `);
-    await activePool.query(`
-      INSERT INTO role_permissions (role_id, permission_id)
-      SELECT r.id, p.id
-      FROM roles r
-      JOIN permissions p ON (
-        (p.module = 'loan_products' AND p.action = 'view')
-        OR (p.module = 'loans' AND p.action = 'edit')
-      )
-      WHERE r.slug IN ('branch_manager', 'loan_officer')
-      ON CONFLICT (role_id, permission_id) DO NOTHING
-    `);
-    await activePool.query(`
-      INSERT INTO role_permissions (role_id, permission_id)
-      SELECT r.id, p.id
-      FROM roles r
-      JOIN permissions p ON (
-        (p.module = 'loan_products' AND p.action = 'view')
-        OR (p.module = 'customers' AND p.action = 'edit')
-      )
-      WHERE r.slug = 'collection_agent'
-      ON CONFLICT (role_id, permission_id) DO NOTHING
-    `);
-    await activePool.query(`
-      INSERT INTO role_permissions (role_id, permission_id)
-      SELECT r.id, p.id
-      FROM roles r
-      JOIN permissions p ON (p.module = 'loan_products' AND p.action = 'view')
-      WHERE r.slug = 'auditor'
-      ON CONFLICT (role_id, permission_id) DO NOTHING
-    `);
     if (isPerfEnabled()) {
-      console.log(`[perf] db.permSeed ${(performance.now() - tSeed).toFixed(1)}ms`);
       console.log(`[perf] db.coldStart ${(performance.now() - coldStartT0).toFixed(1)}ms`);
     }
 
+    bootChecked = true;
     return activePool;
   })();
 
@@ -239,7 +324,13 @@ export async function getPool() {
 export async function resetDatabaseForTests() {
   activePool = null;
   initPromise = null;
+  bootChecked = false;
   return initDatabase();
+}
+
+export function resetInitMemoForTests() {
+  initPromise = null;
+  bootChecked = false;
 }
 
 export async function seedOrganizationRoles(pool, organizationId) {
