@@ -57,6 +57,9 @@ export default function LoansView({
   const [editLoanError, setEditLoanError] = useState('');
   const [savingLoanEdit, setSavingLoanEdit] = useState(false);
   const [loans, setLoans] = useState([]);
+  const [hasServerMore, setHasServerMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [status, setStatus] = useState('all');
   const [search, setSearchState] = useState(() => searchQuery ?? '');
   const setSearch = (value) => {
@@ -105,12 +108,15 @@ export default function LoansView({
   async function loadLoans(customSearch = debouncedSearch, signal) {
     setLoading(true);
     try {
-      const qs = new URLSearchParams();
+      const qs = new URLSearchParams({ limit: '50' });
       if (status !== 'all') qs.set('status', status);
       if (customSearch) qs.set('search', customSearch);
-      const data = await apiFetch(`/loans?${qs.toString()}`, { signal });
+      const res = await apiFetch(`/loans?${qs.toString()}`, { signal, withPaginationHeaders: true });
       if (signal?.aborted) return;
+      const data = Array.isArray(res?.rows) ? res.rows : [];
       setLoans(data);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
       setVisibleCount(PAGE_SIZE);
       if (data.length > 0) {
         const keep = data.find((item) => item.id === selectedLoanId);
@@ -189,7 +195,29 @@ export default function LoansView({
   }
 
   const visibleLoans = loans.slice(0, visibleCount);
-  const hasMore = visibleCount < loans.length;
+  const hasMore = visibleCount < loans.length || hasServerMore;
+
+  async function handleShowMoreLoans() {
+    if (visibleCount < loans.length) {
+      setVisibleCount((c) => c + PAGE_SIZE);
+      return;
+    }
+    if (!hasServerMore || !nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const qs = new URLSearchParams({ limit: '50', cursor: nextCursor });
+      if (status !== 'all') qs.set('status', status);
+      if (debouncedSearch) qs.set('search', debouncedSearch);
+      const res = await apiFetch(`/loans?${qs.toString()}`, { withPaginationHeaders: true });
+      const moreRows = Array.isArray(res?.rows) ? res.rows : [];
+      setLoans((prev) => [...prev, ...moreRows]);
+      setVisibleCount((c) => c + PAGE_SIZE);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const filterOptions = useMemo(
     () => [
@@ -351,7 +379,8 @@ export default function LoansView({
                 <Button
                   type="button"
                   className="btn btn-secondary loans-load-more-btn"
-                  onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, loans.length))}
+                  onClick={handleShowMoreLoans}
+                  disabled={loadingMore}
                 >
                   {trText(lang, 'ui.more')}
                   <ChevronDown size={14} aria-hidden="true" />

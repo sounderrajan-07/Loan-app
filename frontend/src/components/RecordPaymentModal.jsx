@@ -3,7 +3,7 @@ import { FpDialog } from './ui/fp-dialog';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, fetchAllPages } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Money, MorphSubmitButton } from './ui/primitives';
@@ -62,7 +62,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   }, [onClose, submitting]);
 
   useEffect(() => {
-    apiFetch('/loans').then((rows) => {
+    fetchAllPages('/loans').then((rows) => {
       const openLoans = rows.filter((l) => l.status !== 'closed');
       setLoans(openLoans);
       const initial = preselectedLoanId

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { X, FileSpreadsheet } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 
 export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
@@ -19,7 +19,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    apiFetch('/customers').then((rows) => {
+    fetchAllPages('/customers').then((rows) => {
       setCustomers(rows);
       if (rows[0]) setCustomerId(String(rows[0].id));
     });

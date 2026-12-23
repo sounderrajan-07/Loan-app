@@ -75,6 +75,15 @@ router.get('/check-duplicate', authenticateToken, requirePermission('customers',
 router.get('/', authenticateToken, requirePermission('customers', 'view'), async (req, res) => {
   try {
     const search = (req.query.search || '').trim();
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const cursorId =
+      req.query.cursor !== undefined && String(req.query.cursor).trim() !== ''
+        ? Number(req.query.cursor)
+        : null;
+    if (cursorId !== null && (!Number.isInteger(cursorId) || cursorId <= 0)) {
+      return res.status(400).json({ error: 'Invalid cursor' });
+    }
+
     const scope = buildScopeFilter({
       auth: req.auth,
       alias: 'c',
@@ -94,59 +103,99 @@ router.get('/', authenticateToken, requirePermission('customers', 'view'), async
         `(c.full_name ILIKE $${idx} OR c.tamil_name ILIKE $${idx} OR c.phone ILIKE $${idx} OR c.customer_code ILIKE $${idx} OR c.city ILIKE $${idx})`
       );
     }
+    if (cursorId !== null) {
+      params.push(cursorId);
+      conditions.push(`c.id < $${params.length}`);
+    }
 
-    const sql = `
-      SELECT c.*,
-        COALESCE(ls.loan_count, 0)::int AS loan_count,
-        COALESCE(ps.payment_count, 0)::int AS payment_count,
-        COALESCE(ls.principal_outstanding, 0)::numeric AS principal_outstanding,
-        COALESCE(ls.interest_outstanding, 0)::numeric AS interest_outstanding,
-        COALESCE(sched.paid_installments, 0)::int AS paid_installments,
-        COALESCE(sched.overdue_installments, 0)::int AS overdue_installments,
-        COALESCE(kv.status, 'pending') AS kyc_status
-      FROM customers c
-      LEFT JOIN (
-        SELECT customer_id,
-          COUNT(id)::int AS loan_count,
-          COALESCE(SUM(CASE WHEN status != 'closed' THEN principal_amount - principal_paid ELSE 0 END), 0)::numeric AS principal_outstanding,
-          COALESCE(SUM(CASE WHEN status != 'closed' THEN total_interest - interest_paid ELSE 0 END), 0)::numeric AS interest_outstanding
-        FROM loans
-        WHERE organization_id = $1
-        GROUP BY customer_id
-      ) ls ON ls.customer_id = c.id
-      LEFT JOIN (
-        SELECT customer_id, COUNT(id)::int AS payment_count
-        FROM payments
-        WHERE organization_id = $1
-        GROUP BY customer_id
-      ) ps ON ps.customer_id = c.id
-      LEFT JOIN (
-        SELECT l.customer_id,
-          COALESCE(SUM(CASE WHEN rs.status = 'paid' THEN 1 ELSE 0 END), 0)::int AS paid_installments,
-          COALESCE(SUM(CASE WHEN rs.status = 'overdue' THEN 1 ELSE 0 END), 0)::int AS overdue_installments
-        FROM repayment_schedule rs
-        JOIN loans l ON l.id = rs.loan_id
-        WHERE l.organization_id = $1
-        GROUP BY l.customer_id
-      ) sched ON sched.customer_id = c.id
-      LEFT JOIN (
-        SELECT DISTINCT ON (customer_id) customer_id, status
-        FROM customer_verifications
-        WHERE organization_id = $1 AND check_type = 'kyc_id'
-        ORDER BY customer_id, id DESC
-      ) kv ON kv.customer_id = c.id
-      WHERE ${conditions.join(' AND ')}
-      ORDER BY c.id DESC
-    `;
+    params.push(limit + 1);
+    const limitIdx = params.length;
 
-    const { rows } = await query(sql, params);
-    const enriched = rows.map((row) => {
-      const hasActivity = Number(row.loan_count || 0) > 0 || Number(row.payment_count || 0) > 0;
+    const { rows: rawRows } = await query(
+      `SELECT c.*
+       FROM customers c
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY c.id DESC
+       LIMIT $${limitIdx}`,
+      params
+    );
+
+    const hasMore = rawRows.length > limit;
+    const pageRows = hasMore ? rawRows.slice(0, limit) : rawRows;
+    res.set('X-Has-More', hasMore ? 'true' : 'false');
+    res.set('X-Next-Cursor', hasMore && pageRows.length > 0 ? String(pageRows[pageRows.length - 1].id) : '');
+
+    if (pageRows.length === 0) {
+      return res.json([]);
+    }
+
+    const custIds = pageRows.map((r) => r.id);
+    const idPlaceholders = custIds.map((_, idx) => `$${idx + 2}`).join(',');
+    const aggParams = [req.auth.organizationId, ...custIds];
+
+    const [loansAggRes, paymentsAggRes, schedAggRes, kycAggRes] = await Promise.all([
+      query(
+        `SELECT customer_id,
+           COUNT(id)::int AS loan_count,
+           COALESCE(SUM(CASE WHEN status != 'closed' THEN principal_amount - principal_paid ELSE 0 END), 0)::numeric AS principal_outstanding,
+           COALESCE(SUM(CASE WHEN status != 'closed' THEN total_interest - interest_paid ELSE 0 END), 0)::numeric AS interest_outstanding
+         FROM loans
+         WHERE organization_id = $1 AND customer_id IN (${idPlaceholders})
+         GROUP BY customer_id`,
+        aggParams
+      ),
+      query(
+        `SELECT customer_id, COUNT(id)::int AS payment_count
+         FROM payments
+         WHERE organization_id = $1 AND customer_id IN (${idPlaceholders})
+         GROUP BY customer_id`,
+        aggParams
+      ),
+      query(
+        `SELECT l.customer_id,
+           COALESCE(SUM(CASE WHEN rs.status = 'paid' THEN 1 ELSE 0 END), 0)::int AS paid_installments,
+           COALESCE(SUM(CASE WHEN rs.status = 'overdue' THEN 1 ELSE 0 END), 0)::int AS overdue_installments
+         FROM repayment_schedule rs
+         JOIN loans l ON l.id = rs.loan_id
+         WHERE l.organization_id = $1 AND l.customer_id IN (${idPlaceholders})
+         GROUP BY l.customer_id`,
+        aggParams
+      ),
+      query(
+        `SELECT DISTINCT ON (customer_id) customer_id, status
+         FROM customer_verifications
+         WHERE organization_id = $1 AND check_type = 'kyc_id' AND customer_id IN (${idPlaceholders})
+         ORDER BY customer_id, id DESC`,
+        aggParams
+      ),
+    ]);
+
+    const loansMap = new Map(loansAggRes.rows.map((r) => [r.customer_id, r]));
+    const paymentsMap = new Map(paymentsAggRes.rows.map((r) => [r.customer_id, r]));
+    const schedMap = new Map(schedAggRes.rows.map((r) => [r.customer_id, r]));
+    const kycMap = new Map(kycAggRes.rows.map((r) => [r.customer_id, r.status]));
+
+    const enriched = pageRows.map((row) => {
+      const lAgg = loansMap.get(row.id);
+      const pAgg = paymentsMap.get(row.id);
+      const sAgg = schedMap.get(row.id);
+      const kycStatus = kycMap.get(row.id) || 'pending';
+      const loanCount = lAgg?.loan_count ?? 0;
+      const paymentCount = pAgg?.payment_count ?? 0;
+      const paidInst = sAgg?.paid_installments ?? 0;
+      const overdueInst = sAgg?.overdue_installments ?? 0;
+      const hasActivity = Number(loanCount) > 0 || Number(paymentCount) > 0;
       return {
         ...row,
-        kyc_status: row.kyc_status || 'pending',
-        kyc_verified: row.kyc_status === 'verified',
-        trust_score: computeTrustScore(row.paid_installments, row.overdue_installments),
+        loan_count: loanCount,
+        payment_count: paymentCount,
+        principal_outstanding: lAgg?.principal_outstanding ?? 0,
+        interest_outstanding: lAgg?.interest_outstanding ?? 0,
+        paid_installments: paidInst,
+        overdue_installments: overdueInst,
+        kyc_status: kycStatus,
+        kyc_verified: kycStatus === 'verified',
+        trust_score: computeTrustScore(paidInst, overdueInst),
         has_activity: hasActivity,
         can_hard_delete: !hasActivity,
       };

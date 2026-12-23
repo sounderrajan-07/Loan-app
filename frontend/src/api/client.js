@@ -177,5 +177,31 @@ export async function apiFetch(path, options = {}) {
     err.data = data;
     throw err;
   }
+  if (options.withPaginationHeaders) {
+    return {
+      rows: data,
+      hasMore: res.headers.get('X-Has-More') === 'true',
+      nextCursor: res.headers.get('X-Next-Cursor') || null,
+    };
+  }
   return data;
+}
+
+/**
+ * Fetch all pages for dropdown pickers up to a deliberate hard cap (default 10 pages x 200 = 2,000 rows)
+ * so pickers never silently truncate when server pagination defaults to limit=50.
+ */
+export async function fetchAllPages(path, { limit = 200, maxPages = 10, signal } = {}) {
+  const all = [];
+  let cursor = null;
+  for (let page = 0; page < maxPages; page += 1) {
+    const sep = path.includes('?') ? '&' : '?';
+    const url = `${path}${sep}limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const res = await apiFetch(url, { signal, withPaginationHeaders: true });
+    const rows = Array.isArray(res?.rows) ? res.rows : [];
+    all.push(...rows);
+    if (!res?.hasMore || !res?.nextCursor) break;
+    cursor = res.nextCursor;
+  }
+  return all;
 }

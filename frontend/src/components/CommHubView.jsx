@@ -14,7 +14,7 @@ import {
   XCircle,
   Inbox,
 } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
 import { EmptyState } from './ui/primitives';
 
@@ -65,7 +65,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
 
   async function loadAll() {
     const [loansData, commData] = await Promise.all([
-      apiFetch('/loans'),
+      fetchAllPages('/loans'),
       apiFetch('/communications'),
     ]);
     const activeOrOverdue = loansData.filter((l) => l.status !== 'closed');

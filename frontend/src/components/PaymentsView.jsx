@@ -26,6 +26,8 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const pt = t.payments;
 
   const [payments, setPayments] = useState([]);
+  const [hasServerMore, setHasServerMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
@@ -57,12 +59,16 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     setLoadError(false);
     setVisibleCount(PAGE_SIZE);
     setPage(1);
-    apiFetch('/payments')
-      .then((data) => {
-        setPayments(Array.isArray(data) ? data : []);
+    apiFetch('/payments?limit=50', { withPaginationHeaders: true })
+      .then((res) => {
+        setPayments(Array.isArray(res?.rows) ? res.rows : []);
+        setHasServerMore(Boolean(res?.hasMore));
+        setNextCursor(res?.nextCursor || null);
       })
       .catch(() => {
         setPayments([]);
+        setHasServerMore(false);
+        setNextCursor(null);
         setLoadError(true);
       })
       .finally(() => setLoading(false));
@@ -110,13 +116,28 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     setVisibleCount(nextPage * PAGE_SIZE);
   };
 
-  const handleLoadMore = () => {
-    if (loadingMore || visibleCount >= filtered.length) return;
+  const handleLoadMore = async () => {
+    if (loadingMore) return;
+    if (visibleCount < filtered.length) {
+      setLoadingMore(true);
+      window.setTimeout(() => {
+        setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+        setLoadingMore(false);
+      }, 250);
+      return;
+    }
+    if (!hasServerMore || !nextCursor) return;
     setLoadingMore(true);
-    window.setTimeout(() => {
-      setVisibleCount((count) => Math.min(count + PAGE_SIZE, filtered.length));
+    try {
+      const res = await apiFetch(`/payments?limit=50&cursor=${encodeURIComponent(nextCursor)}`, { withPaginationHeaders: true });
+      const moreRows = Array.isArray(res?.rows) ? res.rows : [];
+      setPayments((prev) => [...prev, ...moreRows]);
+      setVisibleCount((count) => count + PAGE_SIZE);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
+    } finally {
       setLoadingMore(false);
-    }, 250);
+    }
   };
 
   // Only completed payments count toward collected totals

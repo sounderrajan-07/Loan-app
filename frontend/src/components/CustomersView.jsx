@@ -15,6 +15,9 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   const { can, user, isReadOnlyMode } = useWorkspace();
   const t = translations[lang];
   const [customers, setCustomers] = useState([]);
+  const [hasServerMore, setHasServerMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [search, setSearchState] = useState(() => searchQuery ?? '');
   const debouncedSearch = useDebouncedValue(search, 300);
   const [loading, setLoading] = useState(true);
@@ -84,13 +87,35 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   async function loadCustomers(q = debouncedSearch, signal) {
     setLoading(true);
     try {
-      const data = await apiFetch(`/customers${q ? `?search=${encodeURIComponent(q)}` : ''}`, { signal });
-      if (!signal?.aborted) setCustomers(data);
+      const qs = new URLSearchParams({ limit: '50' });
+      if (q) qs.set('search', q);
+      const res = await apiFetch(`/customers?${qs.toString()}`, { signal, withPaginationHeaders: true });
+      if (!signal?.aborted) {
+        setCustomers(Array.isArray(res?.rows) ? res.rows : []);
+        setHasServerMore(Boolean(res?.hasMore));
+        setNextCursor(res?.nextCursor || null);
+      }
     } catch (err) {
       if (isAbortError(err)) return;
       throw err;
     } finally {
       if (!signal?.aborted) setLoading(false);
+    }
+  }
+
+  async function handleLoadMoreCustomers() {
+    if (loadingMore || !hasServerMore || !nextCursor) return;
+    setLoadingMore(true);
+    try {
+      const qs = new URLSearchParams({ limit: '50', cursor: nextCursor });
+      if (debouncedSearch) qs.set('search', debouncedSearch);
+      const res = await apiFetch(`/customers?${qs.toString()}`, { withPaginationHeaders: true });
+      const moreRows = Array.isArray(res?.rows) ? res.rows : [];
+      setCustomers((prev) => [...prev, ...moreRows]);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
+    } finally {
+      setLoadingMore(false);
     }
   }
 
@@ -329,6 +354,14 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
             </div>
           </Card>
         ))
+      )}
+
+      {hasServerMore && (
+        <div className="col-12 row row-center" style={{ paddingTop: 4 }}>
+          <Button type="button" className="btn btn-secondary" onClick={handleLoadMoreCustomers} disabled={loadingMore}>
+            {loadingMore ? trText(lang, 'ui.loading_more') : trText(lang, 'ui.more')}
+          </Button>
+        </div>
       )}
 
       {/* Customer 360 Ledger Modal — hidden while a child dialog is open so forms never stack */}
