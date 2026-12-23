@@ -114,7 +114,9 @@
   --glass-bg: var(--fp-frost-modal-bg);
   --glass-border: 1px solid var(--fp-frost-modal-border);
   --glass-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.12);
-  --scrim-bg: rgba(15, 23, 42, 0.28);
+  /* Unified full-viewport backdrop scrim (Light). --scrim-bg is the legacy alias. */
+  --fp-backdrop-scrim: rgba(15, 23, 42, 0.36);
+  --scrim-bg: var(--fp-backdrop-scrim);
 
   /* --- Semantic Money Tokens (Light) --- */
   --money-overdue: #B91C1C;
@@ -202,6 +204,25 @@
 
   /* --- Sidebar nav accent --- */
   --nav-active-bar: var(--primary);
+
+  /* --- Z-index scale (single source of truth; see EOF "Unified Full-Viewport
+     Backdrop Scrim" section). Order: page content < app chrome < anchored
+     popovers (no scrim) < full-viewport scrim < overlay surface < nested
+     confirmation tier < fullscreen search < toasts. --- */
+  --fp-z-content: 1;            /* sticky table headers / in-flow sticky bars */
+  --fp-z-chrome: 30;            /* docked desktop .topbar */
+  --fp-z-chrome-raised: 40;     /* floating desktop .sidebar, .public-header, sticky mobile topbar */
+  --fp-z-fab: 45;               /* mobile `+` FAB */
+  --fp-z-bottom-nav: 46;        /* mobile bottom navigation */
+  --fp-z-drawer: 60;            /* closed nav drawers, fullscreen loan detail panel, sidebar tooltip */
+  --fp-z-header-mobile: 70;     /* mobile topbar: stays above the fullscreen loan detail panel only */
+  --fp-z-dropdown: 75;          /* anchored popovers (bell, profile, search results): NO full-screen scrim */
+  --fp-z-scrim: 80;             /* full-viewport backdrop scrim: above ALL app chrome */
+  --fp-z-overlay: 81;           /* modal / dialog / drawer / sheet / CommandPalette / mobile menu surface */
+  --fp-z-scrim-confirm: 90;     /* nested confirmation scrim */
+  --fp-z-overlay-confirm: 91;   /* nested confirmation surface */
+  --fp-z-search: 95;            /* mobile fullscreen search surface */
+  --fp-z-toast: 120;            /* Sonner toasts: readable above overlays */
 }
 
 .dark, [data-theme="dark"] {
@@ -302,7 +323,9 @@
   --glass-bg: var(--fp-frost-modal-bg);
   --glass-border: 1px solid var(--fp-frost-modal-border);
   --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-  --scrim-bg: rgba(0, 0, 0, 0.48);
+  /* Unified full-viewport backdrop scrim (Dark): pure neutral black, zero navy tint. */
+  --fp-backdrop-scrim: rgba(0, 0, 0, 0.56);
+  --scrim-bg: var(--fp-backdrop-scrim);
 
   /* --- Semantic Money Tokens (Dark) --- */
   --money-overdue: #F87171;
@@ -541,12 +564,14 @@ input, select, textarea, button {
     bottom: calc(var(--fp-shell-pad) + env(safe-area-inset-bottom, 0px));
     width: min(86vw, 280px);
     height: auto;
-    z-index: 60;
+    z-index: var(--fp-z-drawer);
     transform: translateX(calc(-100% - 24px));
     transition: transform 150ms var(--ease-out);
   }
   .app-shell:not(.portal-shell) > .sidebar.open {
     transform: translateX(0);
+    /* Open nav drawer is an overlay surface: above its full-viewport scrim. */
+    z-index: var(--fp-z-overlay);
   }
 }
 
@@ -563,7 +588,7 @@ input, select, textarea, button {
   top: 16px;
   left: 16px;
   bottom: 16px;
-  z-index: 40;
+  z-index: var(--fp-z-chrome-raised);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -776,7 +801,7 @@ input, select, textarea, button {
 .sidebar-collapsed-tooltip {
   position: fixed;
   transform: translateY(-50%);
-  z-index: 60;
+  z-index: var(--fp-z-drawer);
   padding: 6px 10px;
   border-radius: 8px;
   background: var(--text-primary);
@@ -1147,7 +1172,7 @@ input, select, textarea, button {
   justify-content: space-between;
   gap: var(--space-3);
   position: relative;
-  z-index: 30;
+  z-index: var(--fp-z-chrome);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -1523,7 +1548,8 @@ input, select, textarea, button {
   border-radius: var(--radius-md);
   box-shadow: var(--glass-shadow);
   padding: 8px;
-  z-index: 50;
+  /* Anchored popover tier: above chrome, below the modal scrim; never scrimmed itself. */
+  z-index: var(--fp-z-dropdown);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2291,18 +2317,21 @@ input[type="checkbox"] {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.32);
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--fp-backdrop-scrim);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  z-index: 70;
+  z-index: var(--fp-z-scrim);
   animation: backdrop-in var(--dur) var(--ease);
 }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 
 .modal {
-  z-index: 71;
+  z-index: var(--fp-z-overlay);
   background: var(--bg-card);
   border-radius: 24px;
   box-shadow: var(--glass-shadow);
@@ -3367,13 +3396,19 @@ html, body {
   }
   .sidebar.open {
     transform: translateX(0);
+    /* Open drawer = overlay surface, above the nav scrim (and above the
+       mobile topbar/bottom nav/FAB, which the scrim now dims). */
+    z-index: var(--fp-z-overlay);
   }
   .sidebar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
-    background: var(--scrim-bg);
-    z-index: 35;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    background: var(--fp-backdrop-scrim);
+    z-index: var(--fp-z-scrim);
     animation: backdrop-in var(--dur) var(--ease);
   }
   .main-area {
@@ -3506,7 +3541,7 @@ html, body {
     position: fixed;
     right: calc(16px + env(safe-area-inset-right, 0px));
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    z-index: 45;
+    z-index: var(--fp-z-fab);
   }
   .fab-btn {
     width: 52px;
@@ -3845,7 +3880,9 @@ html, body {
   .split-detail-mobile-fullscreen {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    /* Page-level fullscreen detail (not a modal): covers the bottom nav,
+       stays below the mobile topbar by design. No scrim of its own. */
+    z-index: var(--fp-z-drawer);
     background: var(--bg-main);
     border: none;
     border-radius: 0;
@@ -4057,7 +4094,7 @@ html, body {
   .topbar {
     position: sticky;
     top: 0;
-    z-index: 40;
+    z-index: var(--fp-z-chrome-raised);
     width: 100%;
     height: 64px;
     min-height: 64px;
@@ -4227,7 +4264,7 @@ html, body {
     left: 0;
     right: 0;
     bottom: 0;
-    z-index: 46;
+    z-index: var(--fp-z-bottom-nav);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
     background: var(--fp-frost-chrome-bg);
     -webkit-backdrop-filter: var(--fp-frost-chrome-blur);
@@ -4333,27 +4370,31 @@ html, body {
   .modal-close, .modal-header .btn-icon, .modal-header .icon-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
   .table-wrap { scrollbar-width: thin; }
 
-  /* Mobile "More" bottom sheet anchored above bottom nav */
+  /* Mobile "More" bottom sheet: docks flush to the viewport bottom OVER the
+     bottom nav (scrim dims the nav too), instead of floating above it. */
   .more-sheet-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 44;
-    background: var(--scrim-bg);
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: var(--fp-z-scrim);
+    background: var(--fp-backdrop-scrim);
   }
   .more-sheet {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: calc(61px + env(safe-area-inset-bottom, 0px));
-    z-index: 45;
-    max-height: calc(78vh - 61px - env(safe-area-inset-bottom, 0px));
+    bottom: 0;
+    z-index: var(--fp-z-overlay);
+    max-height: 82dvh;
     display: flex;
     flex-direction: column;
     background: var(--bg-card);
     border-top: 1px solid var(--border);
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.16);
-    padding: 8px 16px 16px;
+    padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
     animation: moreSheetSlideUp var(--dur) var(--ease-out);
   }
   @keyframes moreSheetSlideUp {
@@ -4736,7 +4777,7 @@ html, body {
 /* Public pages (front door) */
 .public-shell { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-main); color: var(--text-primary); }
 .public-wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding: var(--space-5) var(--space-4); }
-.public-header { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--bg-card); background: color-mix(in srgb, var(--bg-card) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+.public-header { position: sticky; top: 0; z-index: var(--fp-z-chrome-raised); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--bg-card); background: color-mix(in srgb, var(--bg-card) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 .public-brand { display: inline-flex; align-items: center; gap: var(--space-2); color: inherit; text-decoration: none; font-weight: 700; font-size: var(--fs-lg); }
 .public-brand-mark { display: inline-flex; }
 .public-nav { display: flex; gap: var(--space-4); flex-wrap: wrap; margin-inline-start: auto; }
@@ -4842,13 +4883,13 @@ html, body {
 
 /* Confirmation dialogs sit above any still-open detail layer, with their own scrim. */
 .modal-backdrop-confirm {
-  z-index: 80;
-  background: var(--scrim-bg);
+  z-index: var(--fp-z-scrim-confirm);
+  background: var(--fp-backdrop-scrim);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
 .modal-confirm {
-  z-index: 81;
+  z-index: var(--fp-z-overlay-confirm);
 }
 
 /* Dashboard chart mount + hover affordances */
@@ -5189,7 +5230,7 @@ html, body {
     top: calc(100% + 8px);
     left: 0;
     right: 0;
-    z-index: 50;
+    z-index: var(--fp-z-dropdown);
     max-height: 50dvh;
     overflow-y: auto;
     background: var(--bg-card);
@@ -5234,9 +5275,10 @@ html, body {
     gap: var(--space-3);
     padding: var(--space-2) var(--space-3);
   }
-  /* Header stays above the fullscreen loan detail panel; panel content clears it. */
+  /* Header stays above the fullscreen loan detail panel; panel content clears it.
+     Still chrome tier: below anchored popovers (75) and the modal scrim (80). */
   .topbar {
-    z-index: 70;
+    z-index: var(--fp-z-header-mobile);
   }
   .split-detail-mobile-fullscreen {
     /* Panel already lays out below the sticky header; large top padding only added dead space. */
@@ -6245,7 +6287,8 @@ html, body {
     top: calc(100% + 8px);
     left: 0;
     right: 0;
-    z-index: 70;
+    /* Anchored panel: popover tier, no full-screen scrim. */
+    z-index: var(--fp-z-dropdown);
     max-height: 60vh;
     overflow-y: auto;
     background: var(--fp-frost-modal-bg);
@@ -6415,7 +6458,12 @@ html, body {
 .fp-mobile-search-overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  /* Fullscreen surface (portaled to <body>): above the scrim/confirm tiers,
+     below toasts. It is opaque, so it needs no scrim of its own. */
+  z-index: var(--fp-z-search);
   background: var(--bg-main);
   display: flex;
   flex-direction: column;
@@ -6579,7 +6627,7 @@ html, body {
   /* Header dropdowns (notifications/profile) must paint above the sticky
      header (z-70): Radix shifts them up on collision, tucking their top
      under the opaque header, which otherwise hides the first rows. */
-  [data-radix-popper-content-wrapper] { z-index: 75 !important; } /* !important: beats Radix's inline z-index:50 on the wrapper */
+  [data-radix-popper-content-wrapper] { z-index: var(--fp-z-dropdown) !important; } /* !important: beats Radix's inline z-index:50 on the wrapper; same var applied globally at EOF */
 }
 
 @media (max-width: 380px) {
@@ -7153,4 +7201,150 @@ html, body {
     background: var(--bg-main);
     padding: 14px 14px calc(96px + env(safe-area-inset-bottom, 0px));
   }
+}
+
+/* ============================================================================
+   UNIFIED FULL-VIEWPORT BACKDROP SCRIM & Z-INDEX SCALE
+   ----------------------------------------------------------------------------
+   One scrim for every overlay surface on mobile (<=768px) and desktop:
+   FpDialog (Radix), FpSheet (Vaul), CommandPalette, ReasonModal/confirmations,
+   nav drawers (app sidebar, Customer Portal sidebar, public mobile menu),
+   and the mobile fullscreen search. Every scrim is portaled to <body>
+   (Radix/Vaul portals, or createPortal for hand-rolled layers) so
+   `position: fixed; inset: 0` always anchors to the viewport — never trapped
+   inside .workspace/.topbar/.public-header (backdrop-filter ancestors would
+   otherwise become containing blocks). The scrim tier sits strictly above
+   ALL app chrome (docked topbar, floating sidebar, FAB, bottom nav) and the
+   surface tier strictly above the scrim; toasts sit above everything.
+
+   Scale (--fp-z-* tokens in :root):
+     content 1 · topbar 30 · sidebar/public-header/sticky-topbar 40 · FAB 45 ·
+     bottom-nav 46 · drawer/fullscreen-detail 60 · mobile topbar 70 ·
+     anchored popovers 75 (NO scrim) · SCRIM 80 · OVERLAY 81 ·
+     confirm scrim 90 · confirm surface 91 · mobile search 95 · toasts 120
+
+   Anchored popovers intentionally left WITHOUT a full-screen scrim:
+   bell notifications + avatar profile menus (Radix DropdownMenu),
+   desktop/mobile search result panels, and the FAB quick-action menu.
+   They share the popover tier (75): above chrome, below the scrim, so a
+   modal opening over them still dims them.
+
+   GPU/scroll note (Run 3): scrims and .workspace* keep `backdrop-filter:
+   none` — the only blur layer is the overlay surface's own matte frost
+   token, so parent+child backdrop-filters never stack.
+   ============================================================================ */
+.modal-backdrop,
+.more-sheet-backdrop,
+.sidebar-backdrop,
+.public-menu-scrim,
+[data-slot="dialog-overlay"],
+[data-slot="drawer-overlay"] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--fp-backdrop-scrim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Radix/Vaul primitives used directly (not via FpDialog/FpSheet classes). */
+[data-slot="dialog-overlay"],
+[data-slot="drawer-overlay"] {
+  z-index: var(--fp-z-scrim);
+}
+[data-slot="dialog-content"],
+[data-slot="drawer-content"] {
+  z-index: var(--fp-z-overlay);
+}
+/* Nested confirmations (e.g. ReasonModal / Reverse Payment over a detail
+   dialog): re-asserted after the generic slot rules so the confirm tier
+   wins at equal specificity; DOM order stacks same-tier Radix portals. */
+.modal-backdrop-confirm {
+  z-index: var(--fp-z-scrim-confirm);
+}
+.modal-confirm {
+  z-index: var(--fp-z-overlay-confirm);
+}
+/* Anchored Radix popovers (bell/profile): popover tier, beats Radix inline z. */
+[data-radix-popper-content-wrapper] {
+  z-index: var(--fp-z-dropdown) !important;
+}
+/* Toasts stay readable above any overlay. */
+[data-sonner-toaster] {
+  z-index: var(--fp-z-toast) !important;
+}
+/* Run 3: page scroll containers never blur (no parent+child stacking). */
+.workspace,
+.workspace-dashboard {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Landing/auth public mobile navigation drawer (portaled in PublicPages.jsx). */
+.public-menu-scrim {
+  z-index: var(--fp-z-scrim);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  animation: backdrop-in var(--dur) var(--ease);
+}
+.public-mobile-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--fp-z-overlay);
+  width: min(86vw, 320px);
+  height: 100dvh;
+  overflow-y: auto;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-card);
+  border-right: 1px solid var(--border);
+  box-shadow: var(--shadow-modal);
+  animation: publicDrawerIn var(--dur) var(--ease-out);
+}
+@keyframes publicDrawerIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.public-mobile-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+.public-menu-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+/* Overlay close (X) buttons: ring only for keyboard focus (:focus-visible),
+   never a blue flash on mouse/tap/programmatic open. */
+.modal-header .modal-close:focus,
+.modal-header .btn-icon:focus,
+.modal-header .icon-btn:focus,
+.more-sheet-header .btn-icon:focus,
+.public-menu-close:focus {
+  outline: none;
+  box-shadow: none;
+}
+.modal-header .modal-close:focus-visible,
+.modal-header .btn-icon:focus-visible,
+.modal-header .icon-btn:focus-visible,
+.more-sheet-header .btn-icon:focus-visible,
+.public-menu-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: none;
 }

@@ -71,7 +71,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   }
 
   return (
-    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal modal-lg">
+    <FpDialog open onOpenChange={(open) => { if (!open && !submitting) { onClose(); } }} className="modal modal-lg">
       
         <div className="modal-header">
           <div>
@@ -80,7 +80,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
               {trText(lang, 'ui.create_new_loan')}
             </h2>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={onClose} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!submitting) onClose(); }} disabled={submitting} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -158,7 +158,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           )}
 
           <div className="modal-footer">
-            <button type="button" className="btn btn-secondary" onClick={onClose}>{trText(lang, 'ui.cancel')}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { if (!submitting) onClose(); }} disabled={submitting}>{trText(lang, 'ui.cancel')}</button>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
               {submitting ? trText(lang, 'ui.creating_loan') : trText(lang, 'ui.disburse_generate_schedule')}
             </button>

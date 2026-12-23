@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { apiFetch, isAbortError } from '../api/client';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { isTamil, trText } from '../i18n/translations';
@@ -526,8 +527,10 @@ export default function GlobalSearch({
         <Search size={18} />
       </button>
 
-      {/* Mobile full-screen search overlay */}
-      {mobileOpen && (
+      {/* Mobile full-screen search overlay. Portaled to <body>: the desktop
+          search lives inside .topbar, whose backdrop-filter would otherwise
+          trap `position: fixed` inside the header box. */}
+      {mobileOpen && createPortal(
         <div className="fp-mobile-search-overlay" role="dialog" aria-modal="true" aria-label={trText(lang, 'ui.search')}>
           <div className="fp-mobile-search-header">
             <button
@@ -565,7 +568,8 @@ export default function GlobalSearch({
               renderPanelContent()
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

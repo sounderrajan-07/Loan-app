@@ -90,7 +90,30 @@ FinancePro uses a **Matte Frosted Glass** aesthetic (milky, diffused, etched mat
 | **Well** (`.glass-well`, `.fp-pill-rail`, `.input`, `.select`, `.textarea`) | `rgba(235, 240, 248, 0.72)` / border `rgba(15, 23, 42, 0.08)` | `rgba(43, 44, 48, 0.68)` / border `rgba(255, 255, 255, 0.10)` | `none` (keeps text, `.tabular`, and `.tamil-text` sharp) | `none` |
 | **Modal / Overlay** (`.glass-modal`, `.fp-glass-modal`, `.modal`, `.dropdown-menu`, `.more-sheet`, `FpDialog`, `FpSheet`) | `rgba(255, 255, 255, 0.90)` / border `rgba(15, 23, 42, 0.10)` | `rgba(36, 37, 40, 0.94)` / border `rgba(255, 255, 255, 0.14)` | `blur(20px) saturate(115%)` | `blur(12px) saturate(110%)` |
 
-Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]`) and `.workspace*` containers keep **`backdrop-filter: none`** using plain translucent scrims (`rgba(15, 23, 42, 0.28)` Light / `rgba(0, 0, 0, 0.48)` Dark) so parent+child blur layers never stack.
+Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.sidebar-backdrop`, `.public-menu-scrim`, `.modal-backdrop-confirm`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]`) and `.workspace*` containers keep **`backdrop-filter: none`** using the single unified scrim token `--fp-backdrop-scrim` (Light `rgba(15, 23, 42, 0.36)` / Dark `rgba(0, 0, 0, 0.56)` — pure neutral black, zero navy tint; legacy `--scrim-bg` aliases it) so parent+child blur layers never stack. Every scrim is full-viewport (`position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh`) and portaled to `<body>` (Radix/Vaul portals, or `createPortal` for the hand-rolled mobile search overlay and public nav drawer) so it dims 100% of the viewport — docked topbar, floating sidebar, `+` FAB, and mobile bottom nav included — on both mobile (`<=768px`) and desktop (`>768px`).
+
+### Unified Backdrop Scrim & Z-Index Scale
+
+One scale for every modal, dialog, confirmation, drawer, bottom sheet, `CommandPalette` (via `FpDialog`), and mobile navigation menu. Tokens live in `:root` (`--fp-z-*`); the consolidated rules are at the end of `designSystem.css` ("Unified Full-Viewport Backdrop Scrim & Z-Index Scale").
+
+| Layer | Token | Value | Covers |
+| --- | --- | --- | --- |
+| Page content / sticky headers | `--fp-z-content` | `1` | Sticky table headers, in-flow sticky bars |
+| Docked topbar (desktop) | `--fp-z-chrome` | `30` | `.topbar` |
+| Floating sidebar / public header / sticky mobile topbar | `--fp-z-chrome-raised` | `40` | `.sidebar`, `.public-header` |
+| Mobile `+` FAB | `--fp-z-fab` | `45` | `.mobile-fab-wrap` |
+| Mobile bottom nav | `--fp-z-bottom-nav` | `46` | `.mobile-bottom-nav` (`முகப்பு` / `நபர்கள்` / `கடன்கள்` / `வசூல்` / `மேலும்`) |
+| Closed drawers / fullscreen detail | `--fp-z-drawer` | `60` | Nav drawer (closed), `.split-detail-mobile-fullscreen`, sidebar tooltip |
+| Mobile topbar (detail exception) | `--fp-z-header-mobile` | `70` | Stays above the fullscreen loan-detail panel only; still chrome tier |
+| Anchored popovers — **no scrim** | `--fp-z-dropdown` | `75` | Bell notifications, avatar profile menu, search result panels, FAB menu |
+| **Full-viewport scrim** | `--fp-z-scrim` | `80` | `.modal-backdrop`, `.more-sheet-backdrop`, `.sidebar-backdrop`, `[data-slot="dialog-overlay"]`, `[data-slot="drawer-overlay"]` |
+| **Overlay surface** | `--fp-z-overlay` | `81` | `.modal` / `[data-slot="dialog-content"]`, `.more-sheet`, open nav drawers, public mobile drawer |
+| Nested confirmation scrim | `--fp-z-scrim-confirm` | `90` | `.modal-backdrop-confirm` (over a still-open detail dialog) |
+| Nested confirmation surface | `--fp-z-overlay-confirm` | `91` | `.modal-confirm` (`ReasonModal`, Reverse Payment) |
+| Mobile fullscreen search | `--fp-z-search` | `95` | `.fp-mobile-search-overlay` (opaque surface, no scrim of its own) |
+| Toasts | `--fp-z-toast` | `120` | Sonner `[data-sonner-toaster]` — readable above overlays |
+
+Behavior contract: scrim click / `X` / `Escape` closes only the topmost layer (Radix/Vaul handle this natively; same-tier portals stack by DOM order, confirmations use the 90/91 tier); dismissal is guarded only while a critical write is in flight (`RecordPaymentModal`, `PaymentsView` reverse, `CashbookView` handover, `ReasonModal`, `CreateLoanModal`, `AddCustomerModal`); body scroll + pointer events restore immediately on close. Close (`X`) buttons ring on `:focus-visible` only — no blue flash on mouse/tap open. Mobile sheets dock flush (`bottom: 0` / `left: 0`) with `env(safe-area-inset-*)` padding, sliding over the bottom nav/header instead of behind them. Overlay surfaces keep the matte frost tokens above (the surface's own blur is the only blur layer).
 
 ### Fallbacks & Transparency Preferences
 - `@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))` disables blur and falls back to solid surfaces.
@@ -119,6 +142,7 @@ Backdrops (`.modal-backdrop`, `.more-sheet-backdrop`, `.modal-backdrop-confirm`,
   - `@fortawesome/*` is installed and used sparingly via `free-regular-svg-icons` / `free-solid-svg-icons`.
 - **Modals, Sheets & Drawers (`frontend/src/components/ui/`):**
   - **Active primitives:** `fp-dialog.jsx` (wraps Radix `dialog.jsx`, turns into a bottom sheet on `<= 768px`), `fp-sheet.jsx` (wraps Vaul `drawer.jsx`, used for mobile More sheet), `dropdown-menu.jsx` (Notifications & Profile menus), `command.jsx` (`Ctrl/Cmd+K` Command Palette), `sonner.jsx` (toasts), `charts.jsx`, `badge.jsx`, `card.jsx`, `button.jsx`, `date-field.jsx`, `empty.jsx`, `avatar.jsx`, `breadcrumb.jsx`, `input.jsx`, `input-group.jsx`, `textarea.jsx`, `progress.jsx`, `skeleton.jsx`, `primitives.jsx`.
+  - **Backdrop compat:** `FpDialog` keeps the legacy `.modal-backdrop` overlay class so `ModalA11y.jsx`'s `MutationObserver` early-return keeps working; Radix/Vaul own focus trap, Escape, and scroll lock for portaled dialogs (zero focus-trap regressions vs. hand-rolled legacy dialogs).
   - **Currently unused UI files (0 importers):** `pagination.jsx`, `separator.jsx`, `sheet.jsx`.
 - **Pagination Footer Pattern:** Uses `<Pagination>` from `frontend/src/components/ui/primitives.jsx` rendering `.table-footer.pagination-footer` with `.pagination-showing.tabular` (`Showing X of Y`) and a `btn btn-secondary load-more-btn` button.
 - **Compact Communication History Pattern (Customer 360°):** Inside `CustomersView.jsx` (lines 450–463), communication logs render in a compact `.stack.stack-gap-2` list of `.list-item` cards with `background: var(--surface-subtle)`, top row showing `channel (outcome)` + ISO date, and `.tamil-text.text-sm` message body below. (The dedicated `CommHubView.jsx` uses a full `.table` on desktop and `.audit-mobile-card` list on mobile.)

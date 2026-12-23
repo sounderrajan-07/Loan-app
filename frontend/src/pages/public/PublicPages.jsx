@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { trText, isTamil, formatINR } from '../../i18n/translations';
 import { ThemeToggle } from '../../context/ThemeContext';
 import { COMPANY, companyValue } from '../../config/company';
@@ -32,6 +33,16 @@ function LandingIcon({ name, size = 20 }) {
 function PublicHeader({ lang, setLang }) {
   const t = (key) => trText(lang, key);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Mobile nav drawer: Escape closes the topmost (only) layer.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
   return (
     <header className={`public-header${isTamil(lang) ? ' public-header--tamil' : ''}`}>
       <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} aria-label="FinancePro">
@@ -64,13 +75,25 @@ function PublicHeader({ lang, setLang }) {
           className="public-menu-btn"
           aria-label={menuOpen ? t('ui.close') : t('ui.footer_calculator')}
           aria-expanded={menuOpen}
+          aria-controls="public-mobile-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
           {menuOpen ? <X size={20} /> : <Menu size={20} />}
         </button>
       </div>
-      {menuOpen && (
-        <nav className="public-mobile-menu" aria-label="Mobile">
+      {/* Mobile nav drawer + full-viewport scrim, portaled to <body>: rendered
+          inside .public-header (backdrop-filter) a fixed scrim would be trapped
+          in the header box and could never dim the page below it. */}
+      {menuOpen && createPortal(
+        <>
+          <button type="button" className="public-menu-scrim" aria-label={t('ui.close')} onClick={() => setMenuOpen(false)} />
+          <nav id="public-mobile-menu" className="public-mobile-menu public-mobile-drawer" aria-label="Mobile">
+            <div className="public-mobile-drawer-head">
+              <FinanceProLogo variant="full" size={28} />
+              <button type="button" className="public-menu-close" aria-label={t('ui.close')} onClick={() => setMenuOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
           <a href="#landing-modes" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_modes')}</a>
           <a href="#landing-capabilities" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_capabilities')}</a>
           <a href="#landing-pricing" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_pricing')}</a>
@@ -82,7 +105,9 @@ function PublicHeader({ lang, setLang }) {
             <button type="button" className="btn btn-primary" onClick={() => { setMenuOpen(false); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</button>
             <button type="button" className="btn btn-secondary" onClick={() => { setMenuOpen(false); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</button>
           </div>
-        </nav>
+          </nav>
+        </>,
+        document.body,
       )}
     </header>
   );
