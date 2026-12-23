@@ -10,6 +10,34 @@ function stripPgOnlyBlocks(sql) {
   return sql.replace(/--\s*PG_ONLY_START[\s\S]*?--\s*PG_ONLY_END/g, '');
 }
 
+function splitSqlStatements(sql) {
+  const stmts = [];
+  let cur = '';
+  let inDollar = false;
+  for (let i = 0; i < sql.length; i += 1) {
+    if (sql[i] === '$' && sql[i + 1] === '$') {
+      inDollar = !inDollar;
+      cur += '$$';
+      i += 1;
+      continue;
+    }
+    if (sql[i] === ';' && !inDollar) {
+      const trimmed = cur.trim();
+      if (trimmed && !trimmed.split('\n').every((l) => !l.trim() || l.trim().startsWith('--'))) {
+        stmts.push(trimmed);
+      }
+      cur = '';
+    } else {
+      cur += sql[i];
+    }
+  }
+  const tail = cur.trim();
+  if (tail && !tail.split('\n').every((l) => !l.trim() || l.trim().startsWith('--'))) {
+    stmts.push(tail);
+  }
+  return stmts;
+}
+
 export function getLatestMigrationFilename() {
   if (!fs.existsSync(MIGRATIONS_DIR)) return null;
   const files = fs
@@ -63,8 +91,18 @@ export async function runMigrations(pool, engine = 'postgres') {
     if (appliedSet.has(file)) continue;
 
     let sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf-8');
+    const noTransaction = /^--\s*NO_TRANSACTION\b/m.test(sql);
     if (engine !== 'postgres') {
       sql = stripPgOnlyBlocks(sql);
+    }
+
+    if (noTransaction && engine === 'postgres') {
+      for (const stmt of splitSqlStatements(sql)) {
+        await pool.query(stmt);
+      }
+      await pool.query('INSERT INTO schema_migrations (filename) VALUES ($1)', [file]);
+      newlyApplied.push(file);
+      continue;
     }
 
     await pool.query('BEGIN');
@@ -89,8 +127,16 @@ export async function rollbackMigration(pool, filename, engine = 'postgres') {
     throw new Error(`Down migration not found: ${downFilename}`);
   }
   let sql = fs.readFileSync(downPath, 'utf-8');
+  const noTransaction = /^--\s*NO_TRANSACTION\b/m.test(sql);
   if (engine !== 'postgres') {
     sql = stripPgOnlyBlocks(sql);
+  }
+  if (noTransaction && engine === 'postgres') {
+    for (const stmt of splitSqlStatements(sql)) {
+      await pool.query(stmt);
+    }
+    await pool.query('DELETE FROM schema_migrations WHERE filename = $1', [filename]);
+    return;
   }
   await pool.query('BEGIN');
   try {
