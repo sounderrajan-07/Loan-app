@@ -49,6 +49,10 @@ export default function LoanListCard({
     : null;
 
   const repaidPct = getLoanRepaidPercent(loan);
+  const hasPhone = String(loan?.customer_phone || '').replace(/\D/g, '').length >= 6;
+  const msgLabel = hasPhone
+    ? trFormat(lang, 'ui.loan_card_message_x', { name: loan.customer_name || '' })
+    : trText(lang, 'ui.loan_card_no_phone');
   const showCollect = !isClosed && canCollect;
   const showMessage = !isClosed && canMessage;
   const showActions = showCollect || showMessage;
@@ -137,14 +141,16 @@ export default function LoanListCard({
                 <button
                   type="button"
                   className="loan-list-card-msg"
-                  aria-label={trFormat(lang, 'ui.loan_card_message_x', { name: loan.customer_name || '' })}
-                  title={trFormat(lang, 'ui.loan_card_message_x', { name: loan.customer_name || '' })}
+                  disabled={!hasPhone}
+                  aria-label={msgLabel}
+                  title={msgLabel}
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!hasPhone) return;
                     onMessage?.(loan.id);
                   }}
                 >
-                  <MessageSquare size={18} strokeWidth={1.75} fill="none" aria-hidden="true" />
+                  <MessageSquare size={17} strokeWidth={1.75} fill="none" aria-hidden="true" />
                 </button>
               ) : null}
             </div>

@@ -8572,7 +8572,6 @@ html[lang='ta'] .loan-detail-actions .btn {
 
 .loan-list-card-body {
   position: relative;
-  z-index: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -8685,10 +8684,10 @@ html[lang='ta'] .loan-detail-actions .btn {
   flex-shrink: 0;
 }
 .loan-list-card-collect {
-  height: 40px;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 12px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 18px;
+  border-radius: 9999px;
   font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
@@ -8707,23 +8706,33 @@ html[lang='ta'] .loan-detail-actions .btn {
   background: var(--primary-tint);
 }
 .loan-list-card-msg {
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
-  border-radius: 12px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 9999px;
   border: 1px solid var(--border);
   background: var(--bg-card);
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   cursor: pointer;
   padding: 0;
 }
-.loan-list-card-msg:hover {
+.loan-list-card-msg:hover:not(:disabled) {
   background: var(--bg-elevated);
   border-color: var(--border-strong);
+}
+.loan-list-card-msg:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.loan-list-card-msg:focus:not(:focus-visible),
+.loan-list-card-collect:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 .loan-list-card-msg:focus-visible,
 .loan-list-card-collect:focus-visible {
@@ -8769,7 +8778,7 @@ html[lang='ta'] .loan-detail-actions .btn {
     font-size: 19px;
   }
   .loan-list-card-collect {
-    padding: 0 12px;
+    padding: 0 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
