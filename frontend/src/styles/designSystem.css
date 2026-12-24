@@ -8528,14 +8528,14 @@ html[lang='ta'] .loan-detail-actions .btn {
 }
 
 /* ---------------------------------------------------------------------------
-   Loan list card (redesigned): 4px status rail, spacing-only meta rows,
-   status-aware Collect button, and 3px bottom repaid progress line.
+   Loan list card (redesigned): spacing-only meta rows, status-aware Collect
+   button, and full-width 3px bottom repaid progress line (no left rail).
 --------------------------------------------------------------------------- */
 .loan-list-card {
   position: relative;
   display: block;
   overflow: hidden;
-  padding: 12px 16px 14px 20px;
+  padding: 12px 16px 14px 16px;
   border-radius: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -8544,12 +8544,17 @@ html[lang='ta'] .loan-detail-actions .btn {
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 .loan-list-card:hover {
+  border-color: #BDBDBD;
+  background: var(--bg-card);
+}
+.dark .loan-list-card:hover,
+[data-theme="dark"] .loan-list-card:hover {
   border-color: var(--border-strong);
   background: var(--bg-card);
 }
 .loan-list-card.selected {
   border: 2px solid var(--selected-border);
-  padding: 11px 15px 13px 19px;
+  padding: 11px 15px 13px 15px;
   box-shadow: none;
   background: var(--bg-card);
 }
@@ -8564,20 +8569,6 @@ html[lang='ta'] .loan-detail-actions .btn {
   cursor: pointer;
   outline: none;
 }
-.loan-list-card-rail {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  z-index: 2;
-  pointer-events: none;
-}
-.loan-list-card-rail,
-.loan-list-card.is-active .loan-list-card-rail { background: var(--money-outstanding); }
-.loan-list-card.is-overdue .loan-list-card-rail { background: var(--money-overdue); }
-.loan-list-card.is-closed .loan-list-card-rail { background: #6F6F6F; }
-.dark .loan-list-card.is-closed .loan-list-card-rail { background: var(--text-muted); }
 
 .loan-list-card-body {
   position: relative;
@@ -8754,7 +8745,7 @@ html[lang='ta'] .loan-detail-actions .btn {
 
 .loan-list-card-progress {
   position: absolute;
-  left: 4px;
+  left: 0;
   right: 0;
   bottom: 0;
   height: 3px;
@@ -8785,4 +8776,232 @@ html[lang='ta'] .loan-detail-actions .btn {
   .loan-list-card {
     transition: none;
   }
+}
+
+/* ============================================================================
+   STAFF MOBILE TOP BAR + BOTTOM NAV (<768px only; tablet/desktop untouched)
+   Indeed-style pattern: transparent fixed top bar over a soft blue gradient
+   at scrollTop 0, solid surface + shadow once scrolled; bottom tab bar with
+   a "More" sheet for the remaining items. No hamburger, no drawer here.
+   ============================================================================ */
+@media (max-width: 767px) {
+  .app-shell:not(.portal-shell) {
+    --fp-subheader-top: calc(52px + env(safe-area-inset-top, 0px));
+    --mobile-nav-inactive: #6F6F6F;
+    --mobile-badge-bg: #B91C1C;
+  }
+  .dark .app-shell:not(.portal-shell),
+  [data-theme="dark"] .app-shell:not(.portal-shell) {
+    --mobile-nav-inactive: var(--text-secondary);
+  }
+
+  /* Fixed bar: content scrolls beneath it (workspace is the scroller). */
+  .app-shell:not(.portal-shell) > .topbar.topbar--mobile {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    margin: 0;
+    height: calc(52px + env(safe-area-inset-top, 0px));
+    min-height: calc(52px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 16px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+    z-index: var(--fp-z-chrome-raised);
+  }
+  .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
+    background: var(--bg-card);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  }
+  .dark .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Soft blue gradient under the transparent bar (light) / mapped dark. */
+  .app-shell:not(.portal-shell) > .main-area > .workspace,
+  .app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
+  .app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
+    background: linear-gradient(to bottom, #D7E3FF 0%, #FFFFFF 240px);
+  }
+  .dark .app-shell:not(.portal-shell) > .main-area > .workspace,
+  [data-theme="dark"] .app-shell:not(.portal-shell) > .main-area > .workspace {
+    background: linear-gradient(to bottom, #22304D 0%, #17181B 240px);
+  }
+  .app-shell:not(.portal-shell) > .main-area > .workspace,
+  .app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
+  .app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
+    padding-inline: 16px;
+    padding-top: calc(52px + env(safe-area-inset-top, 0px) + 12px);
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-topbar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mobile-topbar-title-skeleton { display: inline-flex; align-items: center; }
+  .mobile-header-back { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+  .mobile-topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+  }
+  .mobile-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mobile-icon-btn:active { background: rgba(0, 0, 0, 0.06); }
+  .dark .mobile-icon-btn:active,
+  [data-theme="dark"] .mobile-icon-btn:active { background: rgba(255, 255, 255, 0.08); }
+  .mobile-icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .mobile-topbar-search .topbar-search-desktop { display: none; }
+  .mobile-topbar-search .topbar-search-mobile-btn {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    padding: 0; border: none; border-radius: 12px;
+    background: transparent; color: var(--text-primary);
+  }
+  .mobile-topbar-search .topbar-search-mobile-btn:active { background: rgba(0, 0, 0, 0.06); }
+  .mobile-topbar-search .topbar-search-mobile-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .mobile-topbar-search .topbar-search-mobile-btn svg { width: 24px; height: 24px; }
+  /* On the Dashboard the search lives in the card below the bar instead. */
+  .topbar--mobile[data-dashboard="true"] .mobile-topbar-search .topbar-search-mobile-btn { display: none; }
+
+  .mobile-bell-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: var(--mobile-badge-bg);
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 18px;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  /* Dashboard search card (in-page, scrolls away under the fixed bar). */
+  .mobile-search-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    height: 56px;
+    min-height: 56px;
+    padding: 0 16px;
+    margin: 0 0 16px;
+    border: none;
+    border-radius: 16px;
+    background: var(--bg-card);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .mobile-search-card:active { background: var(--bg-elevated); }
+  .mobile-search-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .mobile-search-card-text {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Dashboard in-page greeting duplicates the top-bar title on mobile:
+     keep it in the accessibility tree, visually hidden below 768px. */
+  .app-shell:not(.portal-shell) .workspace-dashboard .page-header > div:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Bottom navigation: solid surface token, no frost/blur. */
+  .app-shell:not(.portal-shell) .mobile-bottom-nav {
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    background: var(--bg-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-top: 1px solid var(--border);
+    box-shadow: none;
+  }
+  .app-shell:not(.portal-shell) .mobile-bottom-nav.is-keyboard-open { display: none; }
+  .app-shell:not(.portal-shell) .mobile-bottom-nav-item {
+    min-height: 44px;
+    height: 56px;
+    font-size: 12px;
+    color: var(--mobile-nav-inactive);
+    border-radius: 12px;
+  }
+  .app-shell:not(.portal-shell) .mobile-bottom-nav-item.active {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .app-shell:not(.portal-shell) .mobile-bottom-nav-label {
+    display: block;
+    max-width: 100%;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[lang="ta"] .app-shell:not(.portal-shell) .mobile-bottom-nav-item { font-size: 12px; }
+
+  /* More / account sheets: 48px rows, group labels, safe-area padding. */
+  .more-sheet-group-label {
+    padding: 14px 12px 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .more-sheet-item { min-height: 48px; }
+  .mobile-account-panel { display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .mobile-account-panel .more-sheet-header { margin-bottom: 4px; }
+  .mobile-account-user { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .mobile-account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 6px 12px;
+  }
+  .mobile-account-settings, .mobile-account-logout { min-height: 48px; }
 }

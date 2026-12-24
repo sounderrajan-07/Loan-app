@@ -3,7 +3,7 @@ import { MessageSquare, Phone } from 'lucide-react';
 import { Button } from './ui/button';
 import { Money } from './ui/primitives';
 import { formatINR, formatLoanType, trFormat, trText } from '../i18n/translations';
-import { getLoanCardStatusInfo, getLoanRepaidPercent } from './loanListCard';
+import { getLoanCardStatusInfo, getLoanRepaidPercent } from './loanListCard.js';
 
 export default function LoanListCard({
   loan,
@@ -75,8 +75,6 @@ export default function LoanListCard({
         onClick={() => onSelect?.(loan.id)}
         onKeyDown={handleKeyDown}
       />
-
-      <span className="loan-list-card-rail" aria-hidden="true" />
 
       <div className="loan-list-card-body">
         {/* Row 1: Borrower name (+ Tamil below) | Status line */}
