@@ -132,6 +132,20 @@ async function fetchExistingIdempotentResponse(organizationId, idempotencyKey) {
 
 router.get('/', authenticateToken, requirePermission('payments', 'view'), async (req, res) => {
   try {
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const rawCursor = req.query.cursor !== undefined ? String(req.query.cursor).trim() : '';
+    let cursorDate = null;
+    let cursorId = null;
+    if (rawCursor) {
+      const [dPart, idPart] = rawCursor.split(':');
+      const parsedId = Number(idPart);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dPart || '') || !Number.isInteger(parsedId) || parsedId <= 0) {
+        return res.status(400).json({ error: 'Invalid cursor' });
+      }
+      cursorDate = dPart;
+      cursorId = parsedId;
+    }
+
     const scope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -140,6 +154,17 @@ router.get('/', authenticateToken, requirePermission('payments', 'view'), async 
       branchColumn: 'branch_id',
       startIndex: 1,
     });
+
+    const params = [...scope.params];
+    const conditions = [scope.clause];
+    if (cursorDate && cursorId !== null) {
+      params.push(cursorDate, cursorId);
+      const dIdx = params.length - 1;
+      const idIdx = params.length;
+      conditions.push(`(p.payment_date < $${dIdx} OR (p.payment_date = $${dIdx} AND p.id < $${idIdx}))`);
+    }
+    params.push(limit + 1);
+    const limitIdx = params.length;
 
     const { rows } = await query(
       `SELECT p.*,
@@ -162,11 +187,22 @@ router.get('/', authenticateToken, requirePermission('payments', 'view'), async 
        JOIN organizations o ON o.id = p.organization_id
        LEFT JOIN users u ON u.id = p.recorded_by
        LEFT JOIN users ru ON ru.id = p.reversed_by
-       WHERE ${scope.clause}
-       ORDER BY p.payment_date DESC, p.id DESC`,
-      scope.params
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY p.payment_date DESC, p.id DESC
+       LIMIT $${limitIdx}`,
+      params
     );
-    res.json(rows);
+
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    res.set('X-Has-More', hasMore ? 'true' : 'false');
+    if (hasMore && pageRows.length > 0) {
+      const last = pageRows[pageRows.length - 1];
+      res.set('X-Next-Cursor', `${toIsoDate(last.payment_date)}:${last.id}`);
+    } else {
+      res.set('X-Next-Cursor', '');
+    }
+    res.json(pageRows);
   } catch (err) {
     return sendServerError(res, err, 'GET /api/payments');
   }

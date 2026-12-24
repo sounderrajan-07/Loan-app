@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { FpSheet } from '../../components/ui/fp-sheet';
 import { trText, isTamil, formatINR } from '../../i18n/translations';
 import { ThemeToggle } from '../../context/ThemeContext';
 import { COMPANY, companyValue } from '../../config/company';
@@ -32,8 +33,37 @@ function LandingIcon({ name, size = 20 }) {
 function PublicHeader({ lang, setLang }) {
   const t = (key) => trText(lang, key);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+
+  // Move focus inside the sheet on open (Vaul does not auto-focus when the
+  // drawer is controlled without a Trigger); the primitive traps Tab there.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const timer = window.setTimeout(() => closeButtonRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [menuOpen]);
+
+  // Border + shadow only once the page has scrolled past 8px (no layout shift:
+  // the 1px border box is reserved from the start, only its colour changes).
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const closeMenu = (open) => {
+    setMenuOpen(open);
+    if (!open) {
+      // Return focus to the menu button after the sheet closes.
+      window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+    }
+  };
+
   return (
-    <header className={`public-header${isTamil(lang) ? ' public-header--tamil' : ''}`}>
+    <header className={`public-header${isTamil(lang) ? ' public-header--tamil' : ''}${scrolled ? ' is-scrolled' : ''}`}>
       <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} aria-label="FinancePro">
         <FinanceProLogo variant="full" size={32} />
       </a>
@@ -47,11 +77,11 @@ function PublicHeader({ lang, setLang }) {
         <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
       </nav>
       <div className="public-header-controls">
-        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={t('ui.switch_to_tamil')}>
-          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} onClick={() => setLang('en')}>EN</button>
-          <button type="button" className={`lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} onClick={() => setLang('ta')}>தமிழ்</button>
+        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle public-lang-toggle" role="group" aria-label={t('ui.language_label')}>
+          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} aria-label={t('ui.lang_english_label')} onClick={() => setLang('en')}>EN</button>
+          <button type="button" className={`fp-pill-rail-item lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} aria-label={t('ui.lang_tamil_label')} onClick={() => setLang('ta')}><span className="public-lang-short" aria-hidden="true">த</span><span className="public-lang-full" aria-hidden="true">தமிழ்</span></button>
         </div>
-        <ThemeToggle lang={lang} />
+        <ThemeToggle lang={lang} className="public-theme-toggle" />
         <button
           type="button"
           className="btn btn-primary public-get-started"
@@ -61,29 +91,47 @@ function PublicHeader({ lang, setLang }) {
         </button>
         <button
           type="button"
+          ref={menuButtonRef}
           className="public-menu-btn"
-          aria-label={menuOpen ? t('ui.close') : t('ui.footer_calculator')}
+          aria-label={t('ui.open_menu')}
           aria-expanded={menuOpen}
+          aria-haspopup="dialog"
+          aria-controls="public-mobile-menu"
           onClick={() => setMenuOpen((open) => !open)}
         >
-          {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          <Menu size={20} />
         </button>
       </div>
-      {menuOpen && (
-        <nav className="public-mobile-menu" aria-label="Mobile">
-          <a href="#landing-modes" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_modes')}</a>
-          <a href="#landing-capabilities" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_capabilities')}</a>
-          <a href="#landing-pricing" onClick={() => setMenuOpen(false)}>{t('ui.landing_nav_pricing')}</a>
-          <a href="/calculator" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
-          <a href="/loans" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/loans'); }}>{t('ui.products_title')}</a>
-          <a href="/faq" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
-          <a href="/contact" onClick={(e) => { e.preventDefault(); setMenuOpen(false); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
-          <div className="public-hero-actions">
-            <button type="button" className="btn btn-primary" onClick={() => { setMenuOpen(false); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => { setMenuOpen(false); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</button>
+      {/* Mobile menu: existing shadcn Sheet (Vaul) primitive — Esc, outside
+          click, focus handling and body scroll lock come from the primitive. */}
+      <FpSheet
+        open={menuOpen}
+        onOpenChange={closeMenu}
+        title={t('ui.toggle_navigation')}
+        className="public-mobile-sheet"
+      >
+        <div id="public-mobile-menu" className="public-mobile-menu-panel">
+          <div className="public-mobile-drawer-head">
+            <FinanceProLogo variant="full" size={28} />
+            <button type="button" ref={closeButtonRef} className="public-menu-close" aria-label={t('ui.close')} onClick={() => closeMenu(false)}>
+              <X size={20} />
+            </button>
           </div>
-        </nav>
-      )}
+          <nav className="public-mobile-menu" aria-label="Mobile">
+            <a href="#landing-modes" onClick={() => closeMenu(false)}>{t('ui.landing_nav_modes')}</a>
+            <a href="#landing-capabilities" onClick={() => closeMenu(false)}>{t('ui.landing_nav_capabilities')}</a>
+            <a href="#landing-pricing" onClick={() => closeMenu(false)}>{t('ui.landing_nav_pricing')}</a>
+            <a href="/calculator" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
+            <a href="/loans" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/loans'); }}>{t('ui.products_title')}</a>
+            <a href="/faq" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
+            <a href="/contact" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
+          </nav>
+          <div className="public-mobile-menu-actions">
+            <button type="button" className="btn btn-primary" onClick={() => { closeMenu(false); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { closeMenu(false); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</button>
+          </div>
+        </div>
+      </FpSheet>
     </header>
   );
 }
@@ -113,10 +161,12 @@ function PublicFooter({ lang }) {
 }
 
 export function PublicLayout({ lang, setLang, children }) {
+  const t = (key) => trText(lang, key);
   return (
     <div className="public-shell">
+      <a className="public-skip-link" href="#public-main-content">{t('ui.skip_to_content')}</a>
       <PublicHeader lang={lang} setLang={setLang} />
-      <main className="public-main">{children}</main>
+      <main className="public-main" id="public-main-content" tabIndex={-1}>{children}</main>
       <PublicFooter lang={lang} />
     </div>
   );

@@ -121,7 +121,7 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
   }
 
   return (
-    <FpDialog open onOpenChange={(open) => { if (!open) { onClose(); } }} className="modal modal-lg">
+    <FpDialog open onOpenChange={(open) => { if (!open && !saving) { onClose(); } }} className="modal modal-lg">
       
         <div className="modal-header">
           <div>
@@ -130,7 +130,7 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
               {t.actions.addCustomer}
             </h2>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={onClose} aria-label={trText(lang, 'ui.close')}>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!saving) onClose(); }} disabled={saving} aria-label={trText(lang, 'ui.close')}>
             <X size={16} aria-hidden="true" />
           </button>
         </div>

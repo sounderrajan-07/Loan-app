@@ -21,6 +21,5 @@ FinancePro is an India-first lending operations platform for solo lenders, small
 Dashboard, Customers, Loans, Payments, Cashbook, Communications (Reminder Studio + Promise-to-Pay), Reports, EMI Calculator, Audit Logs, Customer Portal, Organizations, Platform Dashboard, Workspace Settings, Auth.
 
 ## Design references
-- Visual system and tokens: `DESIGN.md`
+- Visual system and tokens: `DESIGN.md` (source of truth: `frontend/src/styles/designSystem.css`)
 - Requirements baseline: `PRODUCT_REQUIREMENTS.md`
-- Redesign history: `REDESIGN_NOTES.md`

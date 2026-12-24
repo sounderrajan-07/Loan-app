@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import {
-  Search,
   Plus,
   IndianRupee,
   MessageSquare,
@@ -11,18 +10,18 @@ import {
   Inbox,
   ArrowLeft,
   ChevronDown,
-  Phone,
-  Calendar,
-  Pencil,
   Lock,
   X,
   AlertTriangle,
 } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client';
 import { formatINR, formatLoanType, formatPaymentMode, translations, trText, trFormat } from '../i18n/translations';
-import { useMediaQuery } from '../lib/useMediaQuery';
+import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
+import { ScreenHeader } from './ScreenHeader';
+import LoanDetailHeader from './LoanDetailHeader';
+import LoanListCard from './LoanListCard';
 
 const PAGE_SIZE = 8;
 
@@ -33,12 +32,10 @@ export default function LoansView({
   onOpenQuickReminder,
   refreshKey,
   searchQuery,
-  onSearchQueryChange,
   jumpLoanId,
   mobileDetailOpen: controlledMobileDetailOpen,
   onMobileDetailOpenChange,
 }) {
-  const narrowSearch = useMediaQuery('(max-width: 480px)');
   const { can, user } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -55,15 +52,15 @@ export default function LoansView({
   });
   const [editLoanError, setEditLoanError] = useState('');
   const [savingLoanEdit, setSavingLoanEdit] = useState(false);
-  const [loans, setLoans] = useState([]);
+  const cachedLoans = getTabCache('loans:list');
+  const [loans, setLoans] = useState(() => cachedLoans?.rows || []);
+  const [hasServerMore, setHasServerMore] = useState(() => Boolean(cachedLoans?.hasMore));
+  const [nextCursor, setNextCursor] = useState(() => cachedLoans?.nextCursor || null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [status, setStatus] = useState('all');
-  const [search, setSearchState] = useState('');
-  const setSearch = (value) => {
-    setSearchState(value);
-    onSearchQueryChange?.(value);
-  };
-  const [loading, setLoading] = useState(true);
-  const [selectedLoanId, setSelectedLoanId] = useState(null);
+  const debouncedSearch = useDebouncedValue(searchQuery ?? '', 300);
+  const [loading, setLoading] = useState(() => !cachedLoans);
+  const [selectedLoanId, setSelectedLoanId] = useState(() => cachedLoans?.rows?.[0]?.id || null);
   const [selectedLoanDetail, setSelectedLoanDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [internalMobileDetailOpen, setInternalMobileDetailOpen] = useState(false);
@@ -74,62 +71,94 @@ export default function LoansView({
   };
   const [detailTab, setDetailTab] = useState('schedule');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const listPaneRef = useRef(null);
+  const detailPaneRef = useRef(null);
+  const savedMobileScrollRef = useRef(0);
 
   useEffect(() => {
-    loadLoans();
-  }, [status, refreshKey]);
-
-  // Mobile header search drives the same server search (debounced).
-  useEffect(() => {
-    if (searchQuery === undefined) return undefined;
-    const timer = setTimeout(() => {
-      setSearchState(searchQuery);
-      loadLoans(searchQuery);
-    }, 300);
-    return () => clearTimeout(timer);
+    const controller = new AbortController();
+    loadLoans(debouncedSearch, controller.signal);
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery]);
+  }, [status, debouncedSearch, refreshKey]);
 
-  async function loadLoans(customSearch = search) {
-    setLoading(true);
+  useEffect(() => {
+    if (!selectedLoanId) {
+      setSelectedLoanDetail(null);
+      setDetailLoading(false);
+      return undefined;
+    }
+    const controller = new AbortController();
+    fetchDetail(selectedLoanId, controller.signal);
+    return () => controller.abort();
+  }, [selectedLoanId]);
+
+  async function loadLoans(customSearch = debouncedSearch, signal) {
+    const isDefaultQuery = status === 'all' && !customSearch;
+    if (!isDefaultQuery || loans.length === 0) {
+      setLoading(true);
+    }
     try {
-      const qs = new URLSearchParams();
+      const qs = new URLSearchParams({ limit: '50' });
       if (status !== 'all') qs.set('status', status);
       if (customSearch) qs.set('search', customSearch);
-      const data = await apiFetch(`/loans?${qs.toString()}`);
+      const res = await apiFetch(`/loans?${qs.toString()}`, { signal, withPaginationHeaders: true });
+      if (signal?.aborted) return;
+      const data = Array.isArray(res?.rows) ? res.rows : [];
       setLoans(data);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
+      if (isDefaultQuery) {
+        setTabCache('loans:list', { rows: data, hasMore: Boolean(res?.hasMore), nextCursor: res?.nextCursor || null });
+      }
       setVisibleCount(PAGE_SIZE);
       if (data.length > 0) {
         const keep = data.find((item) => item.id === selectedLoanId);
         const nextId = keep ? keep.id : data[0].id;
         setSelectedLoanId(nextId);
-        fetchDetail(nextId);
       } else {
         setSelectedLoanId(null);
         setSelectedLoanDetail(null);
       }
+    } catch (err) {
+      if (isAbortError(err)) return;
+      throw err;
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
-  async function fetchDetail(id) {
+  async function fetchDetail(id, signal) {
     if (!id) return;
     setDetailLoading(true);
     try {
-      const data = await apiFetch(`/loans/${id}`);
-      setSelectedLoanDetail(data);
+      const data = await apiFetch(`/loans/${id}`, { signal });
+      if (!signal?.aborted) setSelectedLoanDetail(data);
+    } catch (err) {
+      if (isAbortError(err)) return;
+      throw err;
     } finally {
-      setDetailLoading(false);
+      if (!signal?.aborted) setDetailLoading(false);
     }
   }
 
   function handleSelectLoan(id) {
+    if (!mobileDetailOpen) {
+      const ws = listPaneRef.current?.closest('.workspace');
+      savedMobileScrollRef.current = ws ? ws.scrollTop : 0;
+    }
     setSelectedLoanId(id);
     setDetailTab('schedule');
     setMobileDetailOpen(true);
-    fetchDetail(id);
+    if (detailPaneRef.current) detailPaneRef.current.scrollTop = 0;
   }
+
+  useLayoutEffect(() => {
+    if (!mobileDetailOpen && savedMobileScrollRef.current > 0) {
+      const ws = listPaneRef.current?.closest('.workspace');
+      if (ws) ws.scrollTop = savedMobileScrollRef.current;
+    }
+  }, [mobileDetailOpen]);
 
   const handledJumpRef = useRef(null);
   useEffect(() => {
@@ -172,7 +201,29 @@ export default function LoansView({
   }
 
   const visibleLoans = loans.slice(0, visibleCount);
-  const hasMore = visibleCount < loans.length;
+  const hasMore = visibleCount < loans.length || hasServerMore;
+
+  async function handleShowMoreLoans() {
+    if (visibleCount < loans.length) {
+      setVisibleCount((c) => c + PAGE_SIZE);
+      return;
+    }
+    if (!hasServerMore || !nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const qs = new URLSearchParams({ limit: '50', cursor: nextCursor });
+      if (status !== 'all') qs.set('status', status);
+      if (debouncedSearch) qs.set('search', debouncedSearch);
+      const res = await apiFetch(`/loans?${qs.toString()}`, { withPaginationHeaders: true });
+      const moreRows = Array.isArray(res?.rows) ? res.rows : [];
+      setLoans((prev) => [...prev, ...moreRows]);
+      setVisibleCount((c) => c + PAGE_SIZE);
+      setHasServerMore(Boolean(res?.hasMore));
+      setNextCursor(res?.nextCursor || null);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const filterOptions = useMemo(
     () => [
@@ -184,6 +235,30 @@ export default function LoansView({
     [lang, t]
   );
 
+  const detailLoan = selectedLoanDetail?.loan || null;
+  const detailIsLocked = detailLoan
+    ? ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
+        detailLoan.pipeline_stage || detailLoan.status
+      )
+    : false;
+  const canEditPreApproval =
+    Boolean(detailLoan) && !detailIsLocked && can('loans', 'edit') && !isAuditor && !isCollectionAgent;
+  const canAnnotateLocked = Boolean(detailLoan) && detailIsLocked && isManagerOrAdmin && !isAuditor;
+  const showEditAction = canEditPreApproval || canAnnotateLocked;
+
+  function openEditLoan() {
+    if (!detailLoan) return;
+    setEditLoanModal(detailLoan);
+    setEditLoanForm({
+      principal_amount: String(detailLoan.principal_amount || ''),
+      interest_rate: String(detailLoan.interest_rate || ''),
+      tenure_months: String(detailLoan.tenure_months || ''),
+      loan_type: detailLoan.loan_type || '',
+      notes: detailLoan.collateral_note || '',
+    });
+    setEditLoanError('');
+  }
+
   const detailTabOptions = useMemo(
     () => [
       { value: 'schedule', label: trText(lang, 'ui.schedule') },
@@ -194,49 +269,28 @@ export default function LoansView({
   );
 
   return (
-    <div className="stack stack-gap-4">
-      <div className="page-head" style={{ marginBottom: 0 }}>
-        <h1 className="tamil-text">{t.nav.loans}</h1>
-      </div>
-      {/* Filter & Search Bar */}
-      <Card className="shadow-none card" style={{ padding: 'var(--space-3) var(--space-4)' }}>
-        <div className="row row-between row-wrap row-gap-3">
-          <SegmentedControl options={filterOptions} value={status} onChange={setStatus} />
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadLoans(search);
-            }}
-            className="row row-gap-2 grow view-search-form"
-          >
-            <div className="search-pill grow">
-              <Search size={15} />
-              <input
-                placeholder={trText(lang, narrowSearch ? 'ui.search_short_loans' : 'ui.search_loan_borrower_phone')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Button className="btn btn-pill-outline btn-pill-sm" type="submit">
-              {trText(lang, 'ui.search')}
-            </Button>
-          </form>
-          {can('loans', 'create') && (
-            <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
-              <Plus size={16} strokeWidth={2} />
-              {t.actions.createLoan}
-            </Button>
-          )}
-        </div>
-      </Card>
+    <div className="stack stack-gap-4 loans-view-shell">
+      {/* Adaptive header: large collapsing title + sticky status tabs.
+          Search stays in the global topbar (no inline pill here). */}
+      <ScreenHeader
+        variant="collapsing"
+        title={trText(lang, 'ui.loan_portfolio')}
+        tabs={{ options: filterOptions, value: status, onChange: setStatus }}
+        action={can('loans', 'create') ? (
+          <Button className="btn btn-primary" onClick={onOpenCreateLoan}>
+            <Plus size={16} strokeWidth={2} />
+            {t.actions.createLoan}
+          </Button>
+        ) : null}
+      />
 
       {/* Master-Detail Split Layout */}
       <div className="split-layout">
         {/* Left: Loan Card List */}
-        <div className="split-list">
+        <div className="split-list" ref={listPaneRef} aria-busy={loading || undefined}>
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="loan-card">
+            Array.from({ length: PAGE_SIZE }).map((_, i) => (
+              <div key={i} className="loan-card" style={{ minHeight: 132 }}>
                 <Skeleton height={18} width="55%" />
                 <Skeleton height={14} width="40%" />
                 <Skeleton height={28} width="70%" />
@@ -247,82 +301,20 @@ export default function LoansView({
               <EmptyState icon={Inbox} title={trText(lang, 'ui.no_loans_match_the_filter')} />
             </Card>
           ) : (
-            visibleLoans.map((l) => {
-              const isSelected = selectedLoanId === l.id;
-              return (
-                <div
-                  key={l.id}
-                  className={`loan-card ${isSelected ? 'selected' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="loan-card-main"
-                    aria-pressed={isSelected}
-                    onClick={() => handleSelectLoan(l.id)}
-                  >
-                    <span className="row row-between items-start gap-2">
-                      <span style={{ minWidth: 0, textAlign: 'left' }}>
-                        <span className="cell-strong text-md tamil-text" style={{ display: 'block', overflowWrap: 'anywhere' }}>{l.customer_name}</span>
-                        <span className="cell-sub block">
-                          {l.loan_number}
-                          {l.customer_phone ? ` • ${l.customer_phone}` : ''}
-                        </span>
-                      </span>
-                      <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
-                    </span>
-
-                    <span className="row row-wrap gap-2">
-                      <span className="chip">{formatLoanType(l.loan_type, lang)}</span>
-                      <span className="chip tabular">
-                        {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
-                      </span>
-                      <span className="chip tabular">EMI {formatINR(l.emi_amount)}</span>
-                    </span>
-                  </button>
-
-                  <div
-                    className="row row-between row-wrap row-gap-2"
-                    style={{
-                      paddingTop: 10,
-                      borderTop: '1px solid var(--border-inner)',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="loan-card-outstanding"
-                      aria-pressed={isSelected}
-                      onClick={() => handleSelectLoan(l.id)}
-                    >
-                      <span className="text-xs muted block">{trText(lang, 'ui.total_outstanding')}</span>
-                      <Money amount={l.total_outstanding} status={l.status} className="font-bold text-lg" />
-                    </button>
-                    <div className="row row-gap-2">
-                      {l.status !== 'closed' && can('payments', 'create') && (
-                        <Button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => onOpenRecordPayment(l.id)}
-                        >
-                          <IndianRupee size={14} />
-                          <span>{trText(lang, 'ui.collect')}</span>
-                        </Button>
-                      )}
-                      {l.status !== 'closed' && can('communications', 'create') && (
-                        <Button
-                          type="button"
-                          className="btn btn-sm btn-secondary"
-                          onClick={() => onOpenQuickReminder(l.id)}
-                          aria-label={trText(lang, 'ui.remind')}
-                          title={trText(lang, 'ui.send_reminder')}
-                        >
-                          <MessageSquare size={14} />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+            visibleLoans.map((l) => (
+              <LoanListCard
+                key={l.id}
+                loan={l}
+                lang={lang}
+                isSelected={selectedLoanId === l.id}
+                statusLabel={t.status[l.status] || l.status}
+                canCollect={can('payments', 'create')}
+                canMessage={can('communications', 'create')}
+                onSelect={handleSelectLoan}
+                onCollect={onOpenRecordPayment}
+                onMessage={onOpenQuickReminder}
+              />
+            ))
           )}
 
           {!loading && loans.length > 0 && (
@@ -334,7 +326,8 @@ export default function LoansView({
                 <Button
                   type="button"
                   className="btn btn-secondary loans-load-more-btn"
-                  onClick={() => setVisibleCount((count) => Math.min(count + PAGE_SIZE, loans.length))}
+                  onClick={handleShowMoreLoans}
+                  disabled={loadingMore}
                 >
                   {trText(lang, 'ui.more')}
                   <ChevronDown size={14} aria-hidden="true" />
@@ -344,9 +337,10 @@ export default function LoansView({
           )}
         </div>
 
-        {/* Right: Sticky Detail Panel (Full-screen on mobile when open) */}
+        {/* Right: Independent Detail Panel (Full-screen on mobile when open) */}
         <div
-          className={`split-detail ${
+          ref={detailPaneRef}
+          className={`@container split-detail ${
             mobileDetailOpen ? 'split-detail-mobile-fullscreen' : 'split-detail-pane-desktop-hidden'
           }`}
         >
@@ -360,7 +354,7 @@ export default function LoansView({
             <ArrowLeft size={18} aria-hidden="true" />
           </Button>
 
-          {detailLoading ? (
+          {loading || detailLoading ? (
             <div className="stack stack-gap-4">
               <Skeleton height={28} width="45%" />
               <Skeleton height={16} width="65%" />
@@ -381,140 +375,26 @@ export default function LoansView({
             />
           ) : (
             <div className="stack stack-gap-4">
-              {/* Detail Header */}
-              <div className="row row-between row-wrap row-gap-3 items-start">
-                <div style={{ minWidth: 0 }}>
-                  <div className="row row-gap-2 row-wrap">
-                    <h2 className="page-title" style={{ fontSize: 'var(--fs-xl)' }}>
-                      {selectedLoanDetail.loan.loan_number}
-                    </h2>
-                    <span className={`badge badge-dot badge-${selectedLoanDetail.loan.status}`}>
-                      {t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
-                    </span>
-                  </div>
-                  <div className="font-semibold text-md tamil-text mt-1">
-                    {selectedLoanDetail.loan.customer_name}
-                  </div>
-                  <div className="row row-wrap row-gap-2 muted text-sm" style={{ marginTop: 6 }}>
-                    <span className="chip">{formatLoanType(selectedLoanDetail.loan.loan_type, lang)}</span>
-                    {selectedLoanDetail.loan.customer_phone && (
-                      <span className="chip">
-                        <Phone size={12} />
-                        {selectedLoanDetail.loan.customer_phone}
-                      </span>
-                    )}
-                    <span className="chip">
-                      <Calendar size={12} />
-                      {trText(lang, 'ui.disbursed')}{' '}
-                      {String(selectedLoanDetail.loan.disbursement_date).slice(0, 10)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="row row-gap-2 row-wrap">
-                  {(() => {
-                    const isLocked = ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
-                      selectedLoanDetail.loan.pipeline_stage || selectedLoanDetail.loan.status
-                    );
-                    const canEditPreApproval = !isLocked && can('loans', 'edit') && !isAuditor && !isCollectionAgent;
-                    const canAnnotateLocked = isLocked && isManagerOrAdmin && !isAuditor;
-                    return (
-                      <>
-                        {isLocked && (
-                          <span
-                            className="pill-meta"
-                            title={trText(lang, 'ui.approved_terms_are_locked')}
-                          >
-                            <Lock size={12} />
-                            {trText(lang, 'ui.approved_terms_are_locked_2')}
-                          </span>
-                        )}
-                        {(canEditPreApproval || canAnnotateLocked) && (
-                          <Button
-                            type="button"
-                            className="btn btn-secondary"
-                            onClick={() => {
-                              const ln = selectedLoanDetail.loan;
-                              setEditLoanModal(ln);
-                              setEditLoanForm({
-                                principal_amount: String(ln.principal_amount || ''),
-                                interest_rate: String(ln.interest_rate || ''),
-                                tenure_months: String(ln.tenure_months || ''),
-                                loan_type: ln.loan_type || '',
-                                notes: ln.collateral_note || '',
-                              });
-                              setEditLoanError('');
-                            }}
-                          >
-                            <Pencil size={15} />
-                            {isLocked
-                              ? (trText(lang, 'ui.edit_notes'))
-                              : (trText(lang, 'ui.edit_loan'))}
-                          </Button>
-                        )}
-                      </>
-                    );
-                  })()}
-                  {selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create') && (
-                    <Button
-                      type="button"
-                      className="btn btn-primary"
-                      onClick={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
-                    >
-                      <IndianRupee size={15} />
-                      {t.actions.recordPayment}
-                    </Button>
-                  )}
-                  {selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create') && (
-                    <Button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
-                    >
-                      <MessageSquare size={15} />
-                      {trText(lang, 'ui.remind')}
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {/* Financial Breakdown */}
-              <div className="grid-12">
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.principal_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.principal_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    {trText(lang, 'ui.of')} {formatINR(selectedLoanDetail.loan.principal_amount)}
-                  </div>
-                </div>
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.interest_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.interest_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    {selectedLoanDetail.loan.interest_rate}%{' '}
-                    {selectedLoanDetail.loan.rate_period === 'monthly' ? trText(lang, 'ui.per_month_full') : trText(lang, 'ui.per_annum')}
-                  </div>
-                </div>
-                <div className="col-4 stat-tile">
-                  <div className="stat-tile-label">{trText(lang, 'ui.total_outstanding')}</div>
-                  <Money
-                    amount={selectedLoanDetail.loan.total_outstanding}
-                    status={selectedLoanDetail.loan.status}
-                    className="stat-tile-value"
-                  />
-                  <div className="muted text-xs">
-                    EMI: {formatINR(selectedLoanDetail.loan.emi_amount)}{trText(lang, 'ui.per_month')}
-                  </div>
-                </div>
-              </div>
+              {/* Detail Header: borrower-led rows + stats strip (sticky) */}
+              <LoanDetailHeader
+                loan={selectedLoanDetail.loan}
+                schedule={selectedLoanDetail.schedule}
+                lang={lang}
+                statusLabel={t.status[selectedLoanDetail.loan.status] || selectedLoanDetail.loan.status}
+                termsLocked={detailIsLocked}
+                showRecordPayment={selectedLoanDetail.loan.status !== 'closed' && can('payments', 'create')}
+                showRemind={selectedLoanDetail.loan.status !== 'closed' && can('communications', 'create')}
+                editActionLabel={
+                  showEditAction
+                    ? detailIsLocked
+                      ? trText(lang, 'ui.edit_notes')
+                      : trText(lang, 'ui.edit_loan')
+                    : null
+                }
+                onRecordPayment={() => onOpenRecordPayment(selectedLoanDetail.loan.id)}
+                onRemind={() => onOpenQuickReminder(selectedLoanDetail.loan.id)}
+                onEdit={openEditLoan}
+              />
 
               {/* Detail Sub-tabs */}
               <div className="row row-between row-wrap row-gap-2">

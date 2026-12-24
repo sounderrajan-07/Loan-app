@@ -83,7 +83,13 @@ router.post('/preview-schedule', authenticateToken, requirePermission('loans', '
 
 router.get('/', authenticateToken, requirePermission('loans', 'view'), async (req, res) => {
   try {
-    const { status, pipeline_stage, search } = req.query;
+    const { status, pipeline_stage, search, cursor } = req.query;
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const cursorId = cursor !== undefined && String(cursor).trim() !== '' ? Number(cursor) : null;
+    if (cursorId !== null && (!Number.isInteger(cursorId) || cursorId <= 0)) {
+      return res.status(400).json({ error: 'Invalid cursor' });
+    }
+
     const scope = buildScopeFilter({
       auth: req.auth,
       alias: 'l',
@@ -110,6 +116,13 @@ router.get('/', authenticateToken, requirePermission('loans', 'view'), async (re
         `(l.loan_number ILIKE $${params.length} OR c.full_name ILIKE $${params.length} OR c.tamil_name ILIKE $${params.length} OR c.phone ILIKE $${params.length})`
       );
     }
+    if (cursorId !== null) {
+      params.push(cursorId);
+      conditions.push(`l.id < $${params.length}`);
+    }
+
+    params.push(limit + 1);
+    const limitIdx = params.length;
 
     const { rows } = await query(
       `SELECT l.*,
@@ -126,10 +139,16 @@ router.get('/', authenticateToken, requirePermission('loans', 'view'), async (re
        JOIN customers c ON c.id = l.customer_id AND c.organization_id = l.organization_id
        LEFT JOIN loan_products lp ON lp.id = l.product_id AND lp.organization_id = l.organization_id
        WHERE ${conditions.join(' AND ')}
-       ORDER BY l.id DESC`,
+       ORDER BY l.id DESC
+       LIMIT $${limitIdx}`,
       params
     );
-    res.json(rows);
+
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    res.set('X-Has-More', hasMore ? 'true' : 'false');
+    res.set('X-Next-Cursor', hasMore && pageRows.length > 0 ? String(pageRows[pageRows.length - 1].id) : '');
+    res.json(pageRows);
   } catch (err) {
     return sendServerError(res, err, 'loans');
   }

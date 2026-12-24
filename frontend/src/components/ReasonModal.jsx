@@ -31,7 +31,7 @@ export default function ReasonModal({
   return (
     <FpDialog
       open
-      onOpenChange={(open) => { if (!open) { onClose(); } }}
+      onOpenChange={(open) => { if (!open && !busy) { onClose(); } }}
       className="modal modal-confirm"
       overlayClassName="modal-backdrop modal-backdrop-confirm"
       style={{ maxWidth: 460 }}
@@ -42,7 +42,7 @@ export default function ReasonModal({
             <h2 className="modal-title tamil-text">{title}</h2>
             {subtitle && <div className="modal-subtitle">{subtitle}</div>}
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={onClose} aria-label={t.payments.cancel}>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!busy) onClose(); }} disabled={busy} aria-label={t.payments.cancel}>
             <X size={16} />
           </button>
         </div>

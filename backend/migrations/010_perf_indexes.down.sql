@@ -1,0 +1,7 @@
+-- NO_TRANSACTION
+-- PG_ONLY_START
+DROP INDEX CONCURRENTLY IF EXISTS idx_payments_org_status_date;
+DROP INDEX CONCURRENTLY IF EXISTS idx_schedule_loan_status;
+DROP INDEX CONCURRENTLY IF EXISTS idx_schedule_org_status_due;
+-- PG_ONLY_END
+SELECT 1;

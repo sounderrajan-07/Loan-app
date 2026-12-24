@@ -22,6 +22,7 @@ import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { formatINR, trText, trFormat } from '../i18n/translations';
 import ReasonModal from './ReasonModal';
+import { ScreenHeader } from './ScreenHeader';
 
 const OPERATING_MODES = [
   { id: 'solo', labelKey: 'ui.mode_solo_lender' },
@@ -61,7 +62,7 @@ const ALL_MODULES = [
   { id: 'settings', labelKey: 'ui.module_settings' },
 ];
 
-export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) {
+export default function WorkspaceSettingsView({ lang = 'en', section = 'all', onBack }) {
   const { user, organization, operatingMode, enabledModules, recordScope, approvalLimit, can, isReadOnlyMode, refreshWorkspace } =
     useWorkspace();
   const canWrite = !isReadOnlyMode;
@@ -383,9 +384,13 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all' }) 
 
   return (
     <div className="stack stack-gap-5">
-      <div className="page-head" style={{ marginBottom: 0 }}>
-        <h1 className="tamil-text">{trText(lang, section === 'branches' ? 'nav.branches' : 'nav.settings')}</h1>
-      </div>
+      <ScreenHeader
+        variant="centered"
+        className="sh-centered--start sh-settings-head"
+        title={trText(lang, section === 'branches' ? 'nav.branches' : 'nav.settings')}
+        onBack={onBack}
+        backLabel={trText(lang, 'ui.back')}
+      />
       {!isOwnerOrSuper && (
         <div className="row row-end">
           <span className="pill-meta">

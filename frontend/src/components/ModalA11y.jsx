@@ -38,7 +38,9 @@ export function useModalA11y(lang = 'en') {
     let previousOverflow = '';
 
     const enhance = () => {
-      const backdrops = Array.from(document.querySelectorAll('.modal-backdrop'));
+      const firstBackdrop = document.querySelector('.modal-backdrop');
+      if (!firstBackdrop && !activeModal) return;
+      const backdrops = firstBackdrop ? Array.from(document.querySelectorAll('.modal-backdrop')) : [];
       // Enhance everything currently in the DOM.
       for (const backdrop of backdrops) {
         const modal = backdrop.querySelector('.modal');
@@ -113,6 +115,7 @@ export function useModalA11y(lang = 'en') {
     };
 
     const onKeyDown = (e) => {
+      if (!document.querySelector('.modal-backdrop')) return;
       const backdrops = Array.from(document.querySelectorAll('.modal-backdrop'));
       if (!backdrops.length) return;
       const topBackdrop = backdrops[backdrops.length - 1];

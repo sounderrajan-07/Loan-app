@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
 import { FpSheet } from './components/ui/fp-sheet';
-import CommandPalette from './components/CommandPalette';
+import GlobalSearch from './components/GlobalSearch';
 import { Toaster } from './components/ui/sonner';
 import {
   DropdownMenu,
@@ -24,20 +24,20 @@ import {
   Building2,
   Shield,
   Settings,
-  Menu,
   LogOut,
   ShieldAlert,
   Plus,
   UserPlus,
-  ChevronDown,
   X,
   Sun,
   Moon,
   Monitor,
   Wallet,
   PanelLeft,
+  Search as SearchSolidIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
+import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
@@ -61,7 +61,7 @@ import AuditLogsView from './components/AuditLogsView';
 import CreateLoanModal from './components/CreateLoanModal';
 import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
-import { Avatar, Breadcrumb } from './components/ui/primitives';
+import { Avatar, Breadcrumb, Skeleton } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
 import { usePathRoute, navigate, PUBLIC_ROUTES, LEGACY_APP_PATHS } from './lib/router';
 import { PublicLayout, HomePage, CalculatorPage, ProductsPage, FaqPage, LegalPage, ContactPage, NotFoundPage } from './pages/public/PublicPages';
@@ -124,8 +124,10 @@ export default function App() {
     operatingMode,
     recordScope,
     navigation,
+    earlySummary,
     loading: checkingAuth,
     forbidden,
+    bootError,
     error: workspaceError,
     can,
     isReadOnlyMode,
@@ -156,27 +158,43 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isSmallMobile, setIsSmallMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
-      return localStorage.getItem('financepro_sidebar_collapsed') === '1';
+      const saved = localStorage.getItem('financepro_sidebar_collapsed');
+      if (saved === '1') return true;
+      if (saved === '0') return false;
+      return typeof window !== 'undefined' && window.innerWidth >= 900 && window.innerWidth < 1280;
     } catch {
       return false;
     }
   });
   const [sidebarTooltip, setSidebarTooltip] = useState(null);
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [topbarScrolled, setTopbarScrolled] = useState(false);
   const [mobileSearch, setMobileSearch] = useState('');
-  const [quickResults, setQuickResults] = useState(null);
   const [loanDetailMobile, setLoanDetailMobile] = useState(false);
   const [loanJumpId, setLoanJumpId] = useState(null);
   const skipSearchResetRef = useRef(false);
+  const workspaceRef = useRef(null);
+  const sidebarRef = useRef(null);
+  const tooltipTimerRef = useRef(null);
+
   useEffect(() => {
     const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        const tag = e.target?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
         e.preventDefault();
-        setPaletteOpen((o) => !o);
+        setSidebarCollapsed((prev) => {
+          const next = !prev;
+          try {
+            localStorage.setItem('financepro_sidebar_collapsed', next ? '1' : '0');
+          } catch {
+            // Ignore storage errors
+          }
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -196,39 +214,73 @@ export default function App() {
     });
   };
 
+  useLayoutEffect(() => {
+    const el = workspaceRef.current;
+    if (el) {
+      el.scrollTop = 0;
+      const heading = el.querySelector('h1, h2, .page-title');
+      if (heading instanceof HTMLElement) {
+        if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+        try {
+          heading.focus({ preventScroll: true });
+        } catch {
+          // Ignore focus errors
+        }
+      }
+    }
+    setTopbarScrolled(false);
+  }, [activeTab, routePath]);
+
   useEffect(() => {
     const onScroll = () => {
-      const y = Math.max(
-        window.scrollY || 0,
-        document.documentElement ? document.documentElement.scrollTop : 0,
-        document.body ? document.body.scrollTop : 0
-      );
+      const y = workspaceRef.current ? workspaceRef.current.scrollTop : 0;
       const next = y > 8;
       setTopbarScrolled((prev) => (prev === next ? prev : next));
     };
+    const el = workspaceRef.current;
     onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    el?.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('scroll', onScroll, true);
+      el?.removeEventListener('scroll', onScroll);
     };
-  }, []);
+  }, [activeTab, user?.id]);
 
-  // Lock background scroll and close the drawer on Escape (mobile navigation).
+  // Lock background scroll, trap focus, close on Escape, and return focus (tablet drawer; never below 768px).
   useEffect(() => {
-    if (!sidebarOpen) return undefined;
+    if (!sidebarOpen || isSmallMobile) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const focusTimer = requestAnimationFrame(() => {
+      const firstFocusable = sidebarRef.current?.querySelector('button, [href], [tabindex]:not([tabindex="-1"])');
+      firstFocusable?.focus();
+    });
     function onKeyDown(e) {
-      if (e.key === 'Escape') setSidebarOpen(false);
+      if (e.key === 'Escape') {
+        setSidebarOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && sidebarRef.current) {
+        const focusables = Array.from(sidebarRef.current.querySelectorAll('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'))
+          .filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     }
     document.addEventListener('keydown', onKeyDown);
     return () => {
+      cancelAnimationFrame(focusTimer);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [sidebarOpen]);
+  }, [sidebarOpen, isSmallMobile]);
 
   // Mobile header search: reset per tab (unless a quick-result jump set it),
   // and clear the loan-detail back state when leaving Loans.
@@ -238,44 +290,8 @@ export default function App() {
     } else {
       setMobileSearch('');
     }
-    setQuickResults(null);
     if (activeTab !== 'loans') setLoanDetailMobile(false);
   }, [activeTab]);
-
-  const SEARCHABLE_TABS = ['loans', 'customers', 'payments'];
-  useEffect(() => {
-    if (SEARCHABLE_TABS.includes(activeTab)) {
-      setQuickResults(null);
-      return undefined;
-    }
-    const q = mobileSearch.trim();
-    if (q.length < 2) {
-      setQuickResults(null);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      try {
-        const enc = encodeURIComponent(q);
-        const [loanData, customerData] = await Promise.all([
-          apiFetch(`/loans?search=${enc}`).catch(() => []),
-          apiFetch(`/customers?search=${enc}`).catch(() => []),
-        ]);
-        if (!cancelled) {
-          setQuickResults({
-            loans: Array.isArray(loanData) ? loanData.slice(0, 5) : [],
-            customers: Array.isArray(customerData) ? customerData.slice(0, 5) : [],
-          });
-        }
-      } catch {
-        if (!cancelled) setQuickResults(null);
-      }
-    }, 300);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [mobileSearch, activeTab]);
 
   useEffect(() => {
     document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
@@ -333,20 +349,88 @@ export default function App() {
 
   const [dashboardData, setDashboardData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
-  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
   const [fabOpen, setFabOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mq = window.matchMedia('(max-width: 768px)');
+    const mq = window.matchMedia('(max-width: 899px)');
     const onChange = (e) => setIsMobile(e.matches);
     if (mq.addEventListener) mq.addEventListener('change', onChange);
     else mq.addListener(onChange);
     return () => {
       if (mq.removeEventListener) mq.removeEventListener('change', onChange);
       else mq.removeListener(onChange);
+    };
+  }, []);
+
+  // Small-mobile (<768px) shell: Indeed-style top bar + bottom nav, no drawer.
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const profileButtonRef = useRef(null);
+  const moreButtonRef = useRef(null);
+  const accountCloseRef = useRef(null);
+  const moreCloseRef = useRef(null);
+  const mobileSearchTriggerRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsSmallMobile(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
+
+  // The sidebar drawer is a tablet/desktop path only: never open below 768px.
+  useEffect(() => {
+    if (isSmallMobile && sidebarOpen) setSidebarOpen(false);
+  }, [isSmallMobile, sidebarOpen]);
+
+  // Move focus to the close button when a mobile sheet opens; trapped by Vaul.
+  useEffect(() => {
+    if (!accountSheetOpen) return undefined;
+    const timer = window.setTimeout(() => accountCloseRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [accountSheetOpen]);
+  useEffect(() => {
+    if (!moreSheetOpen) return undefined;
+    const timer = window.setTimeout(() => moreCloseRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [moreSheetOpen]);
+
+  const handleAccountOpenChange = (open) => {
+    setAccountSheetOpen(open);
+    if (!open) window.setTimeout(() => profileButtonRef.current?.focus(), 0);
+  };
+  const handleMoreOpenChange = (open) => {
+    setMoreSheetOpen(open);
+    if (!open) window.setTimeout(() => moreButtonRef.current?.focus(), 0);
+  };
+
+  // Hide the bottom nav while the on-screen keyboard is open.
+  useEffect(() => {
+    const isEditable = (t) => Boolean(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+    const onFocusIn = (e) => { if (isEditable(e.target)) setKeyboardOpen(true); };
+    const onFocusOut = () => {
+      window.setTimeout(() => setKeyboardOpen(isEditable(document.activeElement)), 0);
+    };
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const onViewportResize = () => {
+      if (vv && window.innerHeight > 0 && vv.height < window.innerHeight * 0.75) setKeyboardOpen(true);
+      else if (!isEditable(document.activeElement)) setKeyboardOpen(false);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    vv?.addEventListener('resize', onViewportResize);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      vv?.removeEventListener('resize', onViewportResize);
     };
   }, []);
 
@@ -376,33 +460,36 @@ export default function App() {
   const [commLoanId, setCommLoanId] = useState(null);
   const [commTone, setCommTone] = useState('polite');
   const [supportRemainingSec, setSupportRemainingSec] = useState(null);
-  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 899px)').matches : false));
 
-  const quickRef = useRef(null);
   const fabRef = useRef(null);
-  const profileRef = useRef(null);
-  const notifRef = useRef(null);
 
   useEffect(() => {
-    if (user && can('dashboard', 'view')) {
-      apiFetch('/dashboard/summary')
-        .then((data) => {
-          setDashboardData(data);
-          if (data.dbEngine) setDbEngine(data.dbEngine);
-        })
-        .catch(() => {
-          // Handled cleanly if 403 or temporary error
-        });
+    if (!user || !can('dashboard', 'view')) return;
+    if (
+      refreshKey === 0 &&
+      earlySummary &&
+      earlySummary.userId === user.id &&
+      Number(earlySummary.organizationId) === Number(organization?.id)
+    ) {
+      setDashboardData(earlySummary.data);
+      if (earlySummary.data?.dbEngine) setDbEngine(earlySummary.data.dbEngine);
+      return;
     }
-  }, [user, refreshKey, can]);
+    apiFetch('/dashboard/summary')
+      .then((data) => {
+        setDashboardData(data);
+        if (data.dbEngine) setDbEngine(data.dbEngine);
+      })
+      .catch(() => {
+        // Handled cleanly if 403 or temporary error
+      });
+  }, [user, organization?.id, refreshKey, can, earlySummary]);
 
   // Close popovers on outside click
   useEffect(() => {
     function onDocClick(e) {
-      if (quickRef.current && !quickRef.current.contains(e.target)) setQuickMenuOpen(false);
       if (fabRef.current && !fabRef.current.contains(e.target)) setFabOpen(false);
-      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
-      if (notifRef.current && !notifRef.current.contains(e.target)) setNotifOpen(false);
     }
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
@@ -701,12 +788,103 @@ export default function App() {
     return list;
   }, [dashboardData, overdueCount, lang]);
 
-  if (checkingAuth) {
-    return (
-      <div className="loading-screen">
-        <div className="loading-spinner" />
-        <div className="text-sm">{trText(lang, 'ui.loading_financepro')}</div>
+  /* Instant boot shell (also mirrored by the static shell in index.html):
+     real logo, usable search input, working language + theme controls, and
+     skeleton bell/avatar — none of these depend on the server. Sidebar
+     shows skeleton rows only (never a cached role menu) until workspace
+     permissions arrive, so read-only roles never flash mutating items. */
+  const bootCollapsed = !isMobile && sidebarCollapsed;
+  const renderBootShell = (mainContent, busy = true, showMobileSearchCard = false) => (
+    <div className={`app-shell${bootCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+      <header className="topbar">
+        <div className="topbar-left">
+          <span className="topbar-brand-btn" aria-hidden="true">
+            <FinanceProLogo variant="full" size={32} />
+          </span>
+          <GlobalSearch
+            lang={lang}
+            canLoans={false}
+            canCustomers={false}
+            resetKey=""
+          />
+        </div>
+        <div className="topbar-right">
+          <div className="topbar-utility-group">
+            <Skeleton width={40} height={40} radius={999} />
+            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
+            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+              <span className="lang-toggle-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                onClick={() => setLang('en')}
+                aria-label={trText(lang, 'ui.switch_to_english')}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                onClick={() => setLang('ta')}
+                aria-label={trText(lang, 'ui.switch_to_tamil')}
+                aria-pressed={isTamil(lang)}
+              >
+                <span className="hide-mobile">தமிழ்</span>
+                <span className="show-mobile">த</span>
+              </button>
+            </div>
+          </div>
+          <span className="topbar-divider hide-mobile" aria-hidden="true" />
+          <Skeleton width={40} height={40} radius={999} />
+        </div>
+      </header>
+      <aside className={`sidebar${bootCollapsed ? ' collapsed' : ''}`} aria-busy={busy || undefined}>
+        <nav className="sidebar-nav" aria-hidden="true">
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+            <div key={i} className="nav-item" style={{ pointerEvents: 'none', minHeight: 44 }}>
+              <span className="nav-item-left relative" style={{ display: 'flex', alignItems: 'center', gap: bootCollapsed ? 0 : 12 }}>
+                <Skeleton width={20} height={20} radius={6} />
+                {!bootCollapsed && <Skeleton width={i % 2 ? '62%' : '48%'} height={14} radius={6} />}
+              </span>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer" aria-hidden="true">
+          <Skeleton width={36} height={36} radius={999} />
+          {!bootCollapsed && <Skeleton width={90} height={14} radius={6} />}
+        </div>
+      </aside>
+      <div className="main-area dashboard-shell">
+        <main className="workspace workspace-dashboard">
+          {isSmallMobile && showMobileSearchCard && (
+            <div className="mobile-search-card" aria-hidden="true">
+              <SearchSolidIcon size={20} aria-hidden="true" />
+              <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
+            </div>
+          )}
+          {mainContent}
+        </main>
       </div>
+    </div>
+  );
+
+  if (checkingAuth) {
+    return renderBootShell(<DashboardView data={null} lang={lang} />, true, true);
+  }
+
+  if (bootError && !user) {
+    return renderBootShell(
+      <div className="card" role="alert" style={{ padding: 32, textAlign: 'center', maxWidth: 520, margin: '48px auto' }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{trText(lang, 'ui.request_timed_out')}</h2>
+        <p className="tamil-text" style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 14 }}>
+          {workspaceError}
+        </p>
+        <Button className="btn btn-primary" onClick={() => refreshWorkspace({ prefetchDashboard: true })}>
+          {trText(lang, 'ui.retry')}
+        </Button>
+      </div>,
+      false,
     );
   }
 
@@ -801,91 +979,519 @@ export default function App() {
   const isDesktopCollapsed = !isMobile && sidebarCollapsed;
   const showSidebarTooltip = (e, label) => {
     if (!isDesktopCollapsed || !label) return;
+    if (tooltipTimerRef.current) clearTimeout(tooltipTimerRef.current);
     const rect = e.currentTarget.getBoundingClientRect();
-    setSidebarTooltip({
-      label,
-      top: rect.top + rect.height / 2,
-      left: rect.right + 10,
-    });
+    tooltipTimerRef.current = setTimeout(() => {
+      setSidebarTooltip({
+        label,
+        top: rect.top + rect.height / 2,
+        left: rect.right + 10,
+      });
+    }, 300);
   };
   const hideSidebarTooltip = () => {
+    if (tooltipTimerRef.current) {
+      clearTimeout(tooltipTimerRef.current);
+      tooltipTimerRef.current = null;
+    }
     if (sidebarTooltip) setSidebarTooltip(null);
   };
   const toggleLabel = sidebarCollapsed
     ? trText(lang, 'ui.expand_sidebar')
     : trText(lang, 'ui.collapse_sidebar');
+  const primarySectionLabel = navRole === 'super_admin'
+    ? trText(lang, 'ui.platform')
+    : navRole === 'auditor'
+      ? trText(lang, 'ui.audit_view')
+      : operatingMode === 'solo'
+        ? trText(lang, 'ui.lending')
+        : trText(lang, 'ui.operations');
+  const secondarySectionLabel = operatingMode === 'solo'
+    ? trText(lang, 'ui.system')
+    : trText(lang, 'ui.governance');
+  const roleSubtitle = effectiveRole === 'super_admin'
+    ? BRAND.company
+    : effectiveRole === 'business_owner'
+      ? trText(lang, 'ui.business_owner_role')
+      : effectiveRole === 'auditor'
+        ? trText(lang, 'ui.internal_auditor_role')
+        : (user.branch_name || user.role || '');
+
+  // Mobile bottom nav (<768px): first four visible items + More when >5.
+  const { slots: bottomNavSlots, moreItems, showMore: showMoreSlot } = getBottomNavSlots(navItems);
+  const moreGroups = groupMoreItems(
+    [
+      { label: primarySectionLabel, items: groupedNav.core },
+      { label: secondarySectionLabel, items: groupedNav.ops },
+    ],
+    moreItems,
+  );
+  const notifCount = notifications.length;
+  const notifBadgeText = formatBadgeCount(notifCount);
+  const userInitials = (user?.name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  // Drill-down screens get the centered mobile bar (back / title / utilities).
+  const isLoanDrillDown = Boolean(loanDetailMobile && activeTab === 'loans');
+  const isSettingsDrillDown = activeTab === 'branches' || (activeTab === 'settings' && navRole !== 'super_admin');
+  const isMobileDrillDown = isLoanDrillDown || isSettingsDrillDown;
+  const mobileBellMenu = (
+    <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="mobile-icon-btn mobile-bell-btn"
+          aria-label={notifCount > 0 ? trFormat(lang, 'ui.mobile_notifications_count', { count: notifCount }) : trText(lang, 'ui.notifications')}
+          aria-haspopup="true"
+          aria-expanded={notifOpen}
+        >
+          <BellIcon size={20} aria-hidden="true" />
+          {notifBadgeText && <span className="mobile-bell-badge" aria-hidden="true">{notifBadgeText}</span>}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        className="dropdown-menu dropdown-menu--notif"
+        align="end"
+        sideOffset={8}
+        collisionPadding={16}
+        avoidCollisions
+      >
+        <DropdownMenuLabel className="dropdown-header">
+          {trText(lang, 'ui.notifications')}
+        </DropdownMenuLabel>
+        {notifications.length === 0 && (
+          <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+            {trText(lang, 'ui.all_clear_no_alerts')}
+          </DropdownMenuItem>
+        )}
+        {notifications.map((n) => (
+          <DropdownMenuItem
+            key={n.id}
+            className="dropdown-item"
+            style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+          >
+            <div className="row row-gap-2">
+              <span
+                className="chart-legend-dot"
+                style={{
+                  background:
+                    n.tone === 'danger'
+                      ? 'var(--danger)'
+                      : n.tone === 'warning'
+                        ? 'var(--warning)'
+                        : 'var(--primary)',
+                }}
+              />
+              <span className="font-semibold text-sm tamil-text">{n.title}</span>
+            </div>
+            <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+              {n.desc}
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const mobileProfileChip = (
+    <button
+      type="button"
+      ref={profileButtonRef}
+      className="mobile-profile-chip"
+      onClick={() => setAccountSheetOpen(true)}
+      aria-label={trText(lang, 'ui.account_menu')}
+      aria-haspopup="dialog"
+      aria-expanded={accountSheetOpen}
+      title={user.name}
+    >
+      <span aria-hidden="true">{userInitials}</span>
+    </button>
+  );
 
   return (
-    <div className="app-shell">
-      <Toaster />
-      <CommandPalette
-        open={paletteOpen}
-        onOpenChange={setPaletteOpen}
-        lang={lang}
-        navItems={navItems.map((item) => ({
-          id: item.id,
-          label: item.label,
-          icon: item.icon,
-          onSelect: () => { setActiveTab(item.id); setSidebarOpen(false); },
-        }))}
-        quickActions={[
-          ...(fabConfig?.mode === 'menu' ? fabConfig.actions : []),
-          ...(fabConfig?.mode === 'direct' && fabConfig.label ? [{ id: 'fab-direct', label: fabConfig.label, icon: fabConfig.icon, onClick: fabConfig.onClick }] : []),
-        ]}
-      />
-      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
+    <>
+    <Toaster />
+    <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
+      {sidebarOpen && !isSmallMobile && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
-      {/* Sidebar */}
+      {/* Docked Top Header (desktop/tablet) / mobile top bar (<768px) */}
+      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined} data-screen={activeTab}>
+        {isSmallMobile ? (
+          <>
+            {isMobileDrillDown ? (
+              <div className="mobile-topbar-centered">
+                <button
+                  type="button"
+                  className="mobile-icon-btn"
+                  aria-label={trText(lang, 'ui.back')}
+                  onClick={isLoanDrillDown ? () => setLoanDetailMobile(false) : () => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+                >
+                  <ChevronLeftIcon size={24} />
+                </button>
+                <span className="mobile-topbar-title mobile-topbar-title--centered tamil-text">{activeNavLabel}</span>
+                <div className="mobile-topbar-actions">
+                  {mobileBellMenu}
+                  {mobileProfileChip}
+                </div>
+              </div>
+            ) : (
+              <>
+                {activeTab === 'dashboard' ? (
+                  <>
+                    <span className="mobile-brand-full"><FinanceProLogo variant="full" size={32} /></span>
+                    <span className="mobile-brand-icon"><FinanceProLogo variant="icon" size={32} /></span>
+                  </>
+                ) : (
+                  <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
+                )}
+                <div className="mobile-topbar-actions">
+                  {effectiveRole !== 'customer' && (
+                    <div className="mobile-topbar-search">
+                      <GlobalSearch
+                        lang={lang}
+                        canLoans={can('loans', 'view')}
+                        canCustomers={can('customers', 'view')}
+                        resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+                        mobileTriggerRefProp={mobileSearchTriggerRef}
+                        onSelectCustomer={(c) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(c.full_name || '');
+                          setActiveTab('customers');
+                        }}
+                        onSelectLoan={(l) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(l.loan_number || '');
+                          setLoanJumpId(l.id);
+                          setActiveTab('loans');
+                        }}
+                        onSeeAllCustomers={(q) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(q);
+                          setActiveTab('customers');
+                        }}
+                        onSeeAllLoans={(q) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(q);
+                          setActiveTab('loans');
+                        }}
+                      />
+                    </div>
+                  )}
+                  {mobileBellMenu}
+                  {mobileProfileChip}
+                </div>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+        <div className="topbar-left">
+          {loanDetailMobile && activeTab === 'loans' ? (
+            <div className="mobile-header-back">
+              <button
+                type="button"
+                aria-label={trText(lang, 'ui.back')}
+                onClick={() => setLoanDetailMobile(false)}
+              >
+                <ArrowLeftIcon size={20} />
+              </button>
+              <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="topbar-brand-btn"
+              onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+              aria-label={trText(lang, 'ui.dashboard')}
+            >
+              <FinanceProLogo variant="full" size={32} />
+            </button>
+          )}
+          {effectiveRole !== 'customer' && (
+            <GlobalSearch
+              lang={lang}
+              canLoans={can('loans', 'view')}
+              canCustomers={can('customers', 'view')}
+              resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+              onSelectCustomer={(c) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(c.full_name || '');
+                setActiveTab('customers');
+              }}
+              onSelectLoan={(l) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(l.loan_number || '');
+                setLoanJumpId(l.id);
+                setActiveTab('loans');
+              }}
+              onSeeAllCustomers={(q) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(q);
+                setActiveTab('customers');
+              }}
+              onSeeAllLoans={(q) => {
+                skipSearchResetRef.current = true;
+                setMobileSearch(q);
+                setActiveTab('loans');
+              }}
+            />
+          )}
+        </div>
+
+        <div className="topbar-right">
+          {effectiveRole === 'auditor' && (
+            <span className="pill-meta hide-mobile" style={{ fontSize: 11 }}>
+              <Shield size={12} />
+              {trText(lang, 'ui.read_only_audit_mode')}
+            </span>
+          )}
+          <div className="topbar-utility-group">
+            {/* Notifications */}
+            <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="icon-btn topbar-control"
+                  aria-label={trText(lang, 'ui.notifications')}
+                  aria-haspopup="true"
+                  aria-expanded={notifOpen}
+                >
+                  <BellIcon size={18} />
+                  {notifications.length > 0 && <span className="icon-btn-dot" />}
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                className="dropdown-menu dropdown-menu--notif"
+                align="end"
+                sideOffset={8}
+                collisionPadding={16}
+                avoidCollisions
+              >
+                <DropdownMenuLabel className="dropdown-header">
+                  {trText(lang, 'ui.notifications')}
+                </DropdownMenuLabel>
+                {notifications.length === 0 && (
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+                    {trText(lang, 'ui.all_clear_no_alerts')}
+                  </DropdownMenuItem>
+                )}
+                {notifications.map((n) => (
+                  <DropdownMenuItem
+                    key={n.id}
+                    className="dropdown-item"
+                    style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+                  >
+                    <div className="row row-gap-2">
+                      <span
+                        className="chart-legend-dot"
+                        style={{
+                          background:
+                            n.tone === 'danger'
+                              ? 'var(--danger)'
+                              : n.tone === 'warning'
+                                ? 'var(--warning)'
+                                : 'var(--primary)',
+                        }}
+                      />
+                      <span className="font-semibold text-sm tamil-text">{n.title}</span>
+                    </div>
+                    <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+                      {n.desc}
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
+            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
+
+            {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
+            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+              <span className="lang-toggle-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                onClick={() => setLang('en')}
+                aria-label={trText(lang, 'ui.switch_to_english')}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                onClick={() => setLang('ta')}
+                aria-label={trText(lang, 'ui.switch_to_tamil')}
+                aria-pressed={isTamil(lang)}
+              >
+                <span className="hide-mobile">தமிழ்</span>
+                <span className="show-mobile">த</span>
+              </button>
+            </div>
+          </div>
+
+          <span className="topbar-divider hide-mobile" aria-hidden="true" />
+
+          {/* Profile menu */}
+          <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="profile-chip topbar-profile"
+                aria-label={trText(lang, 'ui.account_menu')}
+                aria-haspopup="true"
+                aria-expanded={profileOpen}
+                title={user.name}
+              >
+                <Avatar name={user.name} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="dropdown-menu dropdown-menu--profile"
+              align="end"
+              sideOffset={8}
+              collisionPadding={16}
+              avoidCollisions
+            >
+                <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+                  <span className="font-semibold text-md">{user.name}</span>
+                  <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
+                  <span className="grow" />
+                  <span className="pill-meta pill-meta-primary">{user.role}</span>
+                </DropdownMenuItem>
+                {operatingMode !== 'solo' && user.branch_name && (
+                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
+                    <span className="grow" />
+                    <span className="pill-meta">{user.branch_name}</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
+                  <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
+                  <span className="grow" />
+                  <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <div className="profile-lang-row">
+                  <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
+                  <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                      onClick={() => setLang('en')}
+                      aria-label={trText(lang, 'ui.switch_to_english')}
+                      aria-pressed={lang === 'en'}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                      onClick={() => setLang('ta')}
+                      aria-label={trText(lang, 'ui.switch_to_tamil')}
+                      aria-pressed={isTamil(lang)}
+                    >
+                      தமிழ்
+                    </button>
+                  </div>
+                </div>
+                <div className="menu-label">{trText(lang, 'ui.theme')}</div>
+                <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
+                    onClick={() => setTheme('light')}
+                  >
+                    <Sun size={13} />
+                    <span>{trText(lang, 'ui.light')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
+                    onClick={() => setTheme('dark')}
+                  >
+                    <Moon size={13} />
+                    <span>{trText(lang, 'ui.dark')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
+                    onClick={() => setTheme('system')}
+                  >
+                    <Monitor size={13} />
+                    <span>{trText(lang, 'ui.system_2')}</span>
+                  </button>
+                </div>
+                {can('settings', 'view') && (
+                  <>
+                    <DropdownMenuSeparator className="dropdown-divider" />
+                    <DropdownMenuItem
+                      className="dropdown-item"
+                      onClick={() => setActiveTab('settings')}
+                    >
+                      <Settings size={14} />
+                      {trText(lang, 'ui.account_settings')}
+                    </DropdownMenuItem>
+                  </>
+                )}
+                <DropdownMenuSeparator className="dropdown-divider" />
+                <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
+                  <LogOut size={18} />
+                  {t.actions.signOut}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+          </>
+        )}
+      </header>
+
+      {/* Floating Desktop Sidebar / Tablet Drawer (never below 768px) */}
       <aside
+        ref={sidebarRef}
         id="app-sidebar"
         className={`sidebar ${sidebarOpen ? 'open' : ''} ${isDesktopCollapsed ? 'collapsed' : ''}`}
         inert={isMobile && !sidebarOpen ? '' : undefined}
         aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}
       >
-        <div className="sidebar-brand">
-          <div className="brand-lockup">
-            <div className="brand-mark">
-              {isDesktopCollapsed ? (
-                <FinanceProLogo variant="badge" size={32} />
-              ) : (
-                <FinanceProLogo variant="full" size={32} />
-              )}
-            </div>
-            <div className="brand-text">
-              {effectiveRole === 'auditor' && (
-                <span className="pill-meta" style={{ fontSize: 9, padding: '1px 6px' }}>
-                  {trText(lang, 'ui.read_only')}
-                </span>
-              )}
-              <div className="brand-sub tamil-text">
-                {navRole === 'super_admin'
-                  ? `${trText(lang, 'ui.platform_console')} • ${BRAND.company}`
-                  : (organization?.name || t.brandSub)}
-              </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="sidebar-collapse-btn hide-mobile"
-            onClick={toggleSidebarCollapsed}
-            aria-label={toggleLabel}
-            aria-expanded={!sidebarCollapsed}
-            title={toggleLabel}
-          >
-            <PanelLeft size={18} />
-          </button>
+        <div className="sidebar-header-row">
+          {!isDesktopCollapsed && groupedNav.core.length > 0 && (
+            <span className="nav-group-label tamil-text" title={primarySectionLabel}>
+              {primarySectionLabel}
+            </span>
+          )}
+          {isMobile && !isSmallMobile ? (
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={() => setSidebarOpen(false)}
+              aria-label={trText(lang, 'ui.close')}
+            >
+              <X size={18} />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="sidebar-collapse-btn"
+              onClick={toggleSidebarCollapsed}
+              onMouseEnter={(e) => showSidebarTooltip(e, toggleLabel)}
+              onMouseLeave={hideSidebarTooltip}
+              onFocus={(e) => showSidebarTooltip(e, toggleLabel)}
+              onBlur={hideSidebarTooltip}
+              aria-label={toggleLabel}
+              aria-expanded={!sidebarCollapsed}
+              aria-controls="app-sidebar"
+              title={toggleLabel}
+            >
+              <PanelLeft size={17} />
+            </button>
+          )}
         </div>
 
         <nav className="sidebar-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
-          <div className="nav-group-label">
-            {navRole === 'super_admin'
-              ? (trText(lang, 'ui.platform'))
-              : navRole === 'auditor'
-                ? (trText(lang, 'ui.audit_view'))
-                : operatingMode === 'solo'
-                  ? (trText(lang, 'ui.lending'))
-                  : (trText(lang, 'ui.operations'))}
-          </div>
           {groupedNav.core.map((item) => {
             const Icon = item.icon;
             return (
@@ -905,8 +1511,8 @@ export default function App() {
                 aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 <span className="nav-item-left relative">
-                  <Icon size={18} strokeWidth={1.7} />
-                  <span className="tamil-text">{item.label}</span>
+                  <span className="nav-item-icon"><Icon size={20} strokeWidth={1.7} /></span>
+                  <span className="nav-item-label tamil-text">{item.label}</span>
                 </span>
                 {item.badge && <span className="nav-badge">{item.badge}</span>}
               </button>
@@ -914,12 +1520,14 @@ export default function App() {
           })}
 
           {groupedNav.ops.length > 0 && (
-            <>
-              <div className="nav-group-label mt-2">
-                {operatingMode === 'solo'
-                  ? trText(lang, 'ui.system')
-                  : trText(lang, 'ui.governance')}
-              </div>
+            <div className="nav-section">
+              {isDesktopCollapsed ? (
+                <div className="nav-section-divider" aria-hidden="true" />
+              ) : (
+                <div className="nav-group-label tamil-text" title={secondarySectionLabel}>
+                  {secondarySectionLabel}
+                </div>
+              )}
               {groupedNav.ops.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -938,61 +1546,45 @@ export default function App() {
                     aria-label={item.label}
                     aria-current={activeTab === item.id ? 'page' : undefined}
                   >
-                <span className="nav-item-left relative">
-                      <Icon size={18} strokeWidth={1.7} />
-                      <span className="tamil-text">{item.label}</span>
+                    <span className="nav-item-left relative">
+                      <span className="nav-item-icon"><Icon size={20} strokeWidth={1.7} /></span>
+                      <span className="nav-item-label tamil-text">{item.label}</span>
                     </span>
                     {item.badge && <span className="nav-badge">{item.badge}</span>}
                   </button>
                 );
               })}
-            </>
+            </div>
           )}
         </nav>
 
         <div className="sidebar-footer">
-          <div className="sidebar-user-info">
-            {effectiveRole !== 'super_admin' && (
-              <div className="sidebar-footer-row">
-                <span className="pill-meta pill-meta-primary" style={{ fontSize: 10 }}>
-                  {trText(lang, MODE_LABEL_KEYS[operatingMode] || 'ui.mode_medium_business')}
-                </span>
-              </div>
-            )}
-            {effectiveRole === 'super_admin' ? (
-              <>
-                <div className="sidebar-user-name">{trText(lang, 'ui.platform_super_admin')}</div>
-                <div className="sidebar-user-meta">{BRAND.company}</div>
-              </>
-            ) : (
-              <>
-                <div className="sidebar-user-name">{user.name}</div>
-                <div className="sidebar-user-meta">
-                  {effectiveRole === 'business_owner'
-                    ? trText(lang, 'ui.business_owner_role')
-                    : effectiveRole === 'auditor'
-                      ? trText(lang, 'ui.internal_auditor_role')
-                      : (user.branch_name || user.role || '')}
-                </div>
-              </>
-            )}
-          </div>
-          <Button
-            type="button"
-            className="btn btn-sm btn-secondary btn-block sidebar-signout-btn"
-            onClick={handleSignOut}
-            onMouseEnter={(e) => showSidebarTooltip(e, t.actions.signOut)}
+          <div
+            className="sidebar-footer-avatar"
+            onMouseEnter={(e) => showSidebarTooltip(e, user.name)}
             onMouseLeave={hideSidebarTooltip}
-            onFocus={(e) => showSidebarTooltip(e, t.actions.signOut)}
-            onBlur={hideSidebarTooltip}
-            aria-label={t.actions.signOut}
           >
-            <LogOut size={18} />
-            <span className="sidebar-footer-label">{t.actions.signOut}</span>
-          </Button>
-          <div className="sidebar-footer-powered" style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
-            {trText(lang, 'ui.powered_by_atriowings_technologies')}
+            <Avatar name={user.name} />
           </div>
+          {!isDesktopCollapsed && (
+            <>
+              <div className="sidebar-user-info" title={`${user.name}${roleSubtitle ? ` · ${roleSubtitle}` : ''}`}>
+                <div className="sidebar-user-name tamil-text">
+                  {effectiveRole === 'super_admin' ? trText(lang, 'ui.platform_super_admin') : user.name}
+                </div>
+                <div className="sidebar-user-meta tamil-text">{roleSubtitle}</div>
+              </div>
+              <button
+                type="button"
+                className="icon-btn sidebar-signout-icon-btn"
+                onClick={handleSignOut}
+                aria-label={t.actions.signOut}
+                title={t.actions.signOut}
+              >
+                <LogOut size={18} />
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
@@ -1015,352 +1607,8 @@ export default function App() {
 
       {/* Main Content */}
       <div className={`main-area ${isDesktopCollapsed ? 'sidebar-collapsed' : ''} ${activeTab === 'dashboard' ? 'dashboard-shell' : ''}`}>
-        <motion.header animate={{ scale: topbarScrolled && !reducedMotion ? 0.995 : 1 }} transition={motionTransition(reducedMotion, TWEEN.fast)} className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
-          <div className="topbar-left">
-            <button
-              className="mobile-menu-btn"
-              type="button"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label={trText(lang, 'ui.toggle_navigation')}
-              aria-expanded={sidebarOpen}
-              aria-controls="app-sidebar"
-            >
-              <Menu size={19} strokeWidth={1.8} />
-            </button>
-            {loanDetailMobile && activeTab === 'loans' ? (
-              <div className="mobile-header-back">
-                <button
-                  type="button"
-                  aria-label={trText(lang, 'ui.back')}
-                  onClick={() => setLoanDetailMobile(false)}
-                >
-                  <ArrowLeftIcon size={20} />
-                </button>
-                <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
-              </div>
-            ) : (
-              <FinanceProLogo variant="full" size={28} className="mobile-header-logo" />
-            )}
-            <div key={activeTab} className="topbar-title tamil-text">{activeNavLabel}</div>
-            <form
-              role="search"
-              className="topbar-search-desktop"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <SearchIcon size={16} className="topbar-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                inputMode="search"
-                className="topbar-search-input"
-                value={mobileSearch}
-                onChange={(e) => setMobileSearch(e.target.value)}
-                placeholder={trText(lang, 'ui.search_placeholder')}
-                aria-label={trText(lang, 'ui.search')}
-              />
-              {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-                <div className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-                  {quickResults.loans.map((l) => (
-                    <button
-                      key={`dloan-${l.id}`}
-                      type="button"
-                      className="mobile-search-result"
-                      onClick={() => {
-                        skipSearchResetRef.current = true;
-                        setMobileSearch(l.loan_number);
-                        setActiveTab('loans');
-                        setQuickResults(null);
-                      }}
-                    >
-                      <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                      <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                    </button>
-                  ))}
-                  {quickResults.customers.map((c) => (
-                    <button
-                      key={`dcust-${c.id}`}
-                      type="button"
-                      className="mobile-search-result"
-                      onClick={() => {
-                        skipSearchResetRef.current = true;
-                        setMobileSearch(c.full_name);
-                        setActiveTab('customers');
-                        setQuickResults(null);
-                      }}
-                    >
-                      <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                      <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </form>
-          </div>
 
-          <div className="topbar-right">
-            {effectiveRole === 'auditor' && (
-              <span className="pill-meta hide-mobile" style={{ fontSize: 11 }}>
-                <Shield size={12} />
-                {trText(lang, 'ui.read_only_audit_mode')}
-              </span>
-            )}
-            <div className="topbar-utility-group">
-              {/* Notifications */}
-              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="icon-btn topbar-control"
-                    aria-label={trText(lang, 'ui.notifications')}
-                    aria-haspopup="true"
-                    aria-expanded={notifOpen}
-                  >
-                    <BellIcon size={18} />
-                    {notifications.length > 0 && <span className="icon-btn-dot" />}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  className="dropdown-menu dropdown-menu--notif"
-                  align="end"
-                  sideOffset={8}
-                  collisionPadding={16}
-                  avoidCollisions
-                >
-                  <DropdownMenuLabel className="dropdown-header">
-                    {trText(lang, 'ui.notifications')}
-                  </DropdownMenuLabel>
-                  {notifications.length === 0 && (
-                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                      {trText(lang, 'ui.all_clear_no_alerts')}
-                    </DropdownMenuItem>
-                  )}
-                  {notifications.map((n) => (
-                    <DropdownMenuItem
-                      key={n.id}
-                      className="dropdown-item"
-                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
-                    >
-                      <div className="row row-gap-2">
-                        <span
-                          className="chart-legend-dot"
-                          style={{
-                            background:
-                              n.tone === 'danger'
-                                ? 'var(--danger)'
-                                : n.tone === 'warning'
-                                  ? 'var(--warning)'
-                                  : 'var(--primary)',
-                          }}
-                        />
-                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
-                      </div>
-                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
-                        {n.desc}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
-              <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
-
-              {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
-              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
-                <span className="lang-toggle-indicator" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                  onClick={() => setLang('en')}
-                  aria-label={trText(lang, 'ui.switch_to_english')}
-                  aria-pressed={lang === 'en'}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                  onClick={() => setLang('ta')}
-                  aria-label={trText(lang, 'ui.switch_to_tamil')}
-                  aria-pressed={isTamil(lang)}
-                >
-                  <span className="hide-mobile">தமிழ்</span>
-                  <span className="show-mobile">த</span>
-                </button>
-              </div>
-            </div>
-
-            <span className="topbar-divider hide-mobile" aria-hidden="true" />
-
-            {/* Profile menu */}
-            <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className="profile-chip topbar-profile"
-                  aria-label={trText(lang, 'ui.account_menu')}
-                  aria-haspopup="true"
-                  aria-expanded={profileOpen}
-                  title={user.name}
-                >
-                  <Avatar name={user.name} />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="dropdown-menu dropdown-menu--profile"
-                align="end"
-                sideOffset={8}
-                collisionPadding={16}
-                avoidCollisions
-              >
-                  <DropdownMenuLabel className="dropdown-header">{trText(lang, 'ui.account')}</DropdownMenuLabel>
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
-                    <span className="font-semibold text-md">{user.name}</span>
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{user.email || ''}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
-                    <span className="grow" />
-                    <span className="pill-meta pill-meta-primary">{user.role}</span>
-                  </DropdownMenuItem>
-                  {operatingMode !== 'solo' && user.branch_name && (
-                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
-                      <span className="grow" />
-                      <span className="pill-meta">{user.branch_name}</span>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
-                    <span className="grow" />
-                    <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <div className="profile-lang-row">
-                    <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
-                    <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
-                      <button
-                        type="button"
-                        className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                        onClick={() => setLang('en')}
-                        aria-label={trText(lang, 'ui.switch_to_english')}
-                        aria-pressed={lang === 'en'}
-                      >
-                        EN
-                      </button>
-                      <button
-                        type="button"
-                        className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                        onClick={() => setLang('ta')}
-                        aria-label={trText(lang, 'ui.switch_to_tamil')}
-                        aria-pressed={isTamil(lang)}
-                      >
-                        தமிழ்
-                      </button>
-                    </div>
-                  </div>
-                  <div className="menu-label">{trText(lang, 'ui.theme')}</div>
-                  <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
-                      onClick={() => setTheme('light')}
-                    >
-                      <Sun size={13} />
-                      <span>{trText(lang, 'ui.light')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
-                      onClick={() => setTheme('dark')}
-                    >
-                      <Moon size={13} />
-                      <span>{trText(lang, 'ui.dark')}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
-                      onClick={() => setTheme('system')}
-                    >
-                      <Monitor size={13} />
-                      <span>{trText(lang, 'ui.system_2')}</span>
-                    </button>
-                  </div>
-                  {can('settings', 'view') && (
-                    <>
-                      <DropdownMenuSeparator className="dropdown-divider" />
-                      <DropdownMenuItem
-                        className="dropdown-item"
-                        onClick={() => setActiveTab('settings')}
-                      >
-                        <Settings size={14} />
-                        {trText(lang, 'ui.account_settings')}
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                  <DropdownMenuSeparator className="dropdown-divider" />
-                  <DropdownMenuItem className="dropdown-item" onClick={handleSignOut} style={{ color: 'var(--danger)' }}>
-                    <LogOut size={18} />
-                    {t.actions.signOut}
-                  </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-
-          {/* Mobile search pill (Row 2, < 768px only) */}
-          <div className="mobile-search-row">
-            <form role="search" onSubmit={(e) => e.preventDefault()} className="mobile-search-form">
-              <SearchIcon size={18} className="mobile-search-icon" aria-hidden="true" />
-              <input
-                type="search"
-                inputMode="search"
-                className="mobile-search-input"
-                value={mobileSearch}
-                onChange={(e) => setMobileSearch(e.target.value)}
-                placeholder={trText(lang, 'ui.search_placeholder')}
-                aria-label={trText(lang, 'ui.search')}
-              />
-            </form>
-            {quickResults && (quickResults.loans.length > 0 || quickResults.customers.length > 0) && (
-              <div className="mobile-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
-                {quickResults.loans.map((l) => (
-                  <button
-                    key={`loan-${l.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(l.loan_number);
-                      setActiveTab('loans');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tabular">{l.loan_number}</span>
-                    <span className="mobile-search-result-sub tamil-text">{l.customer_name || ''}</span>
-                  </button>
-                ))}
-                {quickResults.customers.map((c) => (
-                  <button
-                    key={`cust-${c.id}`}
-                    type="button"
-                    className="mobile-search-result"
-                    onClick={() => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(c.full_name);
-                      setActiveTab('customers');
-                      setQuickResults(null);
-                    }}
-                  >
-                    <span className="mobile-search-result-title tamil-text">{c.full_name}</span>
-                    <span className="mobile-search-result-sub tabular">{c.phone || ''}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </motion.header>
-
-        <main className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''}`}>
+        <main ref={workspaceRef} className={`workspace ${activeTab === 'dashboard' ? 'workspace-dashboard' : ''} ${activeTab === 'loans' ? 'workspace-loans' : ''}`}>
           {supportNotice && !isManagingTenant && (
             <div
               className="alert alert-danger row row-between row-gap-2"
@@ -1418,6 +1666,17 @@ export default function App() {
                 {trText(lang, 'ui.revoke_exit')}
               </Button>
             </div>
+          )}
+          {isSmallMobile && activeTab === 'dashboard' && effectiveRole !== 'customer' && (
+            <button
+              type="button"
+              className="mobile-search-card"
+              onClick={() => mobileSearchTriggerRef.current?.click()}
+              aria-label={trText(lang, 'ui.search')}
+            >
+              <SearchSolidIcon size={20} aria-hidden="true" />
+              <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
+            </button>
           )}
           {activeTab === 'dashboard' && (
             <RequirePermission module="dashboard" action="view" lang={lang}>
@@ -1523,8 +1782,8 @@ export default function App() {
             />
           )}
           {activeTab === 'branches' && (
-            <RequirePermission module="dashboard" action="view" checkModule={false} lang={lang}>
-              <WorkspaceSettingsView lang={lang} section="branches" />
+            <RequirePermission module="settings" action="view" checkModule={false} lang={lang}>
+              <WorkspaceSettingsView lang={lang} section="branches" onBack={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')} />
             </RequirePermission>
           )}
           {activeTab === 'audit' && (
@@ -1537,7 +1796,7 @@ export default function App() {
               <PlatformSystemSettingsView lang={lang} dbEngine={dbEngine} />
             ) : (
               <RequirePermission module="settings" action="view" lang={lang}>
-                <WorkspaceSettingsView lang={lang} section="settings" />
+                <WorkspaceSettingsView lang={lang} section="settings" onBack={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')} />
               </RequirePermission>
             )
           )}
@@ -1569,12 +1828,23 @@ export default function App() {
         />
       )}
 
-      {/* Mobile bottom navigation: primary tabs + More opens the sidebar drawer */}
+      {/* Mobile bottom navigation (<768px): first four visible items + More */}
       {navItems.length > 0 && (
-        <nav className="mobile-bottom-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
-          {navItems.slice(0, 4).map((item) => {
+        <nav className={`mobile-bottom-nav${keyboardOpen ? ' is-keyboard-open' : ''}`} aria-label={trText(lang, 'ui.primary_navigation')}>
+          {bottomNavSlots.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
+            const shortKey = item.id === 'dashboard'
+              ? 'ui.nav_dashboard_short'
+              : item.id === 'customers'
+                ? 'ui.nav_customers_short'
+                : item.id === 'loans'
+                  ? 'ui.nav_loans_short'
+                  : item.id === 'payments'
+                    ? 'ui.nav_payments_short'
+                    : null;
+            const shortLabel = shortKey ? trText(lang, shortKey) : item.label;
+            const badgeText = formatBadgeCount(item.badge);
             return (
               <button
                 key={`bn-${item.id}`}
@@ -1584,70 +1854,198 @@ export default function App() {
                   setActiveTab(item.id);
                   setSidebarOpen(false);
                 }}
+                aria-label={item.label}
+                title={item.label}
                 aria-current={active ? 'page' : undefined}
               >
-                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span className="tamil-text">{item.label}</span>
-                {item.badge && <span className="mobile-bottom-nav-badge">{item.badge}</span>}
+                <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                <span className="tamil-text mobile-bottom-nav-label">{shortLabel}</span>
+                {badgeText && <span className="mobile-bottom-nav-badge">{badgeText}</span>}
               </button>
             );
           })}
-          {navItems.length > 4 && (
+          {showMoreSlot && (
             <button
               type="button"
-              className={`mobile-bottom-nav-item ${moreSheetOpen || navItems.slice(4).some((m) => m.id === activeTab) ? 'active' : ''}`}
+              ref={moreButtonRef}
+              className={`mobile-bottom-nav-item ${moreSheetOpen || moreItems.some((m) => m.id === activeTab) ? 'active' : ''}`}
               onClick={() => setMoreSheetOpen((o) => !o)}
               aria-label={trText(lang, 'ui.nav_more')}
+              aria-haspopup="dialog"
               aria-expanded={moreSheetOpen}
             >
-              <Menu size={18} strokeWidth={1.8} aria-hidden="true" />
-              <span className="tamil-text">{trText(lang, 'ui.nav_more')}</span>
+              <MoreHorizontal size={24} strokeWidth={2} aria-hidden="true" />
+              <span className="tamil-text mobile-bottom-nav-label">{trText(lang, 'ui.nav_more')}</span>
             </button>
           )}
         </nav>
       )}
 
-      {/* Mobile "More" Bottom Sheet (only items not in bottom nav) */}
-      {navItems.length > 4 && moreSheetOpen && (
+      {/* Mobile "More" Bottom Sheet: remaining items under sidebar section labels */}
+      {showMoreSlot && moreSheetOpen && (
         <FpSheet
           open={moreSheetOpen}
-          onOpenChange={setMoreSheetOpen}
+          onOpenChange={handleMoreOpenChange}
           title={trText(lang, 'ui.nav_more')}
         >
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
-              <Button
+              <button
                 type="button"
+                ref={moreCloseRef}
                 className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => setMoreSheetOpen(false)}
+                onClick={() => handleMoreOpenChange(false)}
                 aria-label={trText(lang, 'ui.close')}
               >
                 <X size={16} aria-hidden="true" />
-              </Button>
+              </button>
             </div>
             <div className="more-sheet-list">
-              {navItems.slice(4).map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`more-sheet-item ${active ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMoreSheetOpen(false);
-                    }}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                    <span className="tamil-text grow text-left">{item.label}</span>
-                    {item.badge && <span className="nav-badge">{item.badge}</span>}
-                  </button>
-                );
-              })}
+              {moreGroups.map((group) => (
+                <div key={group.label} className="more-sheet-group">
+                  <div className="more-sheet-group-label tamil-text" aria-hidden="true">{group.label}</div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    const badgeText = formatBadgeCount(item.badge);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`more-sheet-item ${active ? 'active' : ''}`}
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          handleMoreOpenChange(false);
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                        <span className="tamil-text grow text-left">{item.label}</span>
+                        {badgeText && <span className="nav-badge">{badgeText}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
+        </FpSheet>
+      )}
+
+      {/* Mobile account bottom sheet: name/role, language, theme, settings, logout */}
+      {accountSheetOpen && (
+        <FpSheet
+          open={accountSheetOpen}
+          onOpenChange={handleAccountOpenChange}
+          title={trText(lang, 'ui.account')}
+        >
+          <div className="mobile-account-panel">
+            <div className="more-sheet-header">
+              <div className="mobile-account-user">
+                <span className="font-semibold text-md tamil-text">{user.name}</span>
+                <span className="text-sm tamil-text" style={{ color: 'var(--text-muted)' }}>
+                  {roleSubtitle}{user.email ? ` · ${user.email}` : ''}
+                </span>
+              </div>
+              <button
+                type="button"
+                ref={accountCloseRef}
+                className="btn btn-secondary btn-sm btn-icon"
+                onClick={() => handleAccountOpenChange(false)}
+                aria-label={trText(lang, 'ui.close')}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
+              <span className="pill-meta pill-meta-primary">{user.role}</span>
+            </div>
+            {operatingMode !== 'solo' && user.branch_name && (
+              <div className="mobile-account-row">
+                <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
+                <span className="pill-meta">{user.branch_name}</span>
+              </div>
+            )}
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
+              <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
+            </div>
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
+              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => setLang('en')}
+                  aria-label={trText(lang, 'ui.switch_to_english')}
+                  aria-pressed={lang === 'en'}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                  onClick={() => setLang('ta')}
+                  aria-label={trText(lang, 'ui.switch_to_tamil')}
+                  aria-pressed={isTamil(lang)}
+                >
+                  தமிழ்
+                </button>
+              </div>
+            </div>
+            <div className="mobile-account-row mobile-account-row--theme">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.theme')}</span>
+              <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
+                  onClick={() => setTheme('light')}
+                  aria-pressed={theme === 'light'}
+                >
+                  <Sun size={13} />
+                  <span>{trText(lang, 'ui.light')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
+                  onClick={() => setTheme('dark')}
+                  aria-pressed={theme === 'dark'}
+                >
+                  <Moon size={13} />
+                  <span>{trText(lang, 'ui.dark')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
+                  onClick={() => setTheme('system')}
+                  aria-pressed={theme === 'system'}
+                >
+                  <Monitor size={13} />
+                  <span>{trText(lang, 'ui.system_2')}</span>
+                </button>
+              </div>
+            </div>
+            {can('settings', 'view') && (
+              <button
+                type="button"
+                className="more-sheet-item mobile-account-settings"
+                onClick={() => { handleAccountOpenChange(false); setActiveTab('settings'); }}
+              >
+                <Settings size={20} aria-hidden="true" />
+                <span className="tamil-text grow text-left">{trText(lang, 'ui.account_settings')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="more-sheet-item mobile-account-logout"
+              onClick={handleSignOut}
+              style={{ color: 'var(--danger)' }}
+            >
+              <LogOut size={20} aria-hidden="true" />
+              <span className="grow text-left">{t.actions.signOut}</span>
+            </button>
+          </div>
         </FpSheet>
       )}
 
@@ -1696,5 +2094,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </>
   );
 }

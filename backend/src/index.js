@@ -18,6 +18,7 @@ import cashbookRoutes from './routes/cashbook.js';
 import communicationRoutes from './routes/communications.js';
 import reportRoutes from './routes/reports.js';
 import { sendServerError } from './utils/httpErrors.js';
+import { isPerfEnabled, isQueryCountingEnabled, runWithPerfContext, getPerfMetrics } from './utils/perf.js';
 
 dotenv.config();
 
@@ -49,6 +50,32 @@ app.use((req, res, next) => {
 });
 app.use(cors(corsOptions));
 app.use(express.json({ limit: '1mb' }));
+
+app.use((req, res, next) => {
+  if (!isQueryCountingEnabled()) return next();
+  return runWithPerfContext(() => {
+    const start = performance.now();
+    if (isPerfEnabled()) {
+      const origEnd = res.end.bind(res);
+      res.end = (...args) => {
+        if (!res.headersSent) {
+          const dur = (performance.now() - start).toFixed(1);
+          res.setHeader('Server-Timing', `app;dur=${dur}`);
+        }
+        return origEnd(...args);
+      };
+    }
+    res.on('finish', () => {
+      if (!isPerfEnabled()) return;
+      const ms = (performance.now() - start).toFixed(1);
+      const routePattern = req.route?.path ? `${req.baseUrl || ''}${req.route.path}` : (req.path || '/');
+      const metrics = getPerfMetrics();
+      const qCount = metrics ? metrics.queries : 0;
+      console.log(`[perf] ${req.method} ${routePattern} ${res.statusCode} ${ms}ms queries=${qCount}`);
+    });
+    return next();
+  });
+});
 
 app.get('/api/health', async (req, res) => {
   try {

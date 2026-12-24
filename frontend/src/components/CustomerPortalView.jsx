@@ -15,6 +15,7 @@ import {
   Menu,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
+import { fetchWithTimeout } from '../api/client';
 import { translations, formatINR, formatLoanType, formatPaymentMode, trText, trFormat, isTamil } from '../i18n/translations';
 import { navigate } from '../lib/router';
 import FinanceProLogo from './FinanceProLogo';
@@ -89,7 +90,7 @@ export default function CustomerPortalView({
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('/api/portal/me', {
+      const res = await fetchWithTimeout('/api/portal/me', {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -134,7 +135,7 @@ export default function CustomerPortalView({
     }
     setSavingPw(true);
     try {
-      const res = await fetch('/api/customer-auth/change-password', {
+      const res = await fetchWithTimeout('/api/customer-auth/change-password', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -346,14 +347,19 @@ export default function CustomerPortalView({
 
         <main className="workspace stack stack-gap-4">
           {error && (
-            <div className="alert alert-danger" role="alert">
-              <AlertTriangle size={16} />
-              <span>{error}</span>
+            <div className="alert alert-danger row row-between row-gap-2" role="alert">
+              <div className="row row-gap-2">
+                <AlertTriangle size={16} />
+                <span>{error}</span>
+              </div>
+              <Button type="button" className="btn btn-xs btn-secondary" onClick={() => fetchPortalData(session?.token)}>
+                {trText(lang, 'ui.retry')}
+              </Button>
             </div>
           )}
 
           {loading ? (
-            <div className="stack stack-gap-3">
+            <div className="stack stack-gap-3" aria-busy="true">
               <Skeleton height={90} radius={16} />
               <Skeleton height={220} radius={16} />
             </div>

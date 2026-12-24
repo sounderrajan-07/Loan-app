@@ -14,7 +14,7 @@ import {
   XCircle,
   Inbox,
 } from './icons';
-import { apiFetch } from '../api/client';
+import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
 import { EmptyState } from './ui/primitives';
 
@@ -65,7 +65,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
 
   async function loadAll() {
     const [loansData, commData] = await Promise.all([
-      apiFetch('/loans'),
+      fetchAllPages('/loans'),
       apiFetch('/communications'),
     ]);
     const activeOrOverdue = loansData.filter((l) => l.status !== 'closed');
@@ -147,7 +147,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.communications}</h1>
         <div className="page-head-actions">
-          <span className="pill-meta pill-meta-warning">{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
+          <span className={pendingCount > 0 ? 'fp-header-badge fp-header-badge--warning tabular' : 'fp-header-badge tabular'}>{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
         </div>
       </div>
 

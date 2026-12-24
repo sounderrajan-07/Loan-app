@@ -19,11 +19,11 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, EmptyState, Stagger, StaggerItem } from './ui/primitives';
+import { INR, Money, Skeleton, SkeletonLoadingLabel, EmptyState } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
-import { PieChart } from 'lucide-react';
-import { DUR, EASE } from '../lib/motion';
+import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
+import { DUR, EASE, useReducedMotion } from '../lib/motion';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -43,6 +43,7 @@ export default function DashboardView({
   onOpenAddCustomer,
   onOpenLoan,
 }) {
+  const reducedMotion = useReducedMotion();
   const { can, user, organization, approvalLimit } = useWorkspace();
   const t = translations[lang];
   const roleSlug = user?.role || '';
@@ -51,34 +52,8 @@ export default function DashboardView({
   const isManager = roleSlug === 'branch_manager';
   const isAuditor = roleSlug === 'auditor';
 
-  const [roleLoans, setRoleLoans] = useState([]);
-  const [pendingKycCustomers, setPendingKycCustomers] = useState([]);
-
-  useEffect(() => {
-    if (!isOfficer && !isManager) return;
-    apiFetch('/loans')
-      .then((rows) => setRoleLoans(Array.isArray(rows) ? rows : []))
-      .catch(() => {});
-    if (isOfficer) {
-      apiFetch('/customers')
-        .then((rows) =>
-          setPendingKycCustomers(
-            (Array.isArray(rows) ? rows : []).filter((c) => (c.kyc_status || 'pending') === 'pending')
-          )
-        )
-        .catch(() => {});
-    }
-  }, [isOfficer, isManager]);
-
-  const pendingApplications = useMemo(
-    () =>
-      roleLoans.filter((l) =>
-        ['enquiry', 'application', 'document_collection', 'verification', 'review'].includes(
-          l.pipeline_stage || l.status
-        )
-      ),
-    [roleLoans]
-  );
+  const pendingApplicationsCount = Number(data?.kpis?.pending_applications_count || 0);
+  const pendingKycCount = Number(data?.kpis?.pending_kyc_count || 0);
 
   const greetingText = useMemo(() => {
     const hour = new Date().getHours();
@@ -93,52 +68,51 @@ export default function DashboardView({
     return trFormat(lang, 'ui.good_evening_greeting', { name: displayName });
   }, [lang, user, organization]);
 
-  // Collections by day over the last 7 days ending on the latest payment date.
-  // The dashboard summary only carries the 5 newest payments, so pull the full
-  // payments feed (same endpoint PaymentsView uses) and fall back to it.
-  const [weekPayments, setWeekPayments] = useState(null);
-  useEffect(() => {
-    let cancelled = false;
-    apiFetch('/payments')
-      .then((rows) => {
-        if (!cancelled) setWeekPayments(Array.isArray(rows) ? rows : []);
-      })
-      .catch(() => {
-        if (!cancelled) setWeekPayments([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
+  // Collections by day over the last 7 days from /api/dashboard/summary.
   const weekBars = useMemo(() => {
-    const dayKey = (d) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const source = (weekPayments && weekPayments.length ? weekPayments : data?.recent_payments || []).filter(
-      (p) => p.status !== 'reversed'
-    );
-    const anchor = new Date();
-    anchor.setHours(0, 0, 0, 0);
-    const anchorKey = dayKey(anchor);
-    const start = new Date(anchor);
-    start.setDate(anchor.getDate() - 6);
-    const totals = new Map();
-    source.forEach((p) => {
-      const key = String(p.payment_date || '').slice(0, 10);
-      totals.set(key, (totals.get(key) || 0) + Number(p.amount || 0));
-    });
-    const days = Array.from({ length: 7 }, (_, i) => {
-      const date = new Date(start);
-      date.setDate(start.getDate() + i);
-      return {
-        date,
-        key: dayKey(date),
-        label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
-        total: totals.get(dayKey(date)) || 0,
-        isFuture: false,
-        isToday: dayKey(date) === anchorKey,
-      };
-    });
+    const serverDays = Array.isArray(data?.last_7_days_collections) ? data.last_7_days_collections : null;
+    let days;
+    if (serverDays && serverDays.length > 0) {
+      const todayKey = serverDays[serverDays.length - 1].date;
+      days = serverDays.map((entry) => {
+        const [y, m, d] = String(entry.date).split('-').map(Number);
+        const date = new Date(y, (m || 1) - 1, d || 1);
+        return {
+          date,
+          key: entry.date,
+          label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
+          total: Number(entry.amount || 0),
+          isFuture: false,
+          isToday: entry.date === todayKey,
+        };
+      });
+    } else {
+      const dayKey = (d) =>
+        `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const source = (data?.recent_payments || []).filter((p) => p.status !== 'reversed');
+      const anchor = new Date();
+      anchor.setHours(0, 0, 0, 0);
+      const anchorKey = dayKey(anchor);
+      const start = new Date(anchor);
+      start.setDate(anchor.getDate() - 6);
+      const totals = new Map();
+      source.forEach((p) => {
+        const key = String(p.payment_date || '').slice(0, 10);
+        totals.set(key, (totals.get(key) || 0) + Number(p.amount || 0));
+      });
+      days = Array.from({ length: 7 }, (_, i) => {
+        const date = new Date(start);
+        date.setDate(start.getDate() + i);
+        return {
+          date,
+          key: dayKey(date),
+          label: new Intl.DateTimeFormat(isTamil(lang) ? 'ta-IN' : 'en-US', { weekday: 'short' }).format(date),
+          total: totals.get(dayKey(date)) || 0,
+          isFuture: false,
+          isToday: dayKey(date) === anchorKey,
+        };
+      });
+    }
     const collected = days.filter((d) => d.total > 0);
     const maxCollected = Math.max(0, ...collected.map((d) => d.total));
     const scaleMax = Math.max(maxCollected, 1);
@@ -147,46 +121,86 @@ export default function DashboardView({
       heightPct: d.total > 0 ? Math.max(14, (d.total / scaleMax) * 100) : 14,
       isPeak: d.total === maxCollected && maxCollected > 0,
     }));
-  }, [data, lang, weekPayments]);
+  }, [data, lang]);
 
-  const topPromise = useMemo(() => {
-    const list = data?.pending_promises || [];
+  const [overdueExpanded, setOverdueExpanded] = useState(false);
+  const [promisesExpanded, setPromisesExpanded] = useState(false);
+
+  const pendingPromises = useMemo(() => {
+    const list = (data?.pending_promises || []).filter((p) => p.status === 'pending');
     const now = new Date();
     const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    return (
-      list.find((p) => p.status === 'pending' && String(p.promised_date || '').slice(0, 10) === todayKey) ||
-      list.find((p) => p.status === 'pending') ||
-      null
-    );
+    return [...list].sort((a, b) => {
+      const aToday = String(a.promised_date || '').slice(0, 10) === todayKey ? 0 : 1;
+      const bToday = String(b.promised_date || '').slice(0, 10) === todayKey ? 0 : 1;
+      return aToday - bToday;
+    });
   }, [data]);
+
+  const topPromise = pendingPromises[0] || null;
+  const visiblePromises = promisesExpanded ? pendingPromises : pendingPromises.slice(0, 3);
 
   const overdueDues = useMemo(
     () => (data?.upcoming_dues || []).filter((d) => d.status === 'overdue'),
     [data]
   );
+  const visibleOverdueDues = overdueExpanded ? overdueDues : overdueDues.slice(0, 3);
 
   if (!data) {
+    /* Skeleton matches real layout dimensions; compute time-of-day greeting
+       immediately on the client and show a skeleton only for the user name. */
+    const hour = new Date().getHours();
+    const greetingKey = hourIsAtOrAfter(hour, 5) && hourIsBefore(hour, 12)
+      ? 'ui.good_morning_greeting'
+      : hourIsAtOrAfter(hour, 12) && hourIsBefore(hour, 17)
+        ? 'ui.good_afternoon_greeting'
+        : 'ui.good_evening_greeting';
+    const greetingPrefix = trText(lang, greetingKey).replace(/,?\s*\{name\}\s*$/, '');
     return (
-      <div className="grid-12">
-        <div className="col-12 page-header">
+      <div className="grid-12" aria-busy="true">
+        <SkeletonLoadingLabel lang={lang} />
+        <div className="col-12 page-header" style={{ minHeight: 44 }}>
           <div className="stack stack-gap-2">
-            <Skeleton width={220} height={26} />
-            <Skeleton width="min(360px, 100%)" height={14} />
+            <h1 className="tamil-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: 0 }}>
+              <span>{greetingPrefix}{user?.name ? `, ${user.name}` : ','}</span>
+              {!user?.name && <Skeleton width={140} height={24} radius={6} />}
+            </h1>
+            <Skeleton width={220} height={14} />
           </div>
-          <Skeleton width={150} height={36} radius={8} />
+          <div className="page-actions desktop-only flex flex-wrap items-center gap-3" aria-hidden="true">
+            <Skeleton width={150} height={44} radius={10} />
+            <Skeleton width={170} height={44} radius={10} />
+            <Skeleton width={160} height={44} radius={10} />
+          </div>
         </div>
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ height: 150 }}>
+          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 150 }} aria-hidden="true">
             <Skeleton width="55%" height={12} />
             <Skeleton width="75%" height={28} />
+            <div className="kpi-bar-track"><Skeleton width="100%" height={4} radius={999} /></div>
             <Skeleton width="65%" height={12} />
+            <Skeleton width="45%" height={12} />
           </Card>
         ))}
-        <Card className="shadow-none col-8 card" style={{ height: 300 }}>
-          <Skeleton width="100%" height="100%" radius={10} />
+        <Card className="shadow-none col-8 card" style={{ minHeight: 300 }} aria-hidden="true">
+          <Skeleton width="45%" height={18} />
+          <Skeleton width="100%" height={260} radius={10} />
         </Card>
-        <Card className="shadow-none col-4 card" style={{ height: 300 }}>
-          <Skeleton width="100%" height="100%" radius={10} />
+        <Card className="shadow-none col-4 card" style={{ minHeight: 300 }} aria-hidden="true">
+          <Skeleton width="55%" height={18} />
+          <Skeleton width="100%" height={260} radius={10} />
+        </Card>
+        <Card className="shadow-none col-8 card" style={{ minHeight: 260 }} aria-hidden="true">
+          <Skeleton width="40%" height={18} />
+          {[1, 2, 3, 4, 5].map((r) => (
+            <Skeleton key={r} width="100%" height={46} radius={8} />
+          ))}
+        </Card>
+        <Card className="shadow-none col-4 card" style={{ minHeight: 260 }} aria-hidden="true">
+          <Skeleton width="55%" height={18} />
+          {[1, 2, 3, 4, 5].map((r) => (
+            <Skeleton key={r} width="100%" height={46} radius={8} />
+          ))}
         </Card>
       </div>
     );
@@ -211,30 +225,11 @@ export default function DashboardView({
   const statusDonutTotal = statusDonut.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
 
   return (
-    <Stagger className="grid-12 kpi-grid">
+    <div className="grid-12 kpi-grid">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
-          <h2
-            className="tamil-text"
-            style={{
-              margin: 0,
-              fontSize: 20,
-              fontWeight: 600,
-              lineHeight: 1.25,
-              letterSpacing: '-0.015em',
-              color: 'var(--text-primary)',
-            }}
-          >
-            {greetingText}
-          </h2>
-          <p
-            className="tamil-text"
-            style={{
-              margin: '4px 0 0',
-              fontSize: 13,
-              color: 'var(--text-secondary)',
-            }}
-          >
+          <h1 className="tamil-text">{greetingText}</h1>
+          <p className="page-subtitle tamil-text">
             {trText(lang, 'ui.here_s_today_s_lending_collection_overview')}
           </p>
         </div>
@@ -331,25 +326,20 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {trText(lang, 'ui.pending_applications')} ({pendingApplications.length})
+                {trText(lang, 'ui.pending_applications')} ({pendingApplicationsCount})
               </h3>
               <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
                 {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
               </Button>
             </div>
-            {pendingApplications.length === 0 ? (
+            {pendingApplicationsCount === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_applications')} />
             ) : (
-              <div className="stack stack-gap-2">
-                {pendingApplications.slice(0, 5).map((l) => (
-                  <div key={l.id} className="list-item row row-between row-gap-2">
-                    <div>
-                      <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
-                    </div>
-                    <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
-                  </div>
-                ))}
+              <div className="list-item row row-between row-gap-2">
+                <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_applications')}</div>
+                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
+                  {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
+                </Button>
               </div>
             )}
           </Card>
@@ -357,25 +347,20 @@ export default function DashboardView({
             <div className="card-header">
               <h3 className="card-title tamil-text">
                 <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
-                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCustomers.length})
+                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCount})
               </h3>
               <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
                 {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
               </Button>
             </div>
-            {pendingKycCustomers.length === 0 ? (
+            {pendingKycCount === 0 ? (
               <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.all_kyc_checks_completed')} />
             ) : (
-              <div className="stack stack-gap-2">
-                {pendingKycCustomers.slice(0, 5).map((c) => (
-                  <div key={c.id} className="list-item row row-between row-gap-2">
-                    <div>
-                      <div className="cell-strong">{c.full_name}</div>
-                      <div className="cell-sub">{c.customer_code} • {c.phone}</div>
-                    </div>
-                    <Badge className="badge badge-dot badge-pending">{trText(lang, 'ui.pending_kyc')}</Badge>
-                  </div>
-                ))}
+              <div className="list-item row row-between row-gap-2">
+                <div className="cell-strong tabular">{pendingKycCount} {trText(lang, 'ui.pending_kyc')}</div>
+                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('customers')}>
+                  {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
+                </Button>
               </div>
             )}
           </Card>
@@ -389,7 +374,7 @@ export default function DashboardView({
             <div className="row row-between items-center gap-2 flex-nowrap">
               <h3 className="card-title tamil-text" style={{ margin: 0 }}>
                 <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplications.length})</span>
+                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplicationsCount})</span>
               </h3>
               <Button
                 type="button"
@@ -404,36 +389,21 @@ export default function DashboardView({
               {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
             </div>
           </div>
-          {pendingApplications.length === 0 ? (
+          {pendingApplicationsCount === 0 ? (
             <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_loan_approvals')} />
           ) : (
-            <div className="stack stack-gap-2">
-              {pendingApplications.slice(0, 5).map((l) => {
-                const exceedsLimit = Number(l.principal_amount || 0) > Number(approvalLimit || 0);
-                return (
-                  <div key={l.id} className="list-item row row-between row-wrap row-gap-2">
-                    <div>
-                      <div className="cell-strong">{l.customer_name}</div>
-                      <div className="cell-sub">{l.loan_number} • {t.status[l.pipeline_stage] || t.status[l.status] || l.pipeline_stage || l.status}</div>
-                    </div>
-                    <div className="row row-gap-2">
-                      {exceedsLimit && (
-                        <Badge className="badge badge-pending">
-                          {trText(lang, 'ui.exceeds_limit_escalate_to_owner')}
-                        </Badge>
-                      )}
-                      <Money amount={l.principal_amount} tone="outstanding" className="font-semibold" />
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="list-item row row-between row-gap-2">
+              <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_branch_approvals')}</div>
+              <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
+                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
+              </Button>
             </div>
           )}
         </Card>
       )}
 
       {/* KPI row */}
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-hero kpi-clickable"
         role="button"
@@ -454,9 +424,9 @@ export default function DashboardView({
           <span className="whitespace-nowrap">{trText(lang, 'ui.interest_out')} {formatINR(kpis.interest_outstanding)}</span>
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-collected kpi-clickable"
         role="button"
@@ -469,7 +439,7 @@ export default function DashboardView({
           <div>
             <div className="kpi-label">{t.kpis.totalCollected}</div>
             <div className="kpi-value">
-              <Money amount={kpis.total_collected} animateCount tone="received" decimals />
+              <Money amount={kpis.total_collected} tone="received" decimals />
             </div>
           </div>
         </div>
@@ -481,9 +451,9 @@ export default function DashboardView({
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} · {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-overdue kpi-clickable"
         role="button"
@@ -496,7 +466,7 @@ export default function DashboardView({
           <div>
             <div className="kpi-label">{t.kpis.overdueAmount}</div>
             <div className="kpi-value">
-              <Money amount={kpis.overdue_amount} tone="overdue" decimals animateCount />
+              <Money amount={kpis.overdue_amount} tone="overdue" decimals />
             </div>
           </div>
         </div>
@@ -507,9 +477,9 @@ export default function DashboardView({
           {kpis.overdue_loans} {trText(lang, 'ui.accounts')} · {kpis.overdue_installments} EMIs
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
-      <StaggerItem className="col-3">
+      <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-expected kpi-clickable"
         role="button"
@@ -521,7 +491,7 @@ export default function DashboardView({
         <div className="kpi-head">
           <div>
             <div className="kpi-label">{trText(lang, 'ui.expected_collections')}</div>
-            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals animateCount /></div>
+            <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals /></div>
           </div>
         </div>
         <div className="kpi-bar-track">
@@ -531,7 +501,7 @@ export default function DashboardView({
           {upcoming_dues.length} {trText(lang, 'ui.dues')} · {kpis.total_customers} {t.kpis.customers}
         </div>
       </Card>
-      </StaggerItem>
+      </div>
 
       {/* Collections this week */}
       <Card className="shadow-none col-8 card dashboard-collection-chart">
@@ -553,7 +523,7 @@ export default function DashboardView({
                 {d.isPeak && !d.isFuture && (
                   <span className="week-bar-tip tabular">{formatCompactINR(d.total)}</span>
                 )}
-                <motion.div
+                <div
                   className={d.total > 0 ? 'week-bar week-bar-solid' : d.isFuture ? 'week-bar hatched-bar' : 'week-bar week-bar-baseline'}
                   style={{
                     height: `${Math.max(8, d.heightPct)}%`,
@@ -562,18 +532,99 @@ export default function DashboardView({
                         ? 'linear-gradient(180deg, var(--accent-highlight), var(--primary-hover))'
                         : 'linear-gradient(180deg, var(--accent-highlight), var(--primary))'
                       : undefined,
-                    transformOrigin: 'bottom',
                   }}
-                  initial={{ scaleY: 0.15, opacity: 0.3 }}
-                  whileInView={{ scaleY: 1, opacity: 1 }}
-                  viewport={{ once: true, amount: 0.3 }}
-                  transition={{ duration: DUR.slow, ease: EASE.out, delay: i * 0.05 }}
                 />
               </div>
               <span className={`week-bar-day${d.isToday ? ' week-bar-day-today' : ''}`}>{d.label}</span>
             </div>
           ))}
         </div>
+      </Card>
+
+      {/* Loan status donut */}
+      {statusDonutTotal > 0 && (
+        <Card className="shadow-none col-4 card">
+          <div className="card-header">
+            <h3 className="card-title">
+              <PieChart size={18} style={{ color: 'var(--primary)' }} />
+              {trText(lang, 'ui.loan_status_mix')}
+            </h3>
+          </div>
+          <div style={{ padding: '8px 0' }}>
+            <DonutChart
+              data={statusDonut}
+              centerValue={String(statusDonutTotal)}
+              centerLabel={trText(lang, 'ui.total_loans')}
+              lang={lang}
+              ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
+            />
+          </div>
+        </Card>
+      )}
+
+      {/* Overdue queue */}
+      <Card className="shadow-none col-8 card">
+        <div className="card-header">
+          <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
+          <span className="text-xs muted tabular">
+            {overdueDues.length} of {kpis.overdue_installments} EMIs
+          </span>
+        </div>
+        {overdueDues.length === 0 ? (
+          <EmptyState title={trText(lang, 'ui.overdue_empty')} />
+        ) : (
+          <>
+            <div
+              className="overdue-list"
+              style={overdueExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0, paddingRight: 14, scrollbarGutter: 'stable' } : undefined}
+            >
+              {visibleOverdueDues.map((d) => {
+                const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
+                const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
+                const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
+                const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    className="overdue-row"
+                    onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
+                  >
+                    <span className="overdue-avatar" aria-hidden="true">{initials}</span>
+                    <span className="overdue-row-main">
+                      <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
+                      <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
+                    </span>
+                    <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {overdueDues.length > 3 && (
+              <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  style={{ width: 30, height: 30 }}
+                  aria-expanded={overdueExpanded}
+                  aria-label={
+                    overdueExpanded
+                      ? trText(lang, 'ui.show_less')
+                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                  }
+                  title={
+                    overdueExpanded
+                      ? trText(lang, 'ui.show_less')
+                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
+                  }
+                  onClick={() => setOverdueExpanded((v) => !v)}
+                >
+                  {overdueExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+                </button>
+              </div>
+            )}
+          </>
+        )}
       </Card>
 
       {/* Promise-to-Pay today */}
@@ -584,7 +635,9 @@ export default function DashboardView({
             {trText(lang, 'ui.promise_to_pay_today')}
           </h3>
         </div>
-        {topPromise ? (
+        {pendingPromises.length === 0 ? (
+          <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
+        ) : pendingPromises.length === 1 && topPromise ? (
           <>
             <div className="dashboard-promise-name tamil-text">
               {isTamil(lang) && topPromise.tamil_name ? topPromise.tamil_name : topPromise.full_name}
@@ -618,67 +671,71 @@ export default function DashboardView({
             </div>
           </>
         ) : (
-          <EmptyState title={trText(lang, 'ui.no_pending_payment_promises')} />
-        )}
-      </Card>
-
-      {/* Overdue queue */}
-      <Card className="shadow-none col-8 card">
-        <div className="card-header">
-          <h3 className="card-title">{trText(lang, 'ui.overdue_queue_title')}</h3>
-          <span className="text-xs muted tabular">
-            {overdueDues.length} of {kpis.overdue_installments} EMIs
-          </span>
-        </div>
-        {overdueDues.length === 0 ? (
-          <EmptyState title={trText(lang, 'ui.overdue_empty')} />
-        ) : (
-          <div className="overdue-list">
-            {overdueDues.map((d) => {
-              const name = isTamil(lang) && d.tamil_name ? d.tamil_name : d.full_name || '';
-              const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?';
-              const due = new Date(`${String(d.due_date).slice(0, 10)}T00:00:00`);
-              const days = Math.max(0, Math.floor((new Date().setHours(0, 0, 0, 0) - due.getTime()) / 86400000));
+          <>
+          <div
+            className="stack stack-gap-2"
+            style={{
+              marginTop: 12,
+              ...(promisesExpanded ? { maxHeight: 280, overflowY: 'auto', minHeight: 0, paddingRight: 14, scrollbarGutter: 'stable' } : {}),
+            }}
+          >
+            {visiblePromises.map((p) => {
+              const pName = isTamil(lang) && p.tamil_name ? p.tamil_name : p.full_name;
+              const pDate = String(p.promised_date || '').includes('T')
+                ? String(p.promised_date).slice(11, 16)
+                : String(p.promised_date || '').slice(0, 10);
               return (
-                <button
-                  key={d.id}
-                  type="button"
-                  className="overdue-row"
-                  onClick={() => (onOpenLoan ? onOpenLoan(d.loan_id) : onNavigate('loans'))}
-                >
-                  <span className="overdue-avatar" aria-hidden="true">{initials}</span>
-                  <span className="overdue-row-main">
-                    <span className="overdue-row-name tamil-text">{name} · {d.loan_number}</span>
-                    <span className="cell-sub">{trFormat(lang, 'ui.days_overdue_label', { days })}</span>
-                  </span>
-                  <span className="overdue-amount tabular">{formatINR(d.total_due)}</span>
-                </button>
+                <div key={p.id} className="list-item row row-between row-gap-2">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="cell-strong tamil-text" style={{ overflowWrap: 'anywhere' }}>{pName}</div>
+                    <div className="cell-sub tabular">{p.loan_number} · {pDate}</div>
+                  </div>
+                  <div className="row row-gap-2 items-center" style={{ flexShrink: 0 }}>
+                    <span className="font-semibold tabular text-sm">{formatINR(p.promised_amount)}</span>
+                    {p.phone ? (
+                      <a className="btn btn-primary btn-xs" href={`tel:${p.phone}`}>
+                        {trText(lang, 'ui.call_now')}
+                      </a>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="btn btn-primary btn-xs"
+                        onClick={() => onOpenQuickReminder(p.loan_id, 'firm')}
+                      >
+                        {trText(lang, 'ui.call_now')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
               );
             })}
           </div>
+          {pendingPromises.length > 3 && (
+            <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 30, height: 30 }}
+                aria-expanded={promisesExpanded}
+                aria-label={
+                  promisesExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+                }
+                title={
+                  promisesExpanded
+                    ? trText(lang, 'ui.show_less')
+                    : trFormat(lang, 'ui.show_more_count', { count: pendingPromises.length - 3 })
+                }
+                onClick={() => setPromisesExpanded((v) => !v)}
+              >
+                {promisesExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+              </button>
+            </div>
+          )}
+          </>
         )}
       </Card>
-
-      {/* Loan status donut */}
-      {statusDonutTotal > 0 && (
-        <Card className="shadow-none col-4 card">
-          <div className="card-header">
-            <h3 className="card-title">
-              <PieChart size={18} style={{ color: 'var(--primary)' }} />
-              {trText(lang, 'ui.loan_status_mix')}
-            </h3>
-          </div>
-          <div style={{ padding: '8px 0' }}>
-            <DonutChart
-              data={statusDonut}
-              centerValue={String(statusDonutTotal)}
-              centerLabel={trText(lang, 'ui.total_loans')}
-              lang={lang}
-              ariaLabel={trText(lang, 'ui.dash_chart_loan_status')}
-            />
-          </div>
-        </Card>
-      )}
-    </Stagger>
+    </div>
   );
 }

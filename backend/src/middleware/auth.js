@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { query } from '../db/index.js';
 import { loadAuthContext } from './authz.js';
+import { isPerfEnabled, getPerfMetrics } from '../utils/perf.js';
 
 const RAW_JWT_SECRET = process.env.JWT_SECRET;
 if (process.env.NODE_ENV === 'production' && (!RAW_JWT_SECRET || RAW_JWT_SECRET.length < 32)) {
@@ -20,7 +21,13 @@ export async function authenticateToken(req, res, next) {
     if (decoded.tokenType !== 'staff') {
       return res.status(403).json({ error: 'Invalid token type for staff endpoint' });
     }
+    const authT0 = performance.now();
+    const authBeforeQ = getPerfMetrics()?.queries ?? 0;
     const auth = await loadAuthContext(decoded.id);
+    if (isPerfEnabled()) {
+      const authAfterQ = getPerfMetrics()?.queries ?? 0;
+      console.log(`[perf] loadAuthContext ${(performance.now() - authT0).toFixed(1)}ms queries=${authAfterQ - authBeforeQ}`);
+    }
     if (!auth) {
       return res.status(401).json({ error: 'User no longer exists' });
     }
@@ -41,29 +48,41 @@ export async function authenticateToken(req, res, next) {
         if (!Number.isInteger(targetOrgId) || targetOrgId <= 0) {
           return res.status(400).json({ error: 'Invalid X-Organization-Id header' });
         }
-        const orgCheck = await query('SELECT id FROM organizations WHERE id = $1', [targetOrgId]);
-        if (!orgCheck.rows[0]) {
+        const orgContextRes = await query(
+          `SELECT
+             o.id AS org_id,
+             s.id AS session_id,
+             s.scope AS session_scope,
+             s.expires_at AS session_expires_at,
+             b.id AS first_branch_id
+           FROM organizations o
+           LEFT JOIN support_access_sessions s
+             ON s.organization_id = o.id
+            AND s.super_admin_id = $2
+            AND s.revoked_at IS NULL
+            AND s.expires_at > NOW()
+           LEFT JOIN branches b
+             ON b.organization_id = o.id
+           WHERE o.id = $1
+           ORDER BY s.id DESC, b.id ASC
+           LIMIT 1`,
+          [targetOrgId, auth.userId]
+        );
+        const orgCtx = orgContextRes.rows[0];
+        if (!orgCtx || orgCtx.org_id == null) {
           return res.status(404).json({ error: 'Target organization not found' });
         }
-
-        const sessionRes = await query(
-          `SELECT id, scope, expires_at
-           FROM support_access_sessions
-           WHERE super_admin_id = $1
-             AND organization_id = $2
-             AND revoked_at IS NULL
-             AND expires_at > NOW()
-           ORDER BY id DESC
-           LIMIT 1`,
-          [auth.userId, targetOrgId]
-        );
-        const session = sessionRes.rows[0];
-        if (!session) {
+        if (!orgCtx.session_id) {
           return res.status(403).json({
             error: 'Support access session expired or not authorized',
             code: 'SUPPORT_ACCESS_REQUIRED',
           });
         }
+        const session = {
+          id: orgCtx.session_id,
+          scope: orgCtx.session_scope,
+          expires_at: orgCtx.session_expires_at,
+        };
 
         const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
         const isRevokeCall = req.originalUrl?.includes('/support-access/revoke');
@@ -83,11 +102,7 @@ export async function authenticateToken(req, res, next) {
           scope: session.scope,
           expires_at: session.expires_at,
         };
-        const brRes = await query(
-          'SELECT id FROM branches WHERE organization_id = $1 ORDER BY id ASC LIMIT 1',
-          [targetOrgId]
-        );
-        auth.branchId = brRes.rows[0]?.id ?? null;
+        auth.branchId = orgCtx.first_branch_id ?? null;
       } else {
         const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase());
         const urlPath = (req.originalUrl || req.url || '').split('?')[0];

@@ -3,7 +3,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
-import { apiFetch, getToken, getActiveManagedOrg } from '../api/client';
+import { apiFetch, getToken, getActiveManagedOrg, fetchWithTimeout, EXPORT_TIMEOUT_MS } from '../api/client';
 import { formatINR, formatPaymentMode, translations, trText } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
@@ -170,7 +170,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(managedOrg?.id ? { 'X-Organization-Id': String(managedOrg.id) } : {}),
       };
-      const res = await fetch('/api/reports/export-xlsx', { headers });
+      const res = await fetchWithTimeout('/api/reports/export-xlsx', { headers, timeoutMs: EXPORT_TIMEOUT_MS });
       if (!res.ok) {
         let msg = rt.errors.excelExportFailed;
         try {
@@ -213,7 +213,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           ...(managedOrg?.id ? { 'X-Organization-Id': String(managedOrg.id) } : {}),
         };
-        const res = await fetch(`/api/reports/collections.pdf?${qs.toString()}`, { headers });
+        const res = await fetchWithTimeout(`/api/reports/collections.pdf?${qs.toString()}`, { headers, timeoutMs: EXPORT_TIMEOUT_MS });
         if (!res.ok) {
           let msg = rt.errors.collectionsPdfFailed;
           try {
@@ -381,7 +381,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
       )}
 
       {loading ? (
-        <Card className="shadow-none col-12 card"><Skeleton height={220} /></Card>
+        <Card className="shadow-none col-12 card" aria-busy="true"><Skeleton height={220} /></Card>
       ) : tab === 'collections' && collectionsData ? (
         <>
           <div className="col-3 stat-tile">
