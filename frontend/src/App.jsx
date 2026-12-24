@@ -24,7 +24,6 @@ import {
   Building2,
   Shield,
   Settings,
-  Menu,
   LogOut,
   ShieldAlert,
   Plus,
@@ -35,8 +34,12 @@ import {
   Monitor,
   Wallet,
   PanelLeft,
+  Bell as BellSolidIcon,
+  Search as SearchSolidIcon,
+  User as UserIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal } from 'lucide-react';
+import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
 import { useWorkspace, RequirePermission } from './context/WorkspaceContext';
@@ -157,6 +160,7 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isSmallMobile, setIsSmallMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false));
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
       const saved = localStorage.getItem('financepro_sidebar_collapsed');
@@ -243,9 +247,9 @@ export default function App() {
     };
   }, [activeTab, user?.id]);
 
-  // Lock background scroll, trap focus, close on Escape, and return focus (mobile drawer).
+  // Lock background scroll, trap focus, close on Escape, and return focus (tablet drawer; never below 768px).
   useEffect(() => {
-    if (!sidebarOpen) return undefined;
+    if (!sidebarOpen || isSmallMobile) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusTimer = requestAnimationFrame(() => {
@@ -278,7 +282,7 @@ export default function App() {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [sidebarOpen]);
+  }, [sidebarOpen, isSmallMobile]);
 
   // Mobile header search: reset per tab (unless a quick-result jump set it),
   // and clear the loan-detail back state when leaving Loans.
@@ -360,6 +364,75 @@ export default function App() {
     return () => {
       if (mq.removeEventListener) mq.removeEventListener('change', onChange);
       else mq.removeListener(onChange);
+    };
+  }, []);
+
+  // Small-mobile (<768px) shell: Indeed-style top bar + bottom nav, no drawer.
+  const [accountSheetOpen, setAccountSheetOpen] = useState(false);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const profileButtonRef = useRef(null);
+  const moreButtonRef = useRef(null);
+  const accountCloseRef = useRef(null);
+  const moreCloseRef = useRef(null);
+  const mobileSearchTriggerRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e) => setIsSmallMobile(e.matches);
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else mq.addListener(onChange);
+    return () => {
+      if (mq.removeEventListener) mq.removeEventListener('change', onChange);
+      else mq.removeListener(onChange);
+    };
+  }, []);
+
+  // The sidebar drawer is a tablet/desktop path only: never open below 768px.
+  useEffect(() => {
+    if (isSmallMobile && sidebarOpen) setSidebarOpen(false);
+  }, [isSmallMobile, sidebarOpen]);
+
+  // Move focus to the close button when a mobile sheet opens; trapped by Vaul.
+  useEffect(() => {
+    if (!accountSheetOpen) return undefined;
+    const timer = window.setTimeout(() => accountCloseRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [accountSheetOpen]);
+  useEffect(() => {
+    if (!moreSheetOpen) return undefined;
+    const timer = window.setTimeout(() => moreCloseRef.current?.focus(), 60);
+    return () => window.clearTimeout(timer);
+  }, [moreSheetOpen]);
+
+  const handleAccountOpenChange = (open) => {
+    setAccountSheetOpen(open);
+    if (!open) window.setTimeout(() => profileButtonRef.current?.focus(), 0);
+  };
+  const handleMoreOpenChange = (open) => {
+    setMoreSheetOpen(open);
+    if (!open) window.setTimeout(() => moreButtonRef.current?.focus(), 0);
+  };
+
+  // Hide the bottom nav while the on-screen keyboard is open.
+  useEffect(() => {
+    const isEditable = (t) => Boolean(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+    const onFocusIn = (e) => { if (isEditable(e.target)) setKeyboardOpen(true); };
+    const onFocusOut = () => {
+      window.setTimeout(() => setKeyboardOpen(isEditable(document.activeElement)), 0);
+    };
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    const onViewportResize = () => {
+      if (vv && window.innerHeight > 0 && vv.height < window.innerHeight * 0.75) setKeyboardOpen(true);
+      else if (!isEditable(document.activeElement)) setKeyboardOpen(false);
+    };
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    vv?.addEventListener('resize', onViewportResize);
+    return () => {
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+      vv?.removeEventListener('resize', onViewportResize);
     };
   }, []);
 
@@ -723,7 +796,7 @@ export default function App() {
      shows skeleton rows only (never a cached role menu) until workspace
      permissions arrive, so read-only roles never flash mutating items. */
   const bootCollapsed = !isMobile && sidebarCollapsed;
-  const renderBootShell = (mainContent, busy = true) => (
+  const renderBootShell = (mainContent, busy = true, showMobileSearchCard = false) => (
     <div className={`app-shell${bootCollapsed ? ' is-sidebar-collapsed' : ''}`}>
       <header className="topbar">
         <div className="topbar-left">
@@ -786,6 +859,12 @@ export default function App() {
       </aside>
       <div className="main-area dashboard-shell">
         <main className="workspace workspace-dashboard">
+          {isSmallMobile && showMobileSearchCard && (
+            <div className="mobile-search-card" aria-hidden="true">
+              <SearchSolidIcon size={20} aria-hidden="true" />
+              <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
+            </div>
+          )}
           {mainContent}
         </main>
       </div>
@@ -793,7 +872,7 @@ export default function App() {
   );
 
   if (checkingAuth) {
-    return renderBootShell(<DashboardView data={null} lang={lang} />);
+    return renderBootShell(<DashboardView data={null} lang={lang} />, true, true);
   }
 
   if (bootError && !user) {
@@ -940,14 +1019,154 @@ export default function App() {
         ? trText(lang, 'ui.internal_auditor_role')
         : (user.branch_name || user.role || '');
 
+  // Mobile bottom nav (<768px): first four visible items + More when >5.
+  const { slots: bottomNavSlots, moreItems, showMore: showMoreSlot } = getBottomNavSlots(navItems);
+  const moreGroups = groupMoreItems(
+    [
+      { label: primarySectionLabel, items: groupedNav.core },
+      { label: secondarySectionLabel, items: groupedNav.ops },
+    ],
+    moreItems,
+  );
+  const notifCount = notifications.length;
+  const notifBadgeText = formatBadgeCount(notifCount);
+  const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
+
   return (
     <>
     <Toaster />
     <div className={`app-shell${isDesktopCollapsed ? ' is-sidebar-collapsed' : ''}`}>
-      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
+      {sidebarOpen && !isSmallMobile && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
-      {/* Docked Top Header */}
-      <header className={`topbar${topbarScrolled ? ' topbar--scrolled' : ''}`}>
+      {/* Docked Top Header (desktop/tablet) / mobile top bar (<768px) */}
+      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined}>
+        {isSmallMobile ? (
+          <>
+            {loanDetailMobile && activeTab === 'loans' ? (
+              <div className="mobile-header-back">
+                <button
+                  type="button"
+                  className="mobile-icon-btn"
+                  aria-label={trText(lang, 'ui.back')}
+                  onClick={() => setLoanDetailMobile(false)}
+                >
+                  <ArrowLeftIcon size={24} />
+                </button>
+                <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
+              </div>
+            ) : activeTab === 'dashboard' ? (
+              firstName ? (
+                <span className="mobile-topbar-title tamil-text">{trFormat(lang, 'ui.mobile_welcome', { name: firstName })}</span>
+              ) : (
+                <span className="mobile-topbar-title mobile-topbar-title-skeleton" aria-hidden="true"><span className="skeleton" style={{ width: 140, height: 20, borderRadius: 6 }} /></span>
+              )
+            ) : (
+              <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
+            )}
+            <div className="mobile-topbar-actions">
+              {effectiveRole !== 'customer' && (
+                <div className="mobile-topbar-search">
+                  <GlobalSearch
+                    lang={lang}
+                    canLoans={can('loans', 'view')}
+                    canCustomers={can('customers', 'view')}
+                    resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+                    mobileTriggerRefProp={mobileSearchTriggerRef}
+                    onSelectCustomer={(c) => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(c.full_name || '');
+                      setActiveTab('customers');
+                    }}
+                    onSelectLoan={(l) => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(l.loan_number || '');
+                      setLoanJumpId(l.id);
+                      setActiveTab('loans');
+                    }}
+                    onSeeAllCustomers={(q) => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(q);
+                      setActiveTab('customers');
+                    }}
+                    onSeeAllLoans={(q) => {
+                      skipSearchResetRef.current = true;
+                      setMobileSearch(q);
+                      setActiveTab('loans');
+                    }}
+                  />
+                </div>
+              )}
+              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    className="mobile-icon-btn mobile-bell-btn"
+                    aria-label={notifCount > 0 ? trFormat(lang, 'ui.mobile_notifications_count', { count: notifCount }) : trText(lang, 'ui.notifications')}
+                    aria-haspopup="true"
+                    aria-expanded={notifOpen}
+                  >
+                    <BellSolidIcon size={24} aria-hidden="true" />
+                    {notifBadgeText && <span className="mobile-bell-badge" aria-hidden="true">{notifBadgeText}</span>}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  className="dropdown-menu dropdown-menu--notif"
+                  align="end"
+                  sideOffset={8}
+                  collisionPadding={16}
+                  avoidCollisions
+                >
+                  <DropdownMenuLabel className="dropdown-header">
+                    {trText(lang, 'ui.notifications')}
+                  </DropdownMenuLabel>
+                  {notifications.length === 0 && (
+                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+                      {trText(lang, 'ui.all_clear_no_alerts')}
+                    </DropdownMenuItem>
+                  )}
+                  {notifications.map((n) => (
+                    <DropdownMenuItem
+                      key={n.id}
+                      className="dropdown-item"
+                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+                    >
+                      <div className="row row-gap-2">
+                        <span
+                          className="chart-legend-dot"
+                          style={{
+                            background:
+                              n.tone === 'danger'
+                                ? 'var(--danger)'
+                                : n.tone === 'warning'
+                                  ? 'var(--warning)'
+                                  : 'var(--primary)',
+                          }}
+                        />
+                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
+                      </div>
+                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+                        {n.desc}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <button
+                type="button"
+                ref={profileButtonRef}
+                className="mobile-icon-btn"
+                onClick={() => setAccountSheetOpen(true)}
+                aria-label={trText(lang, 'ui.account_menu')}
+                aria-haspopup="dialog"
+                aria-expanded={accountSheetOpen}
+                title={user.name}
+              >
+                <UserIcon size={24} aria-hidden="true" />
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
         <div className="topbar-left">
           {loanDetailMobile && activeTab === 'loans' ? (
             <div className="mobile-header-back">
@@ -1211,9 +1430,11 @@ export default function App() {
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+          </>
+        )}
       </header>
 
-      {/* Floating Desktop Sidebar / Mobile Drawer */}
+      {/* Floating Desktop Sidebar / Tablet Drawer (never below 768px) */}
       <aside
         ref={sidebarRef}
         id="app-sidebar"
@@ -1227,7 +1448,7 @@ export default function App() {
               {primarySectionLabel}
             </span>
           )}
-          {isMobile ? (
+          {isMobile && !isSmallMobile ? (
             <button
               type="button"
               className="sidebar-collapse-btn"
@@ -1431,6 +1652,17 @@ export default function App() {
               </Button>
             </div>
           )}
+          {isSmallMobile && activeTab === 'dashboard' && effectiveRole !== 'customer' && (
+            <button
+              type="button"
+              className="mobile-search-card"
+              onClick={() => mobileSearchTriggerRef.current?.click()}
+              aria-label={trText(lang, 'ui.search')}
+            >
+              <SearchSolidIcon size={20} aria-hidden="true" />
+              <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
+            </button>
+          )}
           {activeTab === 'dashboard' && (
             <RequirePermission module="dashboard" action="view" lang={lang}>
               <DashboardView
@@ -1581,10 +1813,10 @@ export default function App() {
         />
       )}
 
-      {/* Mobile bottom navigation: primary tabs + More opens the sidebar drawer */}
+      {/* Mobile bottom navigation (<768px): first four visible items + More */}
       {navItems.length > 0 && (
-        <nav className="mobile-bottom-nav" aria-label={trText(lang, 'ui.primary_navigation')}>
-          {navItems.slice(0, 4).map((item) => {
+        <nav className={`mobile-bottom-nav${keyboardOpen ? ' is-keyboard-open' : ''}`} aria-label={trText(lang, 'ui.primary_navigation')}>
+          {bottomNavSlots.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             const shortKey = item.id === 'dashboard'
@@ -1597,6 +1829,7 @@ export default function App() {
                     ? 'ui.nav_payments_short'
                     : null;
             const shortLabel = shortKey ? trText(lang, shortKey) : item.label;
+            const badgeText = formatBadgeCount(item.badge);
             return (
               <button
                 key={`bn-${item.id}`}
@@ -1610,68 +1843,194 @@ export default function App() {
                 title={item.label}
                 aria-current={active ? 'page' : undefined}
               >
-                <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span className="tamil-text">{shortLabel}</span>
-                {item.badge && <span className="mobile-bottom-nav-badge">{item.badge}</span>}
+                <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                <span className="tamil-text mobile-bottom-nav-label">{shortLabel}</span>
+                {badgeText && <span className="mobile-bottom-nav-badge">{badgeText}</span>}
               </button>
             );
           })}
-          {navItems.length > 4 && (
+          {showMoreSlot && (
             <button
               type="button"
-              className={`mobile-bottom-nav-item ${moreSheetOpen || navItems.slice(4).some((m) => m.id === activeTab) ? 'active' : ''}`}
+              ref={moreButtonRef}
+              className={`mobile-bottom-nav-item ${moreSheetOpen || moreItems.some((m) => m.id === activeTab) ? 'active' : ''}`}
               onClick={() => setMoreSheetOpen((o) => !o)}
               aria-label={trText(lang, 'ui.nav_more')}
+              aria-haspopup="dialog"
               aria-expanded={moreSheetOpen}
             >
-              <Menu size={18} strokeWidth={1.8} aria-hidden="true" />
-              <span className="tamil-text">{trText(lang, 'ui.nav_more')}</span>
+              <MoreHorizontal size={24} strokeWidth={2} aria-hidden="true" />
+              <span className="tamil-text mobile-bottom-nav-label">{trText(lang, 'ui.nav_more')}</span>
             </button>
           )}
         </nav>
       )}
 
-      {/* Mobile "More" Bottom Sheet (only items not in bottom nav) */}
-      {navItems.length > 4 && moreSheetOpen && (
+      {/* Mobile "More" Bottom Sheet: remaining items under sidebar section labels */}
+      {showMoreSlot && moreSheetOpen && (
         <FpSheet
           open={moreSheetOpen}
-          onOpenChange={setMoreSheetOpen}
+          onOpenChange={handleMoreOpenChange}
           title={trText(lang, 'ui.nav_more')}
         >
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
-              <Button
+              <button
                 type="button"
+                ref={moreCloseRef}
                 className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => setMoreSheetOpen(false)}
+                onClick={() => handleMoreOpenChange(false)}
                 aria-label={trText(lang, 'ui.close')}
               >
                 <X size={16} aria-hidden="true" />
-              </Button>
+              </button>
             </div>
             <div className="more-sheet-list">
-              {navItems.slice(4).map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`more-sheet-item ${active ? 'active' : ''}`}
-                    onClick={() => {
-                      setActiveTab(item.id);
-                      setMoreSheetOpen(false);
-                    }}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
-                    <span className="tamil-text grow text-left">{item.label}</span>
-                    {item.badge && <span className="nav-badge">{item.badge}</span>}
-                  </button>
-                );
-              })}
+              {moreGroups.map((group) => (
+                <div key={group.label} className="more-sheet-group">
+                  <div className="more-sheet-group-label tamil-text" aria-hidden="true">{group.label}</div>
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active = activeTab === item.id;
+                    const badgeText = formatBadgeCount(item.badge);
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`more-sheet-item ${active ? 'active' : ''}`}
+                        onClick={() => {
+                          setActiveTab(item.id);
+                          handleMoreOpenChange(false);
+                        }}
+                        aria-current={active ? 'page' : undefined}
+                      >
+                        <Icon size={24} strokeWidth={1.8} aria-hidden="true" />
+                        <span className="tamil-text grow text-left">{item.label}</span>
+                        {badgeText && <span className="nav-badge">{badgeText}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
+        </FpSheet>
+      )}
+
+      {/* Mobile account bottom sheet: name/role, language, theme, settings, logout */}
+      {accountSheetOpen && (
+        <FpSheet
+          open={accountSheetOpen}
+          onOpenChange={handleAccountOpenChange}
+          title={trText(lang, 'ui.account')}
+        >
+          <div className="mobile-account-panel">
+            <div className="more-sheet-header">
+              <div className="mobile-account-user">
+                <span className="font-semibold text-md tamil-text">{user.name}</span>
+                <span className="text-sm tamil-text" style={{ color: 'var(--text-muted)' }}>
+                  {roleSubtitle}{user.email ? ` · ${user.email}` : ''}
+                </span>
+              </div>
+              <button
+                type="button"
+                ref={accountCloseRef}
+                className="btn btn-secondary btn-sm btn-icon"
+                onClick={() => handleAccountOpenChange(false)}
+                aria-label={trText(lang, 'ui.close')}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
+              <span className="pill-meta pill-meta-primary">{user.role}</span>
+            </div>
+            {operatingMode !== 'solo' && user.branch_name && (
+              <div className="mobile-account-row">
+                <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
+                <span className="pill-meta">{user.branch_name}</span>
+              </div>
+            )}
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
+              <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
+            </div>
+            <div className="mobile-account-row">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>
+              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle" role="group" aria-label={trText(lang, 'ui.language')}>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => setLang('en')}
+                  aria-label={trText(lang, 'ui.switch_to_english')}
+                  aria-pressed={lang === 'en'}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                  onClick={() => setLang('ta')}
+                  aria-label={trText(lang, 'ui.switch_to_tamil')}
+                  aria-pressed={isTamil(lang)}
+                >
+                  தமிழ்
+                </button>
+              </div>
+            </div>
+            <div className="mobile-account-row mobile-account-row--theme">
+              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.theme')}</span>
+              <div className="fp-pill-rail fp-pill-rail--sm theme-segmented" role="group" aria-label={trText(lang, 'ui.theme_selection')}>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'light' ? 'active' : ''}`}
+                  onClick={() => setTheme('light')}
+                  aria-pressed={theme === 'light'}
+                >
+                  <Sun size={13} />
+                  <span>{trText(lang, 'ui.light')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'dark' ? 'active' : ''}`}
+                  onClick={() => setTheme('dark')}
+                  aria-pressed={theme === 'dark'}
+                >
+                  <Moon size={13} />
+                  <span>{trText(lang, 'ui.dark')}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item theme-seg-btn ${theme === 'system' ? 'active' : ''}`}
+                  onClick={() => setTheme('system')}
+                  aria-pressed={theme === 'system'}
+                >
+                  <Monitor size={13} />
+                  <span>{trText(lang, 'ui.system_2')}</span>
+                </button>
+              </div>
+            </div>
+            {can('settings', 'view') && (
+              <button
+                type="button"
+                className="more-sheet-item mobile-account-settings"
+                onClick={() => { handleAccountOpenChange(false); setActiveTab('settings'); }}
+              >
+                <Settings size={20} aria-hidden="true" />
+                <span className="tamil-text grow text-left">{trText(lang, 'ui.account_settings')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              className="more-sheet-item mobile-account-logout"
+              onClick={handleSignOut}
+              style={{ color: 'var(--danger)' }}
+            >
+              <LogOut size={20} aria-hidden="true" />
+              <span className="grow text-left">{t.actions.signOut}</span>
+            </button>
+          </div>
         </FpSheet>
       )}
 

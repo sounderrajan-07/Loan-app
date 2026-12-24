@@ -8795,6 +8795,10 @@ html[lang='ta'] .loan-detail-actions .btn {
     --mobile-nav-inactive: var(--text-secondary);
   }
 
+  /* Fixed bar takes no grid row: the main area owns the single 1fr row. */
+  .app-shell:not(.portal-shell) { grid-template-rows: minmax(0, 1fr); }
+  .app-shell:not(.portal-shell) > .main-area { min-height: 0; height: 100%; }
+
   /* Fixed bar: content scrolls beneath it (workspace is the scroller). */
   .app-shell:not(.portal-shell) > .topbar.topbar--mobile {
     position: fixed;

@@ -42,6 +42,7 @@ export default function GlobalSearch({
   onSelectLoan,
   onSeeAllCustomers,
   onSeeAllLoans,
+  mobileTriggerRefProp = null,
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -518,7 +519,7 @@ export default function GlobalSearch({
 
       {/* Mobile (<900px) search trigger */}
       <button
-        ref={mobileTriggerRef}
+        ref={(el) => { mobileTriggerRef.current = el; if (mobileTriggerRefProp) mobileTriggerRefProp.current = el; }}
         type="button"
         className="icon-btn topbar-control topbar-search-mobile-btn"
         onClick={() => setMobileOpen(true)}
