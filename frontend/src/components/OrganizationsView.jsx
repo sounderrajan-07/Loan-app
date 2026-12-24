@@ -434,7 +434,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
               <option value="active">{trText(lang, 'ui.active')}</option>
               <option value="suspended">{trText(lang, 'ui.suspended')}</option>
             </select>
-            <Button type="button" className="btn btn-primary" onClick={() => setShowCreateOrg(true)}>
+            <Button type="button" className="btn btn-primary org-create-btn" onClick={() => setShowCreateOrg(true)}>
               <Plus size={15} />
               {trText(lang, 'ui.create_organization_business_admin')}
             </Button>

@@ -8999,8 +8999,6 @@ html[lang='ta'] .loan-detail-actions .btn {
   .app-shell:not(.portal-shell) .workspace .sh-settings-head { display: none; }
   /* Slim sub-bar spacing under the sticky divider. */
   .app-shell:not(.portal-shell) .workspace .page-head { margin-bottom: 12px; }
-  /* Preserve header actions on mobile (Customers add, Loans create). */
-  .app-shell:not(.portal-shell) .workspace .page-head .page-head-actions.hide-mobile { display: flex; }
 
   /* Search pills (Payments sh-search + global search overlay): clean flex
      geometry, matte surface fill, 16px input (no iOS auto-zoom). */
@@ -9124,4 +9122,45 @@ html[lang='ta'] .loan-detail-actions .btn {
 @media (min-width: 400px) and (max-width: 767px) {
   .mobile-brand-full { display: inline-flex; flex: 0 0 auto; }
   .mobile-brand-icon { display: none; }
+}
+
+/* ============================================================================
+   MOBILE TOP-OF-PAGE ACTION BUTTON REMOVAL & SPACE COLLAPSE (<= 768px ONLY)
+   Desktop (> 768px) is frozen and untouched.
+   ============================================================================ */
+@media (max-width: 768px) {
+  /* Ensure duplicate in-body titles and settings drill-down header stay hidden
+     across the full <= 768px mobile range. */
+  .app-shell:not(.portal-shell) .workspace .page-head h1,
+  .app-shell:not(.portal-shell) .workspace .fp-title-row h1,
+  .app-shell:not(.portal-shell) .workspace .sh-collapse-title,
+  .app-shell:not(.portal-shell) .workspace .sh-settings-head {
+    display: none;
+  }
+
+  /* Hide all top-of-page Add / Create / CTA buttons inside page headers,
+     collapsing headers, and super-admin top bars. */
+  .app-shell:not(.portal-shell) .workspace .page-header .page-actions,
+  .app-shell:not(.portal-shell) .workspace .page-head .page-head-actions:not(:has(.fp-header-badge)),
+  .app-shell:not(.portal-shell) .workspace .page-head .page-head-actions button,
+  .app-shell:not(.portal-shell) .workspace .page-head .page-head-actions a.btn,
+  .app-shell:not(.portal-shell) .workspace .platform-cta-row,
+  .app-shell:not(.portal-shell) .workspace .org-create-btn {
+    display: none;
+  }
+
+  /* Collapse empty header containers so ZERO dead vertical gap sits below
+     the sticky mobile top bar. */
+  .app-shell:not(.portal-shell) .workspace .sh-collapse-large,
+  .app-shell:not(.portal-shell) .workspace .page-head:not(:has(.fp-header-badge)) {
+    display: none;
+  }
+
+  /* Keep badge-only sub-bars (Customers count, Comm Hub pending promises)
+     compact and flush-left with clean 12px grid gap to the first card. */
+  .app-shell:not(.portal-shell) .workspace .page-head:has(.fp-header-badge) {
+    margin-bottom: 0;
+    min-height: 0;
+    justify-content: flex-start;
+  }
 }
