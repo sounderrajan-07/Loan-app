@@ -227,6 +227,10 @@ export async function initDatabase() {
     if (!activePool) {
       const { newDb } = await import('pg-mem');
       const mem = newDb({ autoCreateForeignKeyIndices: true });
+      mem.public.registerFunction({ name: 'radians', args: ['float'], returns: 'float', implementation: (x) => (Number(x) * Math.PI) / 180 });
+      mem.public.registerFunction({ name: 'sin', args: ['float'], returns: 'float', implementation: (x) => Math.sin(Number(x)) });
+      mem.public.registerFunction({ name: 'cos', args: ['float'], returns: 'float', implementation: (x) => Math.cos(Number(x)) });
+      mem.public.registerFunction({ name: 'acos', args: ['float'], returns: 'float', implementation: (x) => Math.acos(Number(x)) });
       const pgAdapter = mem.adapters.createPg();
       const rawPool = new pgAdapter.Pool();
 

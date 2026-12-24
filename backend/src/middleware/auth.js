@@ -18,7 +18,7 @@ export async function authenticateToken(req, res, next) {
   }
   try {
     const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
-    if (decoded.tokenType !== 'staff') {
+    if (decoded.tokenType === 'customer' || decoded.tokenType === 'global_customer' || decoded.tokenType !== 'staff') {
       return res.status(403).json({ error: 'Invalid token type for staff endpoint' });
     }
     const authT0 = performance.now();
@@ -203,5 +203,52 @@ export async function requireCustomerAuth(req, res, next) {
     next();
   } catch {
     return res.status(403).json({ error: 'Invalid or expired customer token' });
+  }
+}
+
+export function signGlobalCustomerToken(account) {
+  return jwt.sign(
+    {
+      tokenType: 'global_customer',
+      borrowerAccountId: account.id,
+    },
+    JWT_SECRET,
+    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN }
+  );
+}
+
+export async function requireGlobalCustomerAuth(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) {
+    return res.status(401).json({ error: 'Borrower authentication required' });
+  }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
+    if (decoded.tokenType !== 'global_customer') {
+      return res.status(403).json({ error: 'Only global borrower tokens are permitted here' });
+    }
+    const { rows } = await query(
+      `SELECT id, full_name, phone, email, city, area, pincode, is_active
+       FROM customer_accounts
+       WHERE id = $1 AND is_active = true`,
+      [decoded.borrowerAccountId]
+    );
+    const account = rows[0];
+    if (!account) {
+      return res.status(401).json({ error: 'Borrower account not found or inactive' });
+    }
+    req.borrowerAccount = {
+      id: account.id,
+      full_name: account.full_name,
+      phone: account.phone,
+      email: account.email,
+      city: account.city,
+      area: account.area,
+      pincode: account.pincode,
+    };
+    next();
+  } catch {
+    return res.status(403).json({ error: 'Invalid or expired borrower token' });
   }
 }
