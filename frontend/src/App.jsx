@@ -36,7 +36,7 @@ import {
   PanelLeft,
   Search as SearchSolidIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon, Inbox as InboxIcon } from 'lucide-react';
 import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
@@ -45,6 +45,8 @@ import { ThemeToggle, useTheme } from './context/ThemeContext';
 import AuthScreen from './components/AuthScreen';
 import FinanceProLogo from './components/FinanceProLogo';
 import CustomerPortalView from './components/CustomerPortalView';
+import BorrowerPortalView from './components/BorrowerPortalView';
+import LoanRequestsView from './components/LoanRequestsView';
 import DashboardView from './components/DashboardView';
 import LoansView from './components/LoansView';
 import CustomersView from './components/CustomersView';
@@ -77,15 +79,16 @@ const NAV_ICON_MAP = {
   calculator: Calculator,
   reports: BarChart3,
   branches: Building2,
+  loan_requests: InboxIcon,
   audit: Shield,
   settings: Settings,
 };
 
 const ROLE_NAV_ALLOWLIST = {
   super_admin: ['platform_dashboard', 'organizations', 'audit', 'settings'],
-  business_owner: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'branches', 'audit', 'settings'],
-  branch_manager: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'branches'],
-  loan_officer: ['dashboard', 'customers', 'loans', 'calculator'],
+  business_owner: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches', 'audit', 'settings'],
+  branch_manager: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches'],
+  loan_officer: ['dashboard', 'customers', 'loans', 'calculator', 'loan_requests'],
   collection_agent: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'communications'],
   auditor: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'reports', 'audit'],
 };
@@ -156,6 +159,15 @@ export default function App() {
       return null;
     }
   });
+  const [borrowerSession, setBorrowerSession] = useState(() => {
+    try {
+      const tkn = localStorage.getItem('fp_borrower_token');
+      return tkn ? { token: tkn, borrower: null } : null;
+    } catch {
+      return null;
+    }
+  });
+  const [createLoanInitialCustomerId, setCreateLoanInitialCustomerId] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isSmallMobile, setIsSmallMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false));
@@ -561,6 +573,14 @@ export default function App() {
         icon: NAV_ICON_MAP[item.id] || LayoutDashboard,
         badge: item.id === 'loans' && overdueCount > 0 ? overdueCount : null,
       }));
+    if (allowed.has('loan_requests') && !items.some((i) => i.id === 'loan_requests')) {
+      items.push({
+        id: 'loan_requests',
+        label: t.nav.loan_requests || trText(lang, 'ui.loan_requests_title'),
+        icon: NAV_ICON_MAP.loan_requests,
+        badge: null,
+      });
+    }
     return items;
   }, [user, navRole, navigation, t.nav, overdueCount, lang]);
 
@@ -930,6 +950,26 @@ export default function App() {
     return <PublicLayout lang={lang} setLang={setLang}><NotFoundPage lang={lang} /></PublicLayout>;
   }
 
+  if (routePath === '/borrower/portal' && borrowerSession?.token) {
+    return (
+      <BorrowerPortalView
+        token={borrowerSession.token}
+        borrower={borrowerSession.borrower}
+        lang={lang}
+        setLang={setLang}
+        onSignOut={() => {
+          setBorrowerSession(null);
+          try {
+            localStorage.removeItem('fp_borrower_token');
+          } catch {
+            // ignore
+          }
+          navigate('/borrower/login');
+        }}
+      />
+    );
+  }
+
   if (customerSession?.token) {
     return (
       <CustomerPortalView
@@ -953,8 +993,8 @@ export default function App() {
       <AuthScreen
         lang={lang}
         setLang={setLang}
-        initialMode={routePath === '/staff/login' || routePath === '/login' ? 'staff' : 'customer'}
-        onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : '/customer/login')}
+        initialMode={routePath === '/staff/login' || routePath === '/login' ? 'staff' : routePath === '/borrower/login' ? 'borrower' : 'customer'}
+        onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : mode === 'borrower' ? '/borrower/login' : '/customer/login')}
         onAuthenticated={async (_u, engine) => {
           if (engine) setDbEngine(engine);
           await refreshWorkspace();
@@ -971,6 +1011,9 @@ export default function App() {
         onCustomerAuthenticated={(data) => {
           setCustomerSession(data);
           localStorage.setItem('financepro_customer_session', JSON.stringify(data));
+        }}
+        onBorrowerAuthenticated={(data) => {
+          setBorrowerSession({ token: data.token, borrower: data.borrower });
         }}
       />
     );
@@ -1764,6 +1807,18 @@ export default function App() {
               <ReportsView lang={lang} refreshKey={refreshKey} exportRequest={reportExportReq} />
             </RequirePermission>
           )}
+          {activeTab === 'loan_requests' && (
+            <RequirePermission module="loans" action="view" checkModule={false} lang={lang}>
+              <LoanRequestsView
+                lang={lang}
+                onCreateLoanForCustomer={(customerId) => {
+                  setCreateLoanInitialCustomerId(customerId);
+                  setShowCreateLoan(true);
+                }}
+                onOpenCustomers={() => setActiveTab('customers')}
+              />
+            </RequirePermission>
+          )}
           {activeTab === 'platform_dashboard' && effectiveRole === 'super_admin' && !isManagingTenant && (
             <PlatformDashboardView
               lang={lang}
@@ -1814,7 +1869,11 @@ export default function App() {
       {showCreateLoan && can('loans', 'create') && (
         <CreateLoanModal
           lang={lang}
-          onClose={() => setShowCreateLoan(false)}
+          initialCustomerId={createLoanInitialCustomerId}
+          onClose={() => {
+            setShowCreateLoan(false);
+            setCreateLoanInitialCustomerId(null);
+          }}
           onCreated={triggerRefresh}
         />
       )}

@@ -8,8 +8,15 @@ import { navigate } from '../lib/router';
 import FinanceProLogo from './FinanceProLogo';
 import RupeeScattering from './RupeeScattering';
 
-export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, lang, setLang, initialMode = 'customer', onModeChange }) {
-  const [loginMode, setLoginMode] = useState(initialMode === 'staff' ? 'staff' : 'customer');
+export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, onBorrowerAuthenticated, lang, setLang, initialMode = 'customer', onModeChange }) {
+  const [loginMode, setLoginMode] = useState(
+    initialMode === 'staff' ? 'staff' : initialMode === 'borrower' ? 'borrower' : 'customer'
+  );
+  const [borrowerSubMode, setBorrowerSubMode] = useState('login'); // 'login' | 'register'
+  const [borrowerName, setBorrowerName] = useState('');
+  const [borrowerCity, setBorrowerCity] = useState('');
+  const [borrowerArea, setBorrowerArea] = useState('');
+  const [borrowerPincode, setBorrowerPincode] = useState('');
   const [email, setEmail] = useState(() => {
     try {
       return localStorage.getItem('fp_remember_email') || '';
@@ -36,7 +43,7 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
   }, [lang]);
 
   React.useEffect(() => {
-    setLoginMode(initialMode === 'staff' ? 'staff' : 'customer');
+    setLoginMode(initialMode === 'staff' ? 'staff' : initialMode === 'borrower' ? 'borrower' : 'customer');
   }, [initialMode]);
 
   function switchMode(nextMode) {
@@ -49,7 +56,10 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
 
   function validate() {
     const errors = {};
-    if (loginMode === 'customer') {
+    if (loginMode === 'customer' || loginMode === 'borrower') {
+      if (loginMode === 'borrower' && borrowerSubMode === 'register' && !borrowerName.trim()) {
+        errors.full_name = trText(lang, 'ui.full_name_required');
+      }
       const digits = phone.replace(/[\s-]/g, '').replace(/^\+91/, '');
       if (!digits) errors.phone = trText(lang, 'ui.phone_required');
       else if (!/^[6-9]\d{9}$/.test(digits)) errors.phone = trText(lang, 'ui.phone_invalid');
@@ -59,6 +69,9 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
       errors.email = trText(lang, 'ui.email_invalid');
     }
     if (!password) errors.password = trText(lang, 'ui.password_required');
+    else if (loginMode === 'borrower' && borrowerSubMode === 'register' && password.length < 8) {
+      errors.password = trText(lang, 'ui.password_min_8');
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -69,6 +82,35 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
     if (!validate()) return;
     setLoading(true);
     try {
+      if (loginMode === 'borrower') {
+        const digits = phone.replace(/[\s-]/g, '').replace(/^\+91/, '');
+        const endpoint = borrowerSubMode === 'register' ? '/api/borrower-auth/register' : '/api/borrower-auth/login';
+        const payload = borrowerSubMode === 'register'
+          ? {
+              full_name: borrowerName.trim(),
+              phone: digits,
+              password,
+              city: borrowerCity.trim() || undefined,
+              area: borrowerArea.trim() || undefined,
+              pincode: borrowerPincode.trim() || undefined,
+            }
+          : { phone: digits, password };
+        const res = await fetchWithTimeout(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || trText(lang, borrowerSubMode === 'register' ? 'ui.borrower_register_failed' : 'ui.login_failed'));
+        try {
+          localStorage.setItem('fp_borrower_token', data.token);
+        } catch {
+          // ignore storage errors
+        }
+        onBorrowerAuthenticated?.(data);
+        navigate('/borrower/portal');
+        return;
+      }
       if (loginMode === 'customer') {
         const digits = phone.replace(/[\s-]/g, '').replace(/^\+91/, '');
         const res = await fetchWithTimeout('/api/customer-auth/login', {
@@ -153,12 +195,76 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             <FinanceProLogo variant="full" size={36} />
           </div>
 
+          <div className="fp-pill-rail" role="tablist" aria-label="Login mode" style={{ marginBottom: 14, width: '100%' }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginMode === 'customer'}
+              className={`fp-pill-rail-item tamil-text ${loginMode === 'customer' ? 'active' : ''}`}
+              onClick={() => switchMode('customer')}
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              {trText(lang, 'ui.auth_mode_customer')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginMode === 'borrower'}
+              className={`fp-pill-rail-item tamil-text ${loginMode === 'borrower' ? 'active' : ''}`}
+              onClick={() => switchMode('borrower')}
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              {trText(lang, 'ui.auth_mode_borrower')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={loginMode === 'staff'}
+              className={`fp-pill-rail-item tamil-text ${loginMode === 'staff' ? 'active' : ''}`}
+              onClick={() => switchMode('staff')}
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              {trText(lang, 'ui.auth_mode_staff')}
+            </button>
+          </div>
+
           <h1 className="tamil-text auth-card-title">
-            {loginMode === 'customer' ? trText(lang, 'ui.customer_portal') : trText(lang, 'ui.admin_team_login')}
+            {loginMode === 'borrower'
+              ? trText(lang, 'ui.borrower_self_login_title')
+              : loginMode === 'customer'
+                ? trText(lang, 'ui.customer_portal')
+                : trText(lang, 'ui.admin_team_login')}
           </h1>
           <p className="tamil-text auth-card-sub">
-            {loginMode === 'customer' ? trText(lang, 'ui.sign_in_with_your_registered_mobile_number') : trText(lang, 'ui.auth_staff_signin_sub')}
+            {loginMode === 'borrower'
+              ? trText(lang, 'ui.borrower_self_login_sub')
+              : loginMode === 'customer'
+                ? trText(lang, 'ui.sign_in_with_your_registered_mobile_number')
+                : trText(lang, 'ui.auth_staff_signin_sub')}
           </p>
+
+          {loginMode === 'borrower' && (
+            <div className="fp-pill-rail fp-pill-rail--sm" role="tablist" aria-label="Borrower action" style={{ marginBottom: 14 }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={borrowerSubMode === 'login'}
+                className={`fp-pill-rail-item tamil-text ${borrowerSubMode === 'login' ? 'active' : ''}`}
+                onClick={() => { setBorrowerSubMode('login'); setError(''); setFieldErrors({}); }}
+              >
+                {trText(lang, 'ui.borrower_login_tab')}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={borrowerSubMode === 'register'}
+                className={`fp-pill-rail-item tamil-text ${borrowerSubMode === 'register' ? 'active' : ''}`}
+                onClick={() => { setBorrowerSubMode('register'); setError(''); setFieldErrors({}); }}
+              >
+                {trText(lang, 'ui.borrower_register_tab')}
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="alert alert-danger" role="alert" style={{ marginBottom: 16 }}>
@@ -188,25 +294,59 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
                 {fieldErrors.email && <p id="auth-email-error" className="field-error tamil-text">{fieldErrors.email}</p>}
               </div>
             ) : (
-              <div className="form-group">
-                <label className="form-label tamil-text" htmlFor="auth-phone">{trText(lang, 'ui.mobile_number_10_digits')}</label>
-                <div className="auth-phone-wrap">
-                  <span className="auth-phone-prefix" aria-hidden="true">+91</span>
-                  <input
-                    id="auth-phone"
-                    type="tel"
-                    inputMode="numeric"
-                    autoComplete="tel"
-                    className="input"
-                    placeholder={trText(lang, 'ui.mobile_placeholder_fictional')}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    aria-invalid={Boolean(fieldErrors.phone)}
-                    aria-describedby={fieldErrors.phone ? 'auth-phone-error' : undefined}
-                  />
+              <>
+                {loginMode === 'borrower' && borrowerSubMode === 'register' && (
+                  <div className="form-group">
+                    <label className="form-label tamil-text" htmlFor="auth-borrower-name">{trText(lang, 'ui.full_name')}</label>
+                    <input
+                      id="auth-borrower-name"
+                      type="text"
+                      className="input"
+                      value={borrowerName}
+                      onChange={(e) => setBorrowerName(e.target.value)}
+                      style={{ fontSize: 16 }}
+                      required
+                    />
+                    {fieldErrors.full_name && <p className="field-error tamil-text">{fieldErrors.full_name}</p>}
+                  </div>
+                )}
+                <div className="form-group">
+                  <label className="form-label tamil-text" htmlFor="auth-phone">{trText(lang, 'ui.mobile_number_10_digits')}</label>
+                  <div className="auth-phone-wrap">
+                    <span className="auth-phone-prefix" aria-hidden="true">+91</span>
+                    <input
+                      id="auth-phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      className="input"
+                      placeholder={trText(lang, 'ui.mobile_placeholder_fictional')}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby={fieldErrors.phone ? 'auth-phone-error' : undefined}
+                      style={{ fontSize: 16 }}
+                    />
+                  </div>
+                  {fieldErrors.phone && <p id="auth-phone-error" className="field-error tamil-text">{fieldErrors.phone}</p>}
                 </div>
-                {fieldErrors.phone && <p id="auth-phone-error" className="field-error tamil-text">{fieldErrors.phone}</p>}
-              </div>
+                {loginMode === 'borrower' && borrowerSubMode === 'register' && (
+                  <div className="grid-12" style={{ gap: 10, marginBottom: 12 }}>
+                    <div className="col-6 form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label tamil-text" htmlFor="auth-borrower-city">{trText(lang, 'ui.dir_city')}</label>
+                      <input id="auth-borrower-city" type="text" className="input" value={borrowerCity} onChange={(e) => setBorrowerCity(e.target.value)} style={{ fontSize: 16 }} />
+                    </div>
+                    <div className="col-6 form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label tamil-text" htmlFor="auth-borrower-area">{trText(lang, 'ui.borrower_area')}</label>
+                      <input id="auth-borrower-area" type="text" className="input" value={borrowerArea} onChange={(e) => setBorrowerArea(e.target.value)} style={{ fontSize: 16 }} />
+                    </div>
+                    <div className="col-12 form-group" style={{ marginBottom: 0 }}>
+                      <label className="form-label tamil-text" htmlFor="auth-borrower-pincode">{trText(lang, 'ui.borrower_pincode')}</label>
+                      <input id="auth-borrower-pincode" type="text" inputMode="numeric" className="input tabular" value={borrowerPincode} onChange={(e) => setBorrowerPincode(e.target.value)} style={{ fontSize: 16 }} />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
 
             <div className="form-group" style={{ marginBottom: 20 }}>
@@ -258,7 +398,9 @@ export default function AuthScreen({ onAuthenticated, onCustomerAuthenticated, l
             )}
 
             <button type="submit" className="btn btn-primary btn-block tamil-text" disabled={loading} aria-busy={loading}>
-              {loading ? trText(lang, 'ui.signing_in') : trText(lang, 'ui.sign_in')}
+              {loading
+                ? (loginMode === 'borrower' && borrowerSubMode === 'register' ? trText(lang, 'ui.borrower_creating_account') : trText(lang, 'ui.signing_in'))
+                : (loginMode === 'borrower' && borrowerSubMode === 'register' ? trText(lang, 'ui.borrower_create_account_btn') : trText(lang, 'ui.sign_in'))}
               {loginMode === 'staff' && !loading && <ArrowRight size={16} aria-hidden="true" />}
             </button>
           </form>

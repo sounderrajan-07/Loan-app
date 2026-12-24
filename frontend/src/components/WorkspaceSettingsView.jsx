@@ -18,7 +18,9 @@ import {
   Building2,
   Plus,
 } from './icons';
-import { apiFetch } from '../api/client';
+import { MapPin, ShieldCheck as LucideShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
+import { apiFetch, isAbortError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { formatINR, trText, trFormat } from '../i18n/translations';
 import ReasonModal from './ReasonModal';
@@ -84,6 +86,127 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
   const [orgAddress, setOrgAddress] = useState(organization?.settings?.address || '');
   const [loanPrefix, setLoanPrefix] = useState(organization?.settings?.loan_prefix || '');
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Public Lender Directory (opt-in)
+  const DIR_LOAN_TYPES = ['Personal Loan', 'Business Loan', 'Gold Loan', 'Vehicle Loan', 'Home Loan', 'Emergency Loan'];
+  const [dirForm, setDirForm] = useState({
+    is_listed: false,
+    is_verified: false,
+    display_name: '',
+    city: '',
+    area: '',
+    pincode: '',
+    address: '',
+    latitude: '',
+    longitude: '',
+    loan_types: [],
+    min_amount: '',
+    max_amount: '',
+    indicative_rate_note: '',
+    working_hours: '',
+  });
+  const [dirLoading, setDirLoading] = useState(false);
+  const [dirSaving, setDirSaving] = useState(false);
+  const [dirError, setDirError] = useState('');
+  const [dirGpsLoading, setDirGpsLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOwnerOrSuper || (section !== 'all' && section !== 'settings')) return undefined;
+    if (isSuperAdminUser && !organization?.id) return undefined;
+    const ac = new AbortController();
+    setDirLoading(true);
+    setDirError('');
+    apiFetch('/lender-directory/me', { signal: ac.signal })
+      .then((d) => {
+        setDirForm({
+          is_listed: Boolean(d?.is_listed),
+          is_verified: Boolean(d?.is_verified),
+          display_name: d?.display_name || organization?.name || '',
+          city: d?.city || '',
+          area: d?.area || '',
+          pincode: d?.pincode || '',
+          address: d?.address || '',
+          latitude: d?.latitude !== null && d?.latitude !== undefined ? String(d.latitude) : '',
+          longitude: d?.longitude !== null && d?.longitude !== undefined ? String(d.longitude) : '',
+          loan_types: Array.isArray(d?.loan_types) ? d.loan_types : [],
+          min_amount: d?.min_amount !== null && d?.min_amount !== undefined ? String(d.min_amount) : '',
+          max_amount: d?.max_amount !== null && d?.max_amount !== undefined ? String(d.max_amount) : '',
+          indicative_rate_note: d?.indicative_rate_note || '',
+          working_hours: d?.working_hours || '',
+        });
+      })
+      .catch((err) => {
+        if (!isAbortError(err)) setDirError(err.message);
+      })
+      .finally(() => setDirLoading(false));
+    return () => ac.abort();
+  }, [isOwnerOrSuper, isSuperAdminUser, organization?.id, organization?.name, section]);
+
+  function handleDirUseLocation() {
+    if (!navigator.geolocation) {
+      setDirError(trText(lang, 'ui.borrower_gps_unsupported'));
+      return;
+    }
+    setDirGpsLoading(true);
+    setDirError('');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setDirForm((prev) => ({
+          ...prev,
+          latitude: String(Number(pos.coords.latitude.toFixed(5))),
+          longitude: String(Number(pos.coords.longitude.toFixed(5))),
+        }));
+        setDirGpsLoading(false);
+      },
+      () => {
+        setDirGpsLoading(false);
+        setDirError(trText(lang, 'ui.borrower_gps_error'));
+      },
+      { enableHighAccuracy: false, timeout: 10000 }
+    );
+  }
+
+  function toggleDirLoanType(type) {
+    setDirForm((prev) => {
+      const exists = prev.loan_types.includes(type);
+      return {
+        ...prev,
+        loan_types: exists ? prev.loan_types.filter((t) => t !== type) : [...prev.loan_types, type],
+      };
+    });
+  }
+
+  async function handleSaveDirectory(e) {
+    e.preventDefault();
+    setDirError('');
+    setDirSaving(true);
+    try {
+      const saved = await apiFetch('/lender-directory/me', {
+        method: 'PUT',
+        body: JSON.stringify({
+          is_listed: dirForm.is_listed,
+          display_name: dirForm.display_name.trim(),
+          city: dirForm.city.trim(),
+          area: dirForm.area.trim() || null,
+          pincode: dirForm.pincode.trim(),
+          address: dirForm.address.trim() || null,
+          latitude: dirForm.latitude.trim() === '' ? null : Number(dirForm.latitude),
+          longitude: dirForm.longitude.trim() === '' ? null : Number(dirForm.longitude),
+          loan_types: dirForm.loan_types,
+          min_amount: dirForm.min_amount.trim() === '' ? null : Number(dirForm.min_amount),
+          max_amount: dirForm.max_amount.trim() === '' ? null : Number(dirForm.max_amount),
+          indicative_rate_note: dirForm.indicative_rate_note.trim() || null,
+          working_hours: dirForm.working_hours.trim() || null,
+        }),
+      });
+      setDirForm((prev) => ({ ...prev, is_listed: Boolean(saved.is_listed), is_verified: Boolean(saved.is_verified) }));
+      toast.success(trText(lang, 'ui.dir_saved'));
+    } catch (err) {
+      setDirError(err.message);
+    } finally {
+      setDirSaving(false);
+    }
+  }
 
   useEffect(() => {
     setOrgName(organization?.name || '');
@@ -593,6 +716,121 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
               <div className="row row-end">
                 <button type="submit" className="btn btn-primary" disabled={savingProfile}>
                   {savingProfile ? (trText(lang, 'ui.saving')) : (trText(lang, 'ui.save_profile'))}
+                </button>
+              </div>
+            )}
+          </form>
+        </div>
+      )}
+
+      {/* 3b. Public Lender Directory (Opt-in, Owner & Super Admin) */}
+      {isOwnerOrSuper && (section === 'all' || section === 'settings') && (!isSuperAdminUser || organization?.id) && (
+        <div className="card">
+          <div className="card-header">
+            <div>
+              <h2 className="card-title tamil-text">
+                <MapPin size={18} style={{ color: 'var(--primary)' }} aria-hidden="true" />
+                {trText(lang, 'ui.dir_settings_title')}
+                {dirForm.is_verified && (
+                  <span className="badge badge-active" style={{ marginLeft: 8 }}>
+                    <LucideShieldCheck size={12} aria-hidden="true" /> {trText(lang, 'ui.borrower_verified')}
+                  </span>
+                )}
+              </h2>
+              <p className="card-subtitle tamil-text">{trText(lang, 'ui.dir_settings_sub')}</p>
+            </div>
+          </div>
+          {dirError && (
+            <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>
+              <AlertTriangle size={16} />
+              <span>{dirError}</span>
+            </div>
+          )}
+          <form onSubmit={handleSaveDirectory}>
+            <div className="form-group" style={{ marginBottom: 14 }}>
+              <label className="row row-gap-2" style={{ cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  disabled={!canWrite || dirLoading}
+                  checked={dirForm.is_listed}
+                  onChange={(e) => setDirForm((p) => ({ ...p, is_listed: e.target.checked }))}
+                />
+                <span className="font-semibold tamil-text">{trText(lang, 'ui.dir_is_listed_label')}</span>
+              </label>
+            </div>
+            <div className="grid-12" style={{ gap: 12 }}>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-display-name">{trText(lang, 'ui.dir_display_name')}</label>
+                <input id="dir-display-name" className="input" style={{ fontSize: 16 }} disabled={!canWrite} required value={dirForm.display_name} onChange={(e) => setDirForm((p) => ({ ...p, display_name: e.target.value }))} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-city">{trText(lang, 'ui.dir_city')}</label>
+                <input id="dir-city" className="input" style={{ fontSize: 16 }} disabled={!canWrite} required value={dirForm.city} onChange={(e) => setDirForm((p) => ({ ...p, city: e.target.value }))} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-area">{trText(lang, 'ui.dir_area')}</label>
+                <input id="dir-area" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.area} onChange={(e) => setDirForm((p) => ({ ...p, area: e.target.value }))} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-pincode">{trText(lang, 'ui.dir_pincode')}</label>
+                <input id="dir-pincode" className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} required value={dirForm.pincode} onChange={(e) => setDirForm((p) => ({ ...p, pincode: e.target.value }))} />
+              </div>
+              <div className="col-12 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-address">{trText(lang, 'ui.dir_address')}</label>
+                <input id="dir-address" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.address} onChange={(e) => setDirForm((p) => ({ ...p, address: e.target.value }))} />
+              </div>
+              <div className="col-12 form-group">
+                <span className="form-label tamil-text">{trText(lang, 'ui.dir_loan_types')}</span>
+                <div className="row row-wrap row-gap-3" style={{ marginTop: 4 }}>
+                  {DIR_LOAN_TYPES.map((lt) => (
+                    <label key={lt} className="row row-gap-1 text-sm" style={{ cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        disabled={!canWrite}
+                        checked={dirForm.loan_types.includes(lt)}
+                        onChange={() => toggleDirLoanType(lt)}
+                      />
+                      <span>{lt.replace(' Loan', '')}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-min-amt">{trText(lang, 'ui.dir_min_amount')}</label>
+                <input id="dir-min-amt" type="number" min={0} className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.min_amount} onChange={(e) => setDirForm((p) => ({ ...p, min_amount: e.target.value }))} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-max-amt">{trText(lang, 'ui.dir_max_amount')}</label>
+                <input id="dir-max-amt" type="number" min={0} className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.max_amount} onChange={(e) => setDirForm((p) => ({ ...p, max_amount: e.target.value }))} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-rate-note">{trText(lang, 'ui.dir_rate_note')}</label>
+                <input id="dir-rate-note" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.indicative_rate_note} onChange={(e) => setDirForm((p) => ({ ...p, indicative_rate_note: e.target.value }))} placeholder={trText(lang, 'ui.dir_rate_note_placeholder')} />
+              </div>
+              <div className="col-6 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-hours">{trText(lang, 'ui.dir_working_hours')}</label>
+                <input id="dir-hours" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.working_hours} onChange={(e) => setDirForm((p) => ({ ...p, working_hours: e.target.value }))} placeholder={trText(lang, 'ui.dir_working_hours_placeholder')} />
+              </div>
+              <div className="col-4 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-lat">{trText(lang, 'ui.dir_latitude')}</label>
+                <input id="dir-lat" type="number" step="any" className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.latitude} onChange={(e) => setDirForm((p) => ({ ...p, latitude: e.target.value }))} />
+              </div>
+              <div className="col-4 form-group">
+                <label className="form-label tamil-text" htmlFor="dir-lng">{trText(lang, 'ui.dir_longitude')}</label>
+                <input id="dir-lng" type="number" step="any" className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.longitude} onChange={(e) => setDirForm((p) => ({ ...p, longitude: e.target.value }))} />
+              </div>
+              <div className="col-4 form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                <button type="button" className="btn btn-secondary btn-sm tamil-text" disabled={!canWrite || dirGpsLoading} onClick={handleDirUseLocation} style={{ borderRadius: 9999, minHeight: 44, width: '100%' }}>
+                  <MapPin size={14} aria-hidden="true" />
+                  {dirGpsLoading ? trText(lang, 'ui.borrower_locating') : trText(lang, 'ui.dir_use_current_location')}
+                </button>
+              </div>
+            </div>
+            <p className="text-xs muted tamil-text" style={{ marginBottom: 12 }}>{trText(lang, 'ui.dir_gps_hint')}</p>
+            {canWrite && (
+              <div className="row row-end">
+                <button type="submit" className="btn btn-primary tamil-text" disabled={dirSaving || dirLoading} style={{ borderRadius: 9999 }}>
+                  {dirSaving ? trText(lang, 'ui.dir_saving') : trText(lang, 'ui.dir_save_btn')}
                 </button>
               </div>
             )}

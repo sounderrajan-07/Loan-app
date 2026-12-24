@@ -4,9 +4,9 @@ import { X, FileSpreadsheet } from './icons';
 import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 
-export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
+export default function CreateLoanModal({ onClose, onCreated, lang = 'en', initialCustomerId = null }) {
   const [customers, setCustomers] = useState([]);
-  const [customerId, setCustomerId] = useState('');
+  const [customerId, setCustomerId] = useState(initialCustomerId ? String(initialCustomerId) : '');
   const [loanType, setLoanType] = useState('Business Working Capital');
   const [principal, setPrincipal] = useState(200000);
   const [rate, setRate] = useState(18);
@@ -21,9 +21,13 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   useEffect(() => {
     fetchAllPages('/customers').then((rows) => {
       setCustomers(rows);
-      if (rows[0]) setCustomerId(String(rows[0].id));
+      if (initialCustomerId && rows.some((r) => String(r.id) === String(initialCustomerId))) {
+        setCustomerId(String(initialCustomerId));
+      } else if (rows[0]) {
+        setCustomerId(String(rows[0].id));
+      }
     });
-  }, []);
+  }, [initialCustomerId]);
 
   const selectedCustomer = customers.find((c) => String(c.id) === String(customerId));
   const selectedCustomerLabel = selectedCustomer ? `${selectedCustomer.full_name} (${selectedCustomer.phone})` : undefined;

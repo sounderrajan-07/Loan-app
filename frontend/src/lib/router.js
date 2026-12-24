@@ -33,6 +33,8 @@ export const PUBLIC_ROUTES = new Set([
   '/login',
   '/customer-login',
   '/customer/login',
+  '/borrower/login',
+  '/borrower/portal',
   '/staff/login',
   '/privacy',
   '/terms',

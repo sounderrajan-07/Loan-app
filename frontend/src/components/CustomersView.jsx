@@ -71,8 +71,27 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
   const [portalBusy, setPortalBusy] = useState(false);
   const [portalError, setPortalError] = useState('');
   const [copiedPortalCreds, setCopiedPortalCreds] = useState(false);
+  const [claimCodeInfo, setClaimCodeInfo] = useState(null);
+  const [claimCodeBusy, setClaimCodeBusy] = useState(false);
+  const [copiedClaimCode, setCopiedClaimCode] = useState(false);
   const [kycBusy, setKycBusy] = useState(false);
   const [kycError, setKycError] = useState('');
+
+  async function handleGenerateClaimCode(customerId) {
+    setClaimCodeBusy(true);
+    setPortalError('');
+    try {
+      const res = await apiFetch(`/staff/customers/${customerId}/claim-code`, {
+        method: 'POST',
+      });
+      setClaimCodeInfo(res);
+      setCopiedClaimCode(false);
+    } catch (err) {
+      setPortalError(err.message || trText(lang, 'ui.portal_code_error'));
+    } finally {
+      setClaimCodeBusy(false);
+    }
+  }
 
   async function handleKycDecision(customerId, status) {
     setKycBusy(true);
@@ -414,7 +433,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               title={trText(lang, 'ui.customer_details')}
               onBack={() => setDetail(null)}
               backLabel={trText(lang, 'ui.close')}
-              action={(canEditCustomer || canDeleteCustomer) ? (
+              action={(canEditCustomer || canDeleteCustomer || canProvisionPortal) ? (
                 <div
                   className="sh-overflow-wrap"
                   ref={detailMenuRef}
@@ -437,6 +456,21 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
                   </button>
                   {detailMenuOpen && (
                     <div className="sh-overflow-menu dropdown-menu" role="menu">
+                      {canProvisionPortal && (
+                        <Button
+                          type="button"
+                          className="btn btn-secondary btn-sm dropdown-item"
+                          style={{ justifyContent: 'flex-start' }}
+                          disabled={claimCodeBusy}
+                          onClick={() => {
+                            setDetailMenuOpen(false);
+                            handleGenerateClaimCode(detail.customer.id);
+                          }}
+                        >
+                          <KeyRound size={14} />
+                          {trText(lang, 'ui.portal_code_action')}
+                        </Button>
+                      )}
                       {canEditCustomer && (
                         <Button
                           type="button"
@@ -859,6 +893,56 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               </Button>
             </div>
           
+        </FpDialog>
+      )}
+
+      {/* One-time Borrower Portal Claim Code Modal */}
+      {claimCodeInfo && (
+        <FpDialog open={Boolean(claimCodeInfo)} onOpenChange={(open) => { if (!open) setClaimCodeInfo(null); }} className="modal modal-sm">
+          <div className="modal-header">
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.portal_code_modal_title')}</h2>
+            <button type="button" className="btn-icon" onClick={() => setClaimCodeInfo(null)} aria-label={trText(lang, 'ui.close')}>
+              <X size={18} />
+            </button>
+          </div>
+          <p className="text-sm muted tamil-text" style={{ marginBottom: 14 }}>
+            {trText(lang, 'ui.portal_code_modal_sub')}
+          </p>
+          <div
+            style={{
+              padding: '16px',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--border)',
+              background: 'var(--bg-elevated)',
+              textAlign: 'center',
+              marginBottom: 14,
+            }}
+          >
+            <div className="tabular font-semibold" style={{ fontSize: 28, letterSpacing: '0.2em' }}>
+              {claimCodeInfo.code}
+            </div>
+            {claimCodeInfo.expires_at && (
+              <div className="text-xs muted" style={{ marginTop: 6 }}>
+                {trText(lang, 'ui.portal_code_expires').replace('{date}', new Date(claimCodeInfo.expires_at).toLocaleString())}
+              </div>
+            )}
+          </div>
+          <div className="row row-end row-gap-2">
+            <Button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                navigator.clipboard.writeText(claimCodeInfo.code);
+                setCopiedClaimCode(true);
+              }}
+            >
+              {copiedClaimCode ? <Check size={14} /> : <Copy size={14} />}
+              {copiedClaimCode ? trText(lang, 'ui.copied') : trText(lang, 'ui.portal_code_copy')}
+            </Button>
+            <Button type="button" className="btn btn-primary" onClick={() => setClaimCodeInfo(null)}>
+              {trText(lang, 'ui.done')}
+            </Button>
+          </div>
         </FpDialog>
       )}
 
