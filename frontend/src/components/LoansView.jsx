@@ -277,7 +277,7 @@ export default function LoansView({
         title={trText(lang, 'ui.loan_portfolio')}
         tabs={{ options: filterOptions, value: status, onChange: setStatus }}
         action={can('loans', 'create') ? (
-          <Button className="btn btn-primary desktop-only" onClick={onOpenCreateLoan}>
+          <Button className="btn btn-primary" onClick={onOpenCreateLoan}>
             <Plus size={16} strokeWidth={2} />
             {t.actions.createLoan}
           </Button>

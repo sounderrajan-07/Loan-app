@@ -7,6 +7,7 @@ import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangl
 import { apiFetch, getTabCache, setTabCache } from '../api/client';
 import { translations, formatPaymentMode, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { ScreenHeader } from './ScreenHeader';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel, SegmentedControl, Money } from './ui/primitives';
@@ -23,6 +24,7 @@ function computeRemainingBalance(p) {
 }
 
 export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, onDataChanged, searchQuery }) {
+  const isSmallMobile = useMediaQuery('(max-width: 767px)');
   const { workspace, activeManagedOrg, isReadOnlyMode, can } = useWorkspace();
   const t = translations[lang] || translations.en;
   const pt = t.payments;
@@ -243,7 +245,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         className="col-12"
         value={textQuery}
         onChange={setTextQuery}
-        placeholder={trText(lang, 'ui.filter_payments_placeholder')}
+        placeholder={trText(lang, isSmallMobile ? 'ui.filter_payments_placeholder_mobile' : 'ui.filter_payments_placeholder')}
         searchLabel={trText(lang, 'ui.search')}
         clearLabel={trText(lang, 'ui.clear_search')}
       />

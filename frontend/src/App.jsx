@@ -34,11 +34,9 @@ import {
   Monitor,
   Wallet,
   PanelLeft,
-  Bell as BellSolidIcon,
   Search as SearchSolidIcon,
-  User as UserIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
 import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
@@ -1030,7 +1028,82 @@ export default function App() {
   );
   const notifCount = notifications.length;
   const notifBadgeText = formatBadgeCount(notifCount);
-  const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
+  const userInitials = (user?.name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
+  // Drill-down screens get the centered mobile bar (back / title / utilities).
+  const isLoanDrillDown = Boolean(loanDetailMobile && activeTab === 'loans');
+  const isSettingsDrillDown = activeTab === 'branches' || (activeTab === 'settings' && navRole !== 'super_admin');
+  const isMobileDrillDown = isLoanDrillDown || isSettingsDrillDown;
+  const mobileBellMenu = (
+    <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="mobile-icon-btn mobile-bell-btn"
+          aria-label={notifCount > 0 ? trFormat(lang, 'ui.mobile_notifications_count', { count: notifCount }) : trText(lang, 'ui.notifications')}
+          aria-haspopup="true"
+          aria-expanded={notifOpen}
+        >
+          <BellIcon size={20} aria-hidden="true" />
+          {notifBadgeText && <span className="mobile-bell-badge" aria-hidden="true">{notifBadgeText}</span>}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        className="dropdown-menu dropdown-menu--notif"
+        align="end"
+        sideOffset={8}
+        collisionPadding={16}
+        avoidCollisions
+      >
+        <DropdownMenuLabel className="dropdown-header">
+          {trText(lang, 'ui.notifications')}
+        </DropdownMenuLabel>
+        {notifications.length === 0 && (
+          <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
+            {trText(lang, 'ui.all_clear_no_alerts')}
+          </DropdownMenuItem>
+        )}
+        {notifications.map((n) => (
+          <DropdownMenuItem
+            key={n.id}
+            className="dropdown-item"
+            style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
+          >
+            <div className="row row-gap-2">
+              <span
+                className="chart-legend-dot"
+                style={{
+                  background:
+                    n.tone === 'danger'
+                      ? 'var(--danger)'
+                      : n.tone === 'warning'
+                        ? 'var(--warning)'
+                        : 'var(--primary)',
+                }}
+              />
+              <span className="font-semibold text-sm tamil-text">{n.title}</span>
+            </div>
+            <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
+              {n.desc}
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+  const mobileProfileChip = (
+    <button
+      type="button"
+      ref={profileButtonRef}
+      className="mobile-profile-chip"
+      onClick={() => setAccountSheetOpen(true)}
+      aria-label={trText(lang, 'ui.account_menu')}
+      aria-haspopup="dialog"
+      aria-expanded={accountSheetOpen}
+      title={user.name}
+    >
+      <span aria-hidden="true">{userInitials}</span>
+    </button>
+  );
 
   return (
     <>
@@ -1039,131 +1112,73 @@ export default function App() {
       {sidebarOpen && !isSmallMobile && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Docked Top Header (desktop/tablet) / mobile top bar (<768px) */}
-      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined}>
+      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined} data-screen={activeTab}>
         {isSmallMobile ? (
           <>
-            {loanDetailMobile && activeTab === 'loans' ? (
-              <div className="mobile-header-back">
+            {isMobileDrillDown ? (
+              <div className="mobile-topbar-centered">
                 <button
                   type="button"
                   className="mobile-icon-btn"
                   aria-label={trText(lang, 'ui.back')}
-                  onClick={() => setLoanDetailMobile(false)}
+                  onClick={isLoanDrillDown ? () => setLoanDetailMobile(false) : () => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
                 >
-                  <ArrowLeftIcon size={24} />
+                  <ChevronLeftIcon size={24} />
                 </button>
-                <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
-              </div>
-            ) : activeTab === 'dashboard' ? (
-              firstName ? (
-                <span className="mobile-topbar-title tamil-text">{trFormat(lang, 'ui.mobile_welcome', { name: firstName })}</span>
-              ) : (
-                <span className="mobile-topbar-title mobile-topbar-title-skeleton" aria-hidden="true"><span className="skeleton" style={{ width: 140, height: 20, borderRadius: 6 }} /></span>
-              )
-            ) : (
-              <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
-            )}
-            <div className="mobile-topbar-actions">
-              {effectiveRole !== 'customer' && (
-                <div className="mobile-topbar-search">
-                  <GlobalSearch
-                    lang={lang}
-                    canLoans={can('loans', 'view')}
-                    canCustomers={can('customers', 'view')}
-                    resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
-                    mobileTriggerRefProp={mobileSearchTriggerRef}
-                    onSelectCustomer={(c) => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(c.full_name || '');
-                      setActiveTab('customers');
-                    }}
-                    onSelectLoan={(l) => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(l.loan_number || '');
-                      setLoanJumpId(l.id);
-                      setActiveTab('loans');
-                    }}
-                    onSeeAllCustomers={(q) => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(q);
-                      setActiveTab('customers');
-                    }}
-                    onSeeAllLoans={(q) => {
-                      skipSearchResetRef.current = true;
-                      setMobileSearch(q);
-                      setActiveTab('loans');
-                    }}
-                  />
+                <span className="mobile-topbar-title mobile-topbar-title--centered tamil-text">{activeNavLabel}</span>
+                <div className="mobile-topbar-actions">
+                  {mobileBellMenu}
+                  {mobileProfileChip}
                 </div>
-              )}
-              <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    className="mobile-icon-btn mobile-bell-btn"
-                    aria-label={notifCount > 0 ? trFormat(lang, 'ui.mobile_notifications_count', { count: notifCount }) : trText(lang, 'ui.notifications')}
-                    aria-haspopup="true"
-                    aria-expanded={notifOpen}
-                  >
-                    <BellSolidIcon size={24} aria-hidden="true" />
-                    {notifBadgeText && <span className="mobile-bell-badge" aria-hidden="true">{notifBadgeText}</span>}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  className="dropdown-menu dropdown-menu--notif"
-                  align="end"
-                  sideOffset={8}
-                  collisionPadding={16}
-                  avoidCollisions
-                >
-                  <DropdownMenuLabel className="dropdown-header">
-                    {trText(lang, 'ui.notifications')}
-                  </DropdownMenuLabel>
-                  {notifications.length === 0 && (
-                    <DropdownMenuItem className="dropdown-item" style={{ cursor: 'default', color: 'var(--text-muted)' }}>
-                      {trText(lang, 'ui.all_clear_no_alerts')}
-                    </DropdownMenuItem>
+              </div>
+            ) : (
+              <>
+                {activeTab === 'dashboard' ? (
+                  <>
+                    <span className="mobile-brand-full"><FinanceProLogo variant="full" size={32} /></span>
+                    <span className="mobile-brand-icon"><FinanceProLogo variant="icon" size={32} /></span>
+                  </>
+                ) : (
+                  <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
+                )}
+                <div className="mobile-topbar-actions">
+                  {effectiveRole !== 'customer' && (
+                    <div className="mobile-topbar-search">
+                      <GlobalSearch
+                        lang={lang}
+                        canLoans={can('loans', 'view')}
+                        canCustomers={can('customers', 'view')}
+                        resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+                        mobileTriggerRefProp={mobileSearchTriggerRef}
+                        onSelectCustomer={(c) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(c.full_name || '');
+                          setActiveTab('customers');
+                        }}
+                        onSelectLoan={(l) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(l.loan_number || '');
+                          setLoanJumpId(l.id);
+                          setActiveTab('loans');
+                        }}
+                        onSeeAllCustomers={(q) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(q);
+                          setActiveTab('customers');
+                        }}
+                        onSeeAllLoans={(q) => {
+                          skipSearchResetRef.current = true;
+                          setMobileSearch(q);
+                          setActiveTab('loans');
+                        }}
+                      />
+                    </div>
                   )}
-                  {notifications.map((n) => (
-                    <DropdownMenuItem
-                      key={n.id}
-                      className="dropdown-item"
-                      style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2, cursor: 'default' }}
-                    >
-                      <div className="row row-gap-2">
-                        <span
-                          className="chart-legend-dot"
-                          style={{
-                            background:
-                              n.tone === 'danger'
-                                ? 'var(--danger)'
-                                : n.tone === 'warning'
-                                  ? 'var(--warning)'
-                                  : 'var(--primary)',
-                          }}
-                        />
-                        <span className="font-semibold text-sm tamil-text">{n.title}</span>
-                      </div>
-                      <span className="text-sm" style={{ color: 'var(--text-muted)', paddingLeft: 17 }}>
-                        {n.desc}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <button
-                type="button"
-                ref={profileButtonRef}
-                className="mobile-icon-btn"
-                onClick={() => setAccountSheetOpen(true)}
-                aria-label={trText(lang, 'ui.account_menu')}
-                aria-haspopup="dialog"
-                aria-expanded={accountSheetOpen}
-                title={user.name}
-              >
-                <UserIcon size={24} aria-hidden="true" />
-              </button>
-            </div>
+                  {mobileBellMenu}
+                  {mobileProfileChip}
+                </div>
+              </>
+            )}
           </>
         ) : (
           <>

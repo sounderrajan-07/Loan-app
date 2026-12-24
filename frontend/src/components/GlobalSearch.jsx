@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { apiFetch, isAbortError } from '../api/client';
 import { ArrowLeft, Search, X } from 'lucide-react';
 import { isTamil, trText } from '../i18n/translations';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 function formatInr(amount) {
   const num = Number(amount);
@@ -44,6 +45,7 @@ export default function GlobalSearch({
   onSeeAllLoans,
   mobileTriggerRefProp = null,
 }) {
+  const isSmallMobile = useMediaQuery('(max-width: 767px)');
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -553,7 +555,7 @@ export default function GlobalSearch({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder={trText(lang, 'ui.search_placeholder')}
+                placeholder={trText(lang, isSmallMobile ? 'ui.search_placeholder_mobile' : 'ui.search_placeholder')}
                 aria-label={trText(lang, 'ui.search')}
                 aria-expanded={showPanel}
                 aria-controls={`${listboxId}-mobile`}
