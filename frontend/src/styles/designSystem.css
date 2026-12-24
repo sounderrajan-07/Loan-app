@@ -7180,10 +7180,13 @@ html, body {
   .public-header .public-menu-btn::after { content: ''; position: absolute; inset: -2px; }
 }
 /* Mobile menu sheet (FpSheet/Vaul): 48px link rows, full-width CTAs, safe areas. */
-.public-mobile-sheet { max-height: 85dvh; overflow-y: auto; padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+.public-mobile-sheet { height: auto; max-height: 85dvh; overflow-y: auto; padding: 4px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.public-mobile-sheet > div:first-of-type { margin-top: 6px; }
 .public-mobile-menu-panel { display: flex; flex-direction: column; }
-.public-mobile-menu-panel .public-mobile-menu a { min-height: 48px; display: flex; align-items: center; }
-.public-mobile-menu-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.public-mobile-menu-panel .public-mobile-menu { padding: 0; gap: 0; }
+.public-mobile-menu-panel .public-mobile-drawer-head { padding-bottom: 8px; margin-bottom: 4px; }
+.public-mobile-menu-panel .public-mobile-menu a { min-height: 48px; display: flex; align-items: center; padding: 8px 4px; }
+.public-mobile-menu-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 .public-mobile-menu-actions .btn { width: 100%; min-height: 48px; justify-content: center; }
 
 /* Rich landing footer: explicit layout and link rhythm, scoped away from public subpages. */
