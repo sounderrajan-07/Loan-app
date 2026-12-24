@@ -50,6 +50,17 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('proxyReq', (proxyReq, req) => {
+            const origin = req.headers.origin || '';
+            const isDevOrigin =
+              /^http:\/\/(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3}(:\d+)?$/i.test(origin) ||
+              /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(origin);
+            if (isDevOrigin) {
+              proxyReq.setHeader('origin', 'http://localhost:5173');
+            }
+          });
+        },
       },
     },
   },
