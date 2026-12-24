@@ -21,6 +21,7 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 import { ScreenHeader } from './ScreenHeader';
 import LoanDetailHeader from './LoanDetailHeader';
+import LoanListCard from './LoanListCard';
 
 const PAGE_SIZE = 8;
 
@@ -300,82 +301,20 @@ export default function LoansView({
               <EmptyState icon={Inbox} title={trText(lang, 'ui.no_loans_match_the_filter')} />
             </Card>
           ) : (
-            visibleLoans.map((l) => {
-              const isSelected = selectedLoanId === l.id;
-              return (
-                <div
-                  key={l.id}
-                  className={`loan-card ${isSelected ? 'selected' : ''}`}
-                >
-                  <button
-                    type="button"
-                    className="loan-card-main"
-                    aria-pressed={isSelected}
-                    onClick={() => handleSelectLoan(l.id)}
-                  >
-                    <span className="row row-between items-start gap-2">
-                      <span style={{ minWidth: 0, textAlign: 'left' }}>
-                        <span className="cell-strong text-md tamil-text" style={{ display: 'block', overflowWrap: 'anywhere' }}>{l.customer_name}</span>
-                        <span className="cell-sub block">
-                          {l.loan_number}
-                          {l.customer_phone ? ` • ${l.customer_phone}` : ''}
-                        </span>
-                      </span>
-                      <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
-                    </span>
-
-                    <span className="row row-wrap gap-2">
-                      <span className="chip">{formatLoanType(l.loan_type, lang)}</span>
-                      <span className="chip tabular">
-                        {l.interest_rate}% {l.rate_period === 'monthly' ? trText(lang, 'ui.per_month') : trText(lang, 'ui.per_annum')}
-                      </span>
-                      <span className="chip tabular">EMI {formatINR(l.emi_amount)}</span>
-                    </span>
-                  </button>
-
-                  <div
-                    className="row row-between row-wrap row-gap-2"
-                    style={{
-                      paddingTop: 10,
-                      borderTop: '1px solid var(--border-inner)',
-                    }}
-                  >
-                    <button
-                      type="button"
-                      className="loan-card-outstanding"
-                      aria-pressed={isSelected}
-                      onClick={() => handleSelectLoan(l.id)}
-                    >
-                      <span className="text-xs muted block">{trText(lang, 'ui.total_outstanding')}</span>
-                      <Money amount={l.total_outstanding} status={l.status} className="font-bold text-lg" />
-                    </button>
-                    <div className="row row-gap-2">
-                      {l.status !== 'closed' && can('payments', 'create') && (
-                        <Button
-                          type="button"
-                          className="btn btn-sm btn-primary"
-                          onClick={() => onOpenRecordPayment(l.id)}
-                        >
-                          <IndianRupee size={14} />
-                          <span>{trText(lang, 'ui.collect')}</span>
-                        </Button>
-                      )}
-                      {l.status !== 'closed' && can('communications', 'create') && (
-                        <Button
-                          type="button"
-                          className="btn btn-sm btn-secondary"
-                          onClick={() => onOpenQuickReminder(l.id)}
-                          aria-label={trText(lang, 'ui.remind')}
-                          title={trText(lang, 'ui.send_reminder')}
-                        >
-                          <MessageSquare size={14} />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })
+            visibleLoans.map((l) => (
+              <LoanListCard
+                key={l.id}
+                loan={l}
+                lang={lang}
+                isSelected={selectedLoanId === l.id}
+                statusLabel={t.status[l.status] || l.status}
+                canCollect={can('payments', 'create')}
+                canMessage={can('communications', 'create')}
+                onSelect={handleSelectLoan}
+                onCollect={onOpenRecordPayment}
+                onMessage={onOpenQuickReminder}
+              />
+            ))
           )}
 
           {!loading && loans.length > 0 && (
