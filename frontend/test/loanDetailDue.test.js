@@ -70,13 +70,22 @@ test('loan header strings exist in English and Tamil', () => {
     'loan_overdue_by_days_x',
     'loan_overdue_by_day',
     'loan_next_emi_x_on_date',
+    'loan_next_emi_label',
+    'loan_next_emi_value_x_on_date',
   ];
   for (const key of keys) {
     assert.ok(translations.en.ui[key], `en.ui.${key} missing`);
     assert.ok(translations.ta.ui[key], `ta.ui.${key} missing`);
+    for (const sep of ['·', '|', '•']) {
+      assert.ok(!translations.en.ui[key].includes(sep), `en.ui.${key} contains separator ${sep}`);
+      assert.ok(!translations.ta.ui[key].includes(sep), `ta.ui.${key} contains separator ${sep}`);
+    }
   }
   // Sentence case for the primary action in the header.
   assert.equal(translations.en.ui.loan_record_payment, 'Record payment');
+  assert.equal(translations.en.ui.loan_next_emi_label, 'Next EMI');
+  assert.match(translations.en.ui.loan_next_emi_value_x_on_date, /\{amount\}.*\{date\}|\{date\}.*\{amount\}/);
+  assert.match(translations.ta.ui.loan_next_emi_value_x_on_date, /\{amount\}.*\{date\}|\{date\}.*\{amount\}/);
   assert.match(translations.en.ui.loan_next_emi_x_on_date, /\{amount\}.*\{date\}|\{date\}.*\{amount\}/);
   assert.match(translations.ta.ui.loan_overdue_by_days_x, /\{days\}/);
 });

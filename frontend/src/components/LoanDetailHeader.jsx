@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { Calendar, Check, Copy, Lock, MoreHorizontal, Phone } from 'lucide-react';
 import { Button } from './ui/button';
 import {
   DropdownMenu,
@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { Money } from './ui/primitives';
-import { Check, Copy, Lock } from './icons';
 import { formatINR, formatLoanType, trFormat, trText } from '../i18n/translations';
 import { getLoanDueLine, parseLocalDate } from './loanDetailDue';
 
@@ -108,21 +107,22 @@ export default function LoanDetailHeader({
     ? `tel:${String(loan.customer_phone).replace(/[\s()-]/g, '')}`
     : null;
 
-  /* Time-critical line computed client-side from the schedule the caller
-     already fetched; closed loans never show one. */
+  /* Time-critical Row C computed client-side from the schedule already
+     fetched; closed loans (or no unpaid row) render no Row C. */
   const dueLine = getLoanDueLine(schedule, loan.status);
-  let dueLineText = null;
-  if (dueLine?.kind === 'overdue') {
-    dueLineText =
-      dueLine.days === 1
-        ? trText(lang, 'ui.loan_overdue_by_day')
-        : trFormat(lang, 'ui.loan_overdue_by_days_x', { days: dueLine.days });
-  } else if (dueLine?.kind === 'next') {
-    dueLineText = trFormat(lang, 'ui.loan_next_emi_x_on_date', {
-      amount: dueLine.amount != null ? formatINR(dueLine.amount) : '—',
-      date: formatLoanDate(dueLine.date, lang) || '',
-    });
-  }
+  const dueIsOverdue = dueLine?.kind === 'overdue';
+  const dueIsNext = dueLine?.kind === 'next';
+  const overdueText = dueIsOverdue
+    ? dueLine.days === 1
+      ? trText(lang, 'ui.loan_overdue_by_day')
+      : trFormat(lang, 'ui.loan_overdue_by_days_x', { days: dueLine.days })
+    : null;
+  const nextEmiValueText = dueIsNext
+    ? trFormat(lang, 'ui.loan_next_emi_value_x_on_date', {
+        amount: dueLine.amount != null ? formatINR(dueLine.amount) : '—',
+        date: formatLoanDate(dueLine.date, lang) || '',
+      })
+    : null;
 
   /* The status badge sits inside the heading, bound to the last word of the
      borrower's name, so it can never be orphaned on a line of its own. */
@@ -165,65 +165,77 @@ export default function LoanDetailHeader({
             ) : null}
           </div>
 
-          {/* Meta list: items never break in the middle, only between items */}
-          <ul className={`loan-detail-meta${taCls}`}>
-            <li className="loan-detail-meta-item">
-              <span className="tabular">{loan.loan_number}</span>
-              <button
-                type="button"
-                className="loan-detail-copy-btn"
-                onClick={handleCopyLoanNumber}
-                aria-label={copyLabel}
-                title={copyLabel}
-              >
-                {copied ? (
-                  <Check size={13} aria-hidden="true" />
-                ) : (
-                  <Copy size={13} aria-hidden="true" />
-                )}
-              </button>
-              <span className="sr-only" role="status" aria-live="polite">
-                {copied ? trText(lang, 'ui.loan_copied') : ''}
-              </span>
-            </li>
-            {loan.loan_type ? (
-              <li className="loan-detail-meta-item">{formatLoanType(loan.loan_type, lang)}</li>
-            ) : null}
-            {phoneHref ? (
-              <li className="loan-detail-meta-item">
-                <a className="loan-detail-phone tabular" href={phoneHref}>
-                  {loan.customer_phone}
-                </a>
-              </li>
-            ) : null}
-            {disbursedText ? (
-              <li className="loan-detail-meta-item">
-                {trFormat(lang, 'ui.loan_disbursed_on_x', { date: disbursedText })}
-              </li>
-            ) : null}
-            {termsLocked ? (
-              <li className="loan-detail-meta-item">
-                <span
-                  className="loan-detail-locked"
-                  tabIndex={0}
-                  title={trText(lang, 'ui.loan_terms_locked_hint')}
-                  aria-label={`${trText(lang, 'ui.loan_terms_locked_short')}. ${trText(lang, 'ui.loan_terms_locked_hint')}`}
+          {/* Meta area: exactly three rows (A, B, C), spacing only, no separators */}
+          <div className={`loan-detail-meta-area${taCls}`}>
+            {/* Row A: loan number + copy button, then loan type (no other icons) */}
+            <ul className="loan-detail-meta-row loan-detail-meta-row-a">
+              <li className="loan-detail-meta-item loan-detail-meta-num">
+                <span className="tabular">{loan.loan_number}</span>
+                <button
+                  type="button"
+                  className="loan-detail-copy-btn"
+                  onClick={handleCopyLoanNumber}
+                  aria-label={copyLabel}
+                  title={copyLabel}
                 >
-                  <Lock size={12} aria-hidden="true" />
-                  {trText(lang, 'ui.loan_terms_locked_short')}
+                  {copied ? (
+                    <Check size={14} strokeWidth={1.75} fill="none" aria-hidden="true" />
+                  ) : (
+                    <Copy size={14} strokeWidth={1.75} fill="none" aria-hidden="true" />
+                  )}
+                </button>
+                <span className="sr-only" role="status" aria-live="polite">
+                  {copied ? trText(lang, 'ui.loan_copied') : ''}
                 </span>
               </li>
-            ) : null}
-          </ul>
+              {loan.loan_type ? (
+                <li className="loan-detail-meta-item">{formatLoanType(loan.loan_type, lang)}</li>
+              ) : null}
+            </ul>
 
-          {/* Time-critical line: overdue days in red, else the next EMI */}
-          {dueLineText ? (
-            <p
-              className={`loan-detail-dueline${dueLine.kind === 'overdue' ? ' is-overdue' : ''}${taCls}`}
-            >
-              {dueLineText}
-            </p>
-          ) : null}
+            {/* Row B: phone (tel:), disbursed date, terms locked — every item has a 14px muted icon */}
+            {(phoneHref || disbursedText || termsLocked) ? (
+              <ul className="loan-detail-meta-row loan-detail-meta-row-b">
+                {phoneHref ? (
+                  <li className="loan-detail-meta-item">
+                    <Phone size={14} strokeWidth={1.75} fill="none" className="loan-detail-meta-icon" aria-hidden="true" />
+                    <a className="loan-detail-phone tabular" href={phoneHref}>
+                      {loan.customer_phone}
+                    </a>
+                  </li>
+                ) : null}
+                {disbursedText ? (
+                  <li className="loan-detail-meta-item">
+                    <Calendar size={14} strokeWidth={1.75} fill="none" className="loan-detail-meta-icon" aria-hidden="true" />
+                    <span>{trFormat(lang, 'ui.loan_disbursed_on_x', { date: disbursedText })}</span>
+                  </li>
+                ) : null}
+                {termsLocked ? (
+                  <li className="loan-detail-meta-item">
+                    <span
+                      className="loan-detail-locked"
+                      tabIndex={0}
+                      title={trText(lang, 'ui.loan_terms_locked_hint')}
+                      aria-label={`${trText(lang, 'ui.loan_terms_locked_short')}. ${trText(lang, 'ui.loan_terms_locked_hint')}`}
+                    >
+                      <Lock size={14} strokeWidth={1.75} fill="none" className="loan-detail-meta-icon" aria-hidden="true" />
+                      <span>{trText(lang, 'ui.loan_terms_locked_short')}</span>
+                    </span>
+                  </li>
+                ) : null}
+              </ul>
+            ) : null}
+
+            {/* Row C: time-critical due line (absent on closed loans) */}
+            {dueIsOverdue ? (
+              <p className="loan-detail-dueline is-overdue">{overdueText}</p>
+            ) : dueIsNext ? (
+              <p className="loan-detail-dueline">
+                <span className="loan-detail-dueline-label">{trText(lang, 'ui.loan_next_emi_label')}</span>
+                <span className="loan-detail-dueline-value tabular">{nextEmiValueText}</span>
+              </p>
+            ) : null}
+          </div>
 
           {/* Actions render only when permitted — absent from the DOM (and
               leaving no gap) for read-only roles. */}
