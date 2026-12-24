@@ -1,10 +1,10 @@
--- Customer Self-Login, Multi-Lender Discovery, and Loan Request Marketplace
+-- Customer Self-Login (Email + Password), Multi-Lender Discovery, and Loan Request Marketplace
 
 CREATE TABLE IF NOT EXISTS customer_accounts (
   id SERIAL PRIMARY KEY,
   full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
   phone TEXT NOT NULL UNIQUE,
-  email TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   city TEXT,
   area TEXT,
@@ -19,27 +19,15 @@ CREATE TABLE IF NOT EXISTS customer_org_links (
   customer_account_id INTEGER NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
   organization_id INTEGER NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-  link_method TEXT NOT NULL CHECK (link_method IN ('claim_code', 'request_approved')),
-  verified_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (customer_account_id, organization_id),
   UNIQUE (organization_id, customer_id)
-);
-
-CREATE TABLE IF NOT EXISTS customer_claim_codes (
-  id SERIAL PRIMARY KEY,
-  organization_id INTEGER NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
-  customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
-  code_hash TEXT NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  used_at TIMESTAMPTZ,
-  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS lender_directory_profiles (
   id SERIAL PRIMARY KEY,
   organization_id INTEGER NOT NULL UNIQUE REFERENCES organizations(id) ON DELETE CASCADE,
-  is_listed BOOLEAN NOT NULL DEFAULT false,
+  is_listed BOOLEAN NOT NULL DEFAULT true,
   is_verified BOOLEAN NOT NULL DEFAULT false,
   display_name TEXT NOT NULL,
   area TEXT,
@@ -65,6 +53,8 @@ CREATE TABLE IF NOT EXISTS loan_requests (
   tenure_months INTEGER NOT NULL CHECK (tenure_months > 0),
   loan_type TEXT NOT NULL,
   purpose TEXT,
+  monthly_income NUMERIC(14,2) CHECK (monthly_income IS NULL OR monthly_income >= 0),
+  employment_type TEXT,
   customer_city TEXT,
   customer_area TEXT,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'cancelled')),
@@ -73,6 +63,16 @@ CREATE TABLE IF NOT EXISTS loan_requests (
   converted_loan_id INTEGER REFERENCES loans(id) ON DELETE SET NULL,
   reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
   reviewed_at TIMESTAMPTZ,
+  disbursed_amount NUMERIC(14,2) CHECK (disbursed_amount IS NULL OR disbursed_amount > 0),
+  disbursement_mode TEXT CHECK (disbursement_mode IS NULL OR disbursement_mode IN ('upi', 'cash')),
+  utr_ref TEXT,
+  handover_note TEXT,
+  proof_file_name TEXT,
+  proof_mime_type TEXT,
+  disbursed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  disbursed_at TIMESTAMPTZ,
+  handover_status TEXT NOT NULL DEFAULT 'not_disbursed' CHECK (handover_status IN ('not_disbursed', 'pending_confirmation', 'confirmed')),
+  customer_confirmed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -95,5 +95,6 @@ CREATE INDEX IF NOT EXISTS idx_loan_requests_org_status
 CREATE INDEX IF NOT EXISTS idx_loan_requests_account
   ON loan_requests (customer_account_id, created_at DESC);
 
-CREATE INDEX IF NOT EXISTS idx_customer_claim_codes_lookup
-  ON customer_claim_codes (customer_id, used_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_loan_requests_unique_pending
+  ON loan_requests (customer_account_id, organization_id, LOWER(loan_type))
+  WHERE status = 'pending';

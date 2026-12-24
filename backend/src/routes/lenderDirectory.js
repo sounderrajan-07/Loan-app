@@ -32,7 +32,15 @@ router.get('/me', authenticateToken, async (req, res) => {
       [orgId]
     );
     if (rows.length === 0) {
-      return res.json({ is_listed: false, organization_id: orgId });
+      return res.json({
+        organization_id: orgId,
+        is_listed: true,
+        display_name: '',
+        city: '',
+        area: '',
+        pincode: '',
+        loan_types: [],
+      });
     }
     return res.json(rows[0]);
   } catch (err) {
@@ -132,7 +140,7 @@ router.put('/me', authenticateToken, async (req, res) => {
     const cleanRateNote =
       typeof indicative_rate_note === 'string' && indicative_rate_note.trim() ? indicative_rate_note.trim() : null;
     const cleanHours = typeof working_hours === 'string' && working_hours.trim() ? working_hours.trim() : null;
-    const listedBool = Boolean(is_listed);
+    const listedBool = is_listed === undefined ? true : Boolean(is_listed);
 
     const { rows } = await query(
       `INSERT INTO lender_directory_profiles

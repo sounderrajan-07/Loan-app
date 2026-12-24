@@ -35,6 +35,8 @@ export default function LoansView({
   jumpLoanId,
   mobileDetailOpen: controlledMobileDetailOpen,
   onMobileDetailOpenChange,
+  createLoanPrefill = null,
+  onConsumeLoanPrefill,
 }) {
   const { can, user } = useWorkspace();
   const t = translations[lang];
@@ -74,6 +76,12 @@ export default function LoansView({
   const listPaneRef = useRef(null);
   const detailPaneRef = useRef(null);
   const savedMobileScrollRef = useRef(0);
+
+  useEffect(() => {
+    if (!createLoanPrefill) return;
+    onOpenCreateLoan?.(createLoanPrefill);
+    onConsumeLoanPrefill?.();
+  }, [createLoanPrefill, onOpenCreateLoan, onConsumeLoanPrefill]);
 
   useEffect(() => {
     const controller = new AbortController();

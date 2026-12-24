@@ -45,7 +45,6 @@ import { ThemeToggle, useTheme } from './context/ThemeContext';
 import AuthScreen from './components/AuthScreen';
 import FinanceProLogo from './components/FinanceProLogo';
 import CustomerPortalView from './components/CustomerPortalView';
-import BorrowerPortalView from './components/BorrowerPortalView';
 import LoanRequestsView from './components/LoanRequestsView';
 import DashboardView from './components/DashboardView';
 import LoansView from './components/LoansView';
@@ -89,7 +88,7 @@ const ROLE_NAV_ALLOWLIST = {
   business_owner: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches', 'audit', 'settings'],
   branch_manager: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches'],
   loan_officer: ['dashboard', 'customers', 'loans', 'calculator', 'loan_requests'],
-  collection_agent: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'communications'],
+  collection_agent: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'communications', 'loan_requests'],
   auditor: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'reports', 'audit'],
 };
 
@@ -167,7 +166,8 @@ export default function App() {
       return null;
     }
   });
-  const [createLoanInitialCustomerId, setCreateLoanInitialCustomerId] = useState(null);
+  const [pendingLoanPrefill, setPendingLoanPrefill] = useState(null);
+  const [modalLoanPrefill, setModalLoanPrefill] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isSmallMobile, setIsSmallMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false));
@@ -950,11 +950,10 @@ export default function App() {
     return <PublicLayout lang={lang} setLang={setLang}><NotFoundPage lang={lang} /></PublicLayout>;
   }
 
-  if (routePath === '/borrower/portal' && borrowerSession?.token) {
+  if (borrowerSession?.token) {
     return (
-      <BorrowerPortalView
-        token={borrowerSession.token}
-        borrower={borrowerSession.borrower}
+      <CustomerPortalView
+        borrowerSession={borrowerSession}
         lang={lang}
         setLang={setLang}
         onSignOut={() => {
@@ -964,7 +963,7 @@ export default function App() {
           } catch {
             // ignore
           }
-          navigate('/borrower/login');
+          navigate('/customer/login');
         }}
       />
     );
@@ -993,8 +992,8 @@ export default function App() {
       <AuthScreen
         lang={lang}
         setLang={setLang}
-        initialMode={routePath === '/staff/login' || routePath === '/login' ? 'staff' : routePath === '/borrower/login' ? 'borrower' : 'customer'}
-        onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : mode === 'borrower' ? '/borrower/login' : '/customer/login')}
+        initialMode={routePath === '/staff/login' || routePath === '/login' ? 'staff' : 'customer'}
+        onModeChange={(mode) => navigate(mode === 'staff' ? '/staff/login' : '/customer/login')}
         onAuthenticated={async (_u, engine) => {
           if (engine) setDbEngine(engine);
           await refreshWorkspace();
@@ -1743,7 +1742,10 @@ export default function App() {
               <LoansView
                 lang={lang}
                 refreshKey={refreshKey}
-                onOpenCreateLoan={() => setShowCreateLoan(true)}
+                onOpenCreateLoan={(prefillArg) => {
+                  setModalLoanPrefill(prefillArg && typeof prefillArg === 'object' ? prefillArg : null);
+                  setShowCreateLoan(true);
+                }}
                 onOpenRecordPayment={handleOpenRecordPayment}
                 onOpenQuickReminder={handleOpenQuickReminder}
                 searchQuery={mobileSearch}
@@ -1751,6 +1753,8 @@ export default function App() {
                 jumpLoanId={loanJumpId}
                 mobileDetailOpen={loanDetailMobile}
                 onMobileDetailOpenChange={setLoanDetailMobile}
+                createLoanPrefill={pendingLoanPrefill}
+                onConsumeLoanPrefill={() => setPendingLoanPrefill(null)}
               />
             </RequirePermission>
           )}
@@ -1811,11 +1815,10 @@ export default function App() {
             <RequirePermission module="loans" action="view" checkModule={false} lang={lang}>
               <LoanRequestsView
                 lang={lang}
-                onCreateLoanForCustomer={(customerId) => {
-                  setCreateLoanInitialCustomerId(customerId);
-                  setShowCreateLoan(true);
+                onCreateLoanFromRequest={(prefill) => {
+                  setPendingLoanPrefill(prefill);
+                  setActiveTab('loans');
                 }}
-                onOpenCustomers={() => setActiveTab('customers')}
               />
             </RequirePermission>
           )}
@@ -1869,10 +1872,10 @@ export default function App() {
       {showCreateLoan && can('loans', 'create') && (
         <CreateLoanModal
           lang={lang}
-          initialCustomerId={createLoanInitialCustomerId}
+          prefill={modalLoanPrefill}
           onClose={() => {
             setShowCreateLoan(false);
-            setCreateLoanInitialCustomerId(null);
+            setModalLoanPrefill(null);
           }}
           onCreated={triggerRefresh}
         />

@@ -9,6 +9,13 @@ const router = express.Router();
 
 const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 20 });
 
+export function normalizeEmail(raw) {
+  if (typeof raw !== 'string') return null;
+  const clean = raw.trim().toLowerCase();
+  if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return null;
+  return clean;
+}
+
 export function normalizePhone(raw) {
   if (typeof raw !== 'string' && typeof raw !== 'number') return null;
   let digits = String(raw).trim().replace(/[\s\-()]/g, '');
@@ -22,8 +29,8 @@ function sanitizeBorrower(row) {
   return {
     id: row.id,
     full_name: row.full_name,
+    email: row.email,
     phone: row.phone,
-    email: row.email ?? null,
     city: row.city ?? null,
     area: row.area ?? null,
     pincode: row.pincode ?? null,
@@ -33,11 +40,16 @@ function sanitizeBorrower(row) {
 // POST /api/borrower-auth/register
 router.post('/register', authLimiter, async (req, res) => {
   try {
-    const { full_name, phone, email, password, city, area, pincode } = req.body || {};
+    const { full_name, email, phone, password, city, area, pincode } = req.body || {};
 
     const cleanName = typeof full_name === 'string' ? full_name.trim() : '';
     if (!cleanName) {
       return res.status(400).json({ error: 'Full name is required' });
+    }
+
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedEmail) {
+      return res.status(400).json({ error: 'Valid email address is required' });
     }
 
     const normalizedPhone = normalizePhone(phone);
@@ -49,14 +61,6 @@ router.post('/register', authLimiter, async (req, res) => {
       return res.status(400).json({ error: 'Password must be at least 8 characters' });
     }
 
-    let cleanEmail = null;
-    if (email !== undefined && email !== null && String(email).trim() !== '') {
-      cleanEmail = String(email).trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        return res.status(400).json({ error: 'Invalid email address' });
-      }
-    }
-
     const cleanCity = typeof city === 'string' && city.trim() ? city.trim() : null;
     const cleanArea = typeof area === 'string' && area.trim() ? area.trim() : null;
     const cleanPincode = typeof pincode === 'string' && pincode.trim() ? pincode.trim() : null;
@@ -64,10 +68,10 @@ router.post('/register', authLimiter, async (req, res) => {
     const passwordHash = await bcrypt.hash(password, 10);
 
     const { rows } = await query(
-      `INSERT INTO customer_accounts (full_name, phone, email, password_hash, city, area, pincode)
+      `INSERT INTO customer_accounts (full_name, email, phone, password_hash, city, area, pincode)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING id, full_name, phone, email, city, area, pincode`,
-      [cleanName, normalizedPhone, cleanEmail, passwordHash, cleanCity, cleanArea, cleanPincode]
+       RETURNING id, full_name, email, phone, city, area, pincode`,
+      [cleanName, normalizedEmail, normalizedPhone, passwordHash, cleanCity, cleanArea, cleanPincode]
     );
 
     const borrower = sanitizeBorrower(rows[0]);
@@ -75,7 +79,7 @@ router.post('/register', authLimiter, async (req, res) => {
     return res.status(201).json({ token, borrower });
   } catch (err) {
     if (err?.code === '23505' || /unique constraint/i.test(String(err?.message || ''))) {
-      return res.status(409).json({ error: 'An account with this mobile number or email already exists' });
+      return res.status(409).json({ error: 'An account with this email or mobile number already exists' });
     }
     return sendServerError(res, err, 'borrowerAuth.register');
   }
@@ -84,30 +88,26 @@ router.post('/register', authLimiter, async (req, res) => {
 // POST /api/borrower-auth/login
 router.post('/login', authLimiter, async (req, res) => {
   try {
-    const { phone, password } = req.body || {};
-    const normalizedPhone = normalizePhone(phone);
-    if (!normalizedPhone || typeof password !== 'string' || !password) {
-      return res.status(401).json({ error: 'Invalid mobile number or password' });
+    const { email, password } = req.body || {};
+    const normalizedEmail = normalizeEmail(email);
+    if (!normalizedEmail || typeof password !== 'string' || !password) {
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const { rows } = await query(
-      `SELECT id, full_name, phone, email, password_hash, city, area, pincode, is_active
+      `SELECT id, full_name, email, phone, password_hash, city, area, pincode, is_active
        FROM customer_accounts
-       WHERE phone = $1`,
-      [normalizedPhone]
+       WHERE email = $1`,
+      [normalizedEmail]
     );
     const account = rows[0];
     if (!account) {
-      return res.status(401).json({ error: 'Invalid mobile number or password' });
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const passwordOk = await bcrypt.compare(password, account.password_hash);
-    if (!passwordOk) {
-      return res.status(401).json({ error: 'Invalid mobile number or password' });
-    }
-
-    if (account.is_active !== true) {
-      return res.status(401).json({ error: 'Invalid mobile number or password' });
+    if (!passwordOk || account.is_active !== true) {
+      return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const borrower = sanitizeBorrower(account);

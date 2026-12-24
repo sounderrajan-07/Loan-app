@@ -87,10 +87,10 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
   const [loanPrefix, setLoanPrefix] = useState(organization?.settings?.loan_prefix || '');
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Public Lender Directory (opt-in)
+  // Public Lender Directory (opt-in, default ON)
   const DIR_LOAN_TYPES = ['Personal Loan', 'Business Loan', 'Gold Loan', 'Vehicle Loan', 'Home Loan', 'Emergency Loan'];
   const [dirForm, setDirForm] = useState({
-    is_listed: false,
+    is_listed: true,
     is_verified: false,
     display_name: '',
     city: '',

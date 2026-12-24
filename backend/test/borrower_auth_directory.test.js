@@ -71,7 +71,7 @@ async function createOrgWithStaffAndCustomer(orgName, custPhone) {
   return { orgId, user, token, customer: custRes.rows[0] };
 }
 
-describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
+describe('Global Borrower Email+Password Auth & 3-Way JWT Isolation', () => {
   before(async () => {
     await resetDatabaseForTests();
     await new Promise((resolve) => {
@@ -89,15 +89,22 @@ describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
     }
   });
 
-  it('registers, logs in, avoids auto-linking by phone, and rejects duplicates with 409', async () => {
+  it('registers & logs in with Email+Password, avoids auto-linking by phone, and rejects duplicates with 409', async () => {
     const orgA = await createOrgWithStaffAndCustomer('Lender Alpha', '9876501111');
+
+    // Missing email rejected with 400
+    const noEmail = await api('/api/borrower-auth/register', {
+      method: 'POST',
+      body: { full_name: 'Karthik', phone: '9876501111', password: 'Password@123' },
+    });
+    assert.equal(noEmail.status, 400);
 
     const reg = await api('/api/borrower-auth/register', {
       method: 'POST',
       body: {
         full_name: 'Karthik Borrower',
+        email: '  Karthik@Example.com ',
         phone: '+91 98765 01111',
-        email: 'karthik@example.com',
         password: 'Password@123',
         city: 'Chennai',
         area: 'Adyar',
@@ -106,6 +113,7 @@ describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
     });
     assert.equal(reg.status, 201);
     assert.ok(reg.data.token);
+    assert.equal(reg.data.borrower.email, 'karthik@example.com');
     assert.equal(reg.data.borrower.phone, '9876501111');
     assert.equal(reg.data.borrower.password_hash, undefined);
 
@@ -120,27 +128,28 @@ describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
     // Duplicate phone returns 409
     const dupPhone = await api('/api/borrower-auth/register', {
       method: 'POST',
-      body: { full_name: 'Other', phone: '9876501111', password: 'Password@123' },
+      body: { full_name: 'Other', email: 'other@example.com', phone: '9876501111', password: 'Password@123' },
     });
     assert.equal(dupPhone.status, 409);
 
-    // Duplicate email returns 409
+    // Duplicate email (case-insensitive) returns 409
     const dupEmail = await api('/api/borrower-auth/register', {
       method: 'POST',
-      body: { full_name: 'Other', phone: '9876502222', email: 'KARTHIK@example.com', password: 'Password@123' },
+      body: { full_name: 'Other', email: 'KARTHIK@example.com', phone: '9876502222', password: 'Password@123' },
     });
     assert.equal(dupEmail.status, 409);
 
-    // Login succeeds and invalid password returns 401
+    // Wrong password returns 401
     const badLogin = await api('/api/borrower-auth/login', {
       method: 'POST',
-      body: { phone: '9876501111', password: 'WrongPassword' },
+      body: { email: 'karthik@example.com', password: 'WrongPassword' },
     });
     assert.equal(badLogin.status, 401);
 
+    // Valid Email+Password login succeeds
     const okLogin = await api('/api/borrower-auth/login', {
       method: 'POST',
-      body: { phone: '9876501111', password: 'Password@123' },
+      body: { email: 'KARTHIK@example.com', password: 'Password@123' },
     });
     assert.equal(okLogin.status, 200);
     assert.ok(okLogin.data.token);
@@ -149,17 +158,15 @@ describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
     assert.equal(me.status, 200);
     assert.equal(me.data.borrower.id, reg.data.borrower.id);
     assert.equal(me.data.borrower.password_hash, undefined);
-
-    // Keep orgA referenced cleanly
     assert.ok(orgA.orgId > 0);
   });
 
-  it('enforces strict JWT tokenType isolation across staff, legacy customer, and global_customer routes', async () => {
+  it('enforces strict 3-way JWT tokenType isolation across staff, legacy customer, and global_customer routes', async () => {
     const orgA = await createOrgWithStaffAndCustomer('Isolation Lender', '9876503333');
 
     const reg = await api('/api/borrower-auth/register', {
       method: 'POST',
-      body: { full_name: 'Isolated Borrower', phone: '9876504444', password: 'Password@123' },
+      body: { full_name: 'Isolated Borrower', email: 'isolated@example.com', phone: '9876504444', password: 'Password@123' },
     });
     assert.equal(reg.status, 201);
     const globalToken = reg.data.token;
@@ -176,87 +183,14 @@ describe('Global Borrower Auth, JWT Isolation, and Claim Code Linking', () => {
     assert.equal((await api('/api/customers', { token: globalToken })).status, 403);
     assert.equal((await api('/api/portal/me', { token: globalToken })).status, 403);
 
-    // staff token gets 403 on global borrower endpoints
+    // staff token gets 403 on global borrower endpoints & directory search
     assert.equal((await api('/api/borrower-auth/me', { token: orgA.token })).status, 403);
-    assert.equal(
-      (await api('/api/borrower-portal/link-claim-code', {
-        method: 'POST',
-        token: orgA.token,
-        body: { code: 'ABCDEF' },
-      })).status,
-      403
-    );
+    assert.equal((await api('/api/lender-directory/search', { token: orgA.token })).status, 403);
 
     // legacy customer token gets 403 on global borrower & staff endpoints
     assert.equal((await api('/api/borrower-auth/me', { token: legacyCustomerToken })).status, 403);
+    assert.equal((await api('/api/lender-directory/search', { token: legacyCustomerToken })).status, 403);
     assert.equal((await api('/api/loans', { token: legacyCustomerToken })).status, 403);
-  });
-
-  it('generates org-isolated one-time claim codes and links borrower to lender org', async () => {
-    const orgA = await createOrgWithStaffAndCustomer('Kaveri Microfinance', '9876505555');
-    const orgB = await createOrgWithStaffAndCustomer('Vaigai Lending', '9876506666');
-
-    // Org A staff CANNOT generate claim code for Org B's customer (404)
-    const crossOrg = await api(`/api/staff/customers/${orgB.customer.id}/claim-code`, {
-      method: 'POST',
-      token: orgA.token,
-    });
-    assert.equal(crossOrg.status, 404);
-
-    // Org A staff generates claim code 1 then claim code 2 (code 1 must be invalidated)
-    const gen1 = await api(`/api/staff/customers/${orgA.customer.id}/claim-code`, {
-      method: 'POST',
-      token: orgA.token,
-    });
-    assert.equal(gen1.status, 201);
-    assert.match(gen1.data.code, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{6}$/);
-
-    const gen2 = await api(`/api/staff/customers/${orgA.customer.id}/claim-code`, {
-      method: 'POST',
-      token: orgA.token,
-    });
-    assert.equal(gen2.status, 201);
-
-    // Verify plaintext code is NOT stored in DB
-    const pool = await getPool();
-    const codeRows = await pool.query(
-      `SELECT code_hash, used_at FROM customer_claim_codes WHERE customer_id = $1`,
-      [orgA.customer.id]
-    );
-    assert.equal(codeRows.rows.length, 2);
-    assert.ok(codeRows.rows.every((r) => r.code_hash !== gen1.data.code && r.code_hash !== gen2.data.code && r.code_hash.length === 64));
-
-    // Register borrower and try invalidated code 1 -> 400
-    const reg = await api('/api/borrower-auth/register', {
-      method: 'POST',
-      body: { full_name: 'Claim Borrower', phone: '9876507777', password: 'Password@123' },
-    });
-    assert.equal(reg.status, 201);
-
-    const tryOld = await api('/api/borrower-portal/link-claim-code', {
-      method: 'POST',
-      token: reg.data.token,
-      body: { code: gen1.data.code },
-    });
-    assert.equal(tryOld.status, 400);
-
-    // Valid code 2 (lowercase/spaces trimmed) succeeds
-    const tryNew = await api('/api/borrower-portal/link-claim-code', {
-      method: 'POST',
-      token: reg.data.token,
-      body: { code: `  ${gen2.data.code.toLowerCase()}  ` },
-    });
-    assert.equal(tryNew.status, 200);
-    assert.equal(tryNew.data.linked, true);
-    assert.equal(tryNew.data.lender_name, 'Kaveri Microfinance');
-
-    // Reusing code 2 fails (one-time)
-    const reuse = await api('/api/borrower-portal/link-claim-code', {
-      method: 'POST',
-      token: reg.data.token,
-      body: { code: gen2.data.code },
-    });
-    assert.equal(reuse.status, 400);
   });
 
   it('rate limiter blocks excess requests with 429', () => {
