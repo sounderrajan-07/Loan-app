@@ -8795,7 +8795,7 @@ html[lang='ta'] .loan-detail-actions .btn {
    ============================================================================ */
 @media (max-width: 767px) {
   .app-shell:not(.portal-shell) {
-    --fp-subheader-top: calc(52px + env(safe-area-inset-top, 0px));
+    --fp-subheader-top: calc(56px + env(safe-area-inset-top, 0px));
     --mobile-nav-inactive: #6F6F6F;
     --mobile-badge-bg: #B91C1C;
   }
@@ -8816,20 +8816,20 @@ html[lang='ta'] .loan-detail-actions .btn {
     right: 0;
     width: 100%;
     margin: 0;
-    height: calc(52px + env(safe-area-inset-top, 0px));
-    min-height: calc(52px + env(safe-area-inset-top, 0px));
-    padding: env(safe-area-inset-top, 0px) 16px 0;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 14px 0;
     border: none;
+    border-bottom: 1px solid var(--border);
     border-radius: 0;
-    background: transparent;
+    background: var(--fp-frost-chrome-bg);
     box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    backdrop-filter: var(--fp-frost-chrome-blur);
+    -webkit-backdrop-filter: var(--fp-frost-chrome-blur);
     transition: background-color 150ms ease, box-shadow 150ms ease;
     z-index: var(--fp-z-chrome-raised);
   }
   .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
-    background: var(--bg-card);
     box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
   }
   .dark .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
@@ -8850,27 +8850,42 @@ html[lang='ta'] .loan-detail-actions .btn {
   .app-shell:not(.portal-shell) > .main-area > .workspace:not(.workspace-dashboard),
   .app-shell:not(.portal-shell) > .main-area > .workspace-dashboard {
     padding-inline: 16px;
-    padding-top: calc(52px + env(safe-area-inset-top, 0px) + 12px);
+    padding-top: calc(56px + env(safe-area-inset-top, 0px) + 12px);
     padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
 
   .mobile-topbar-title {
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.3;
     color: var(--text-primary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .mobile-topbar-title-skeleton { display: inline-flex; align-items: center; }
-  .mobile-header-back { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+  .mobile-topbar-title--centered {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100% - 190px);
+    text-align: center;
+  }
+  .mobile-topbar-centered {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .mobile-brand-icon { display: inline-flex; flex: 0 0 auto; }
+  .mobile-brand-full { display: none; }
   .mobile-topbar-actions {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex: 0 0 auto;
     margin-inline-start: auto;
   }
@@ -8879,10 +8894,10 @@ html[lang='ta'] .loan-detail-actions .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
     padding: 0;
     border: none;
     border-radius: 12px;
@@ -8891,21 +8906,39 @@ html[lang='ta'] .loan-detail-actions .btn {
     cursor: pointer;
     flex-shrink: 0;
   }
+  .mobile-profile-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .mobile-profile-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .mobile-icon-btn:active { background: rgba(0, 0, 0, 0.06); }
   .dark .mobile-icon-btn:active,
   [data-theme="dark"] .mobile-icon-btn:active { background: rgba(255, 255, 255, 0.08); }
   .mobile-icon-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
   .mobile-topbar-search .topbar-search-desktop { display: none; }
   .mobile-topbar-search .topbar-search-mobile-btn {
-    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    width: 40px; height: 40px; min-width: 40px; min-height: 40px;
     padding: 0; border: none; border-radius: 12px;
     background: transparent; color: var(--text-primary);
   }
   .mobile-topbar-search .topbar-search-mobile-btn:active { background: rgba(0, 0, 0, 0.06); }
   .mobile-topbar-search .topbar-search-mobile-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-  .mobile-topbar-search .topbar-search-mobile-btn svg { width: 24px; height: 24px; }
-  /* On the Dashboard the search lives in the card below the bar instead. */
-  .topbar--mobile[data-dashboard="true"] .mobile-topbar-search .topbar-search-mobile-btn { display: none; }
+  .mobile-topbar-search .topbar-search-mobile-btn svg { width: 20px; height: 20px; }
+  /* Payments has its own inline search pill at the top: no stacked trigger. */
+  .topbar--mobile[data-screen="payments"] .mobile-topbar-search { display: none; }
 
   .mobile-bell-badge {
     position: absolute;
@@ -8953,15 +8986,68 @@ html[lang='ta'] .loan-detail-actions .btn {
     text-overflow: ellipsis;
   }
 
-  /* Dashboard in-page greeting duplicates the top-bar title on mobile:
-     keep it in the accessibility tree, visually hidden below 768px. */
-  .app-shell:not(.portal-shell) .workspace-dashboard .page-header > div:first-child {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  /* Duplicate in-body titles: the sticky bar carries the page title on
+     mobile, so each screen's own <h1> hides (Dashboard greeting stays:
+     its bar shows the brand, not a title). Badge/action rows remain. */
+  .app-shell:not(.portal-shell) .workspace .page-head h1,
+  .app-shell:not(.portal-shell) .workspace .fp-title-row h1,
+  .app-shell:not(.portal-shell) .workspace .sh-collapse-title { display: none; }
+  /* A page-head left with nothing but the hidden title collapses away. */
+  .app-shell:not(.portal-shell) .workspace .page-head:not(:has(.fp-header-badge)):not(:has(button)):not(:has(a)) { display: none; }
+  /* Settings drill-down: the centered in-body header (back + title) is
+     replaced by the centered top bar above. */
+  .app-shell:not(.portal-shell) .workspace .sh-settings-head { display: none; }
+  /* Slim sub-bar spacing under the sticky divider. */
+  .app-shell:not(.portal-shell) .workspace .page-head { margin-bottom: 12px; }
+  /* Preserve header actions on mobile (Customers add, Loans create). */
+  .app-shell:not(.portal-shell) .workspace .page-head .page-head-actions.hide-mobile { display: flex; }
+
+  /* Search pills (Payments sh-search + global search overlay): clean flex
+     geometry, matte surface fill, 16px input (no iOS auto-zoom). */
+  .app-shell:not(.portal-shell) .sh-search {
+    height: 42px;
+    padding: 0 14px;
+    gap: 10px;
+    border-radius: 9999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .app-shell:not(.portal-shell) .sh-search-icon { position: static; flex-shrink: 0; }
+  .app-shell:not(.portal-shell) .sh-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: auto;
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 16px;
+  }
+  .app-shell:not(.portal-shell) .sh-search:focus-within { border-color: var(--primary); }
+  .app-shell:not(.portal-shell) .sh-search-input:focus { border-color: transparent; }
+  .app-shell:not(.portal-shell) .sh-search-input:focus-visible { border-color: transparent; box-shadow: none; }
+  .app-shell:not(.portal-shell) .sh-search-clear { position: static; flex-shrink: 0; }
+  .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 9999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+  }
+  .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap .topbar-search-icon {
+    position: static;
+    transform: none;
+    flex-shrink: 0;
+  }
+  .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap .topbar-search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 16px;
   }
 
   /* Bottom navigation: solid surface token, no frost/blur. */
@@ -9017,4 +9103,25 @@ html[lang='ta'] .loan-detail-actions .btn {
     padding: 6px 12px;
   }
   .mobile-account-settings, .mobile-account-logout { min-height: 48px; }
+}
+
+/* Mobile bar matte fallbacks when frosted blur is unavailable/unwanted. */
+@media (max-width: 767px) {
+  @supports not (backdrop-filter: blur(1px)) {
+    .app-shell:not(.portal-shell) > .topbar.topbar--mobile { background: var(--bg-card); }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .app-shell:not(.portal-shell) > .topbar.topbar--mobile {
+      background: var(--bg-card);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+}
+@media (max-width: 360px) {
+  .app-shell:not(.portal-shell) > .topbar.topbar--mobile { padding-inline: 12px; }
+}
+@media (min-width: 400px) and (max-width: 767px) {
+  .mobile-brand-full { display: inline-flex; flex: 0 0 auto; }
+  .mobile-brand-icon { display: none; }
 }
