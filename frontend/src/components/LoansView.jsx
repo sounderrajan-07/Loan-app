@@ -514,7 +514,7 @@ export default function LoansView({
       {/* Edit Loan / Notes Modal */}
       {editLoanModal && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setEditLoanModal(null); } }} className="modal modal-md">
-          
+
             {(() => {
               const isLocked = ['approved', 'agreement', 'disbursed', 'active', 'closed'].includes(
                 editLoanModal.pipeline_stage || editLoanModal.status
@@ -617,7 +617,7 @@ export default function LoansView({
                 </>
               );
             })()}
-          
+
         </FpDialog>
       )}
     </div>
