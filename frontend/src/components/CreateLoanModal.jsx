@@ -4,15 +4,16 @@ import { X, FileSpreadsheet } from './icons';
 import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 
-export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
+export default function CreateLoanModal({ onClose, onCreated, lang = 'en', initialCustomerId = null, prefill = null }) {
+  const effectiveCustomerId = prefill?.customer_id ?? initialCustomerId;
   const [customers, setCustomers] = useState([]);
-  const [customerId, setCustomerId] = useState('');
-  const [loanType, setLoanType] = useState('Business Working Capital');
-  const [principal, setPrincipal] = useState(200000);
+  const [customerId, setCustomerId] = useState(effectiveCustomerId ? String(effectiveCustomerId) : '');
+  const [loanType, setLoanType] = useState(prefill?.loan_type || 'Business Working Capital');
+  const [principal, setPrincipal] = useState(prefill?.principal ?? 200000);
   const [rate, setRate] = useState(18);
   const [ratePeriod, setRatePeriod] = useState('annual');
   const [interestType, setInterestType] = useState('reducing');
-  const [tenure, setTenure] = useState(12);
+  const [tenure, setTenure] = useState(prefill?.tenure_months ?? 12);
   const [disbursementDate, setDisbursementDate] = useState(new Date().toISOString().slice(0, 10));
   const [collateral, setCollateral] = useState('');
   const [preview, setPreview] = useState(null);
@@ -21,9 +22,13 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
   useEffect(() => {
     fetchAllPages('/customers').then((rows) => {
       setCustomers(rows);
-      if (rows[0]) setCustomerId(String(rows[0].id));
+      if (effectiveCustomerId && rows.some((r) => String(r.id) === String(effectiveCustomerId))) {
+        setCustomerId(String(effectiveCustomerId));
+      } else if (rows[0]) {
+        setCustomerId(String(rows[0].id));
+      }
     });
-  }, []);
+  }, [effectiveCustomerId]);
 
   const selectedCustomer = customers.find((c) => String(c.id) === String(customerId));
   const selectedCustomerLabel = selectedCustomer ? `${selectedCustomer.full_name} (${selectedCustomer.phone})` : undefined;
@@ -49,7 +54,7 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await apiFetch('/loans', {
+      const created = await apiFetch('/loans', {
         method: 'POST',
         body: JSON.stringify({
           customer_id: Number(customerId),
@@ -63,6 +68,13 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en' }) {
           collateral_note: collateral,
         }),
       });
+      const newLoanId = created?.loan?.id || created?.id;
+      if (prefill?.source_request_id && newLoanId) {
+        await apiFetch(`/staff/loan-requests/${prefill.source_request_id}/link-loan`, {
+          method: 'PATCH',
+          body: JSON.stringify({ loan_id: newLoanId }),
+        });
+      }
       onCreated();
       onClose();
     } finally {

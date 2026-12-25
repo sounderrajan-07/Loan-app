@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MoreHorizontal } from 'lucide-react';
+import { toast } from 'sonner';
 import { ScreenHeader } from './ScreenHeader';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
@@ -67,12 +68,26 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
     can('customers', 'delete') &&
     ['super_admin', 'platform_super_admin', 'business_owner'].includes(roleSlug);
 
-  const [portalCreds, setPortalCreds] = useState(null);
-  const [portalBusy, setPortalBusy] = useState(false);
-  const [portalError, setPortalError] = useState('');
-  const [copiedPortalCreds, setCopiedPortalCreds] = useState(false);
+  const [claimCodeInfo, setClaimCodeInfo] = useState(null);
+  const [claimCodeBusy, setClaimCodeBusy] = useState(false);
+  const [copiedClaimCode, setCopiedClaimCode] = useState(false);
   const [kycBusy, setKycBusy] = useState(false);
   const [kycError, setKycError] = useState('');
+
+  async function handleGenerateClaimCode(customerId) {
+    setClaimCodeBusy(true);
+    try {
+      const res = await apiFetch(`/staff/customers/${customerId}/claim-code`, {
+        method: 'POST',
+      });
+      setClaimCodeInfo(res);
+      setCopiedClaimCode(false);
+    } catch (err) {
+      toast.error(err.message || trText(lang, 'ui.portal_code_error'));
+    } finally {
+      setClaimCodeBusy(false);
+    }
+  }
 
   async function handleKycDecision(customerId, status) {
     setKycBusy(true);
@@ -149,23 +164,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
     setDetail(data);
   }
 
-  async function handleProvisionPortal(customerId) {
-    setPortalBusy(true);
-    setPortalError('');
-    try {
-      const res = await apiFetch(`/customers/${customerId}/portal-access`, {
-        method: 'POST',
-      });
-      setPortalCreds(res);
-      setCopiedPortalCreds(false);
-      await openDetail(customerId);
-    } catch (err) {
-      setPortalError(err.message);
-    } finally {
-      setPortalBusy(false);
-    }
-  }
-
   async function handleSaveEditCustomer(e) {
     e.preventDefault();
     if (!editTarget) return;
@@ -233,14 +231,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
           body: JSON.stringify({ reason }),
         });
         if (detail?.customer?.id === customer.id) setDetail(null);
-      } else if (mode === 'portal_disable' || mode === 'portal_enable') {
-        await apiFetch(`/customers/${customer.id}/portal-access/status`, {
-          method: 'PATCH',
-          body: JSON.stringify({ is_active: mode === 'portal_enable', reason }),
-        });
-        if (detail?.customer?.id === customer.id) {
-          await openDetail(customer.id);
-        }
       } else {
         await apiFetch(`/customers/${customer.id}/status`, {
           method: 'PATCH',
@@ -393,7 +383,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
       )}
 
       {/* Customer 360 Ledger Modal — hidden while a child dialog is open so forms never stack */}
-      {detail && !editTarget && !portalCreds && !reasonAction && (
+      {detail && !editTarget && !reasonAction && (
         <FpDialog
           open
           onOpenChange={(open) => { if (!open) { setDetail(null); } }}
@@ -414,7 +404,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               title={trText(lang, 'ui.customer_details')}
               onBack={() => setDetail(null)}
               backLabel={trText(lang, 'ui.close')}
-              action={(canEditCustomer || canDeleteCustomer) ? (
+              action={(canEditCustomer || canDeleteCustomer || canProvisionPortal) ? (
                 <div
                   className="sh-overflow-wrap"
                   ref={detailMenuRef}
@@ -437,6 +427,21 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
                   </button>
                   {detailMenuOpen && (
                     <div className="sh-overflow-menu dropdown-menu" role="menu">
+                      {canProvisionPortal && (
+                        <Button
+                          type="button"
+                          className="btn btn-secondary btn-sm dropdown-item"
+                          style={{ justifyContent: 'flex-start' }}
+                          disabled={claimCodeBusy}
+                          onClick={() => {
+                            setDetailMenuOpen(false);
+                            handleGenerateClaimCode(detail.customer.id);
+                          }}
+                        >
+                          <KeyRound size={14} />
+                          {trText(lang, 'ui.portal_code_action')}
+                        </Button>
+                      )}
                       {canEditCustomer && (
                         <Button
                           type="button"
@@ -634,82 +639,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               </div>
             )}
 
-            {/* Customer Portal Access Section */}
-            {canProvisionPortal && (
-              <div
-                style={{
-                  marginTop: 18,
-                  padding: '14px 16px',
-                  borderRadius: 'var(--radius)',
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-elevated)',
-                }}
-              >
-                <div className="row row-between row-wrap row-gap-2 mb-2">
-                  <div className="row row-gap-2">
-                    <KeyRound size={16} style={{ color: 'var(--primary)' }} />
-                    <strong className="text-md tamil-text">
-                      {trText(lang, 'ui.customer_portal_access')}
-                    </strong>
-                    {detail.portal_account ? (
-                      <span className={`badge badge-dot ${detail.portal_account.is_active ? 'badge-active' : 'badge-overdue'}`}>
-                        {detail.portal_account.is_active
-                          ? (trText(lang, 'ui.active'))
-                          : (trText(lang, 'ui.disabled'))}
-                      </span>
-                    ) : (
-                      <span className="pill-meta">{trText(lang, 'ui.not_enabled')}</span>
-                    )}
-                  </div>
-                  <div className="row row-gap-2 row-wrap">
-                    <Button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      disabled={portalBusy}
-                      onClick={() => handleProvisionPortal(detail.customer.id)}
-                    >
-                      <KeyRound size={13} />
-                      {detail.portal_account
-                        ? (trText(lang, 'ui.reset_temp_password'))
-                        : (trText(lang, 'ui.enable_portal_login'))}
-                    </Button>
-                    {detail.portal_account && (
-                      <Button
-                        type="button"
-                        className="btn btn-sm btn-secondary"
-                        disabled={portalBusy}
-                        onClick={() => {
-                          setReasonAction({
-                            mode: detail.portal_account.is_active ? 'portal_disable' : 'portal_enable',
-                            customer: detail.customer,
-                          });
-                          setDeleteError('');
-                        }}
-                      >
-                        {detail.portal_account.is_active
-                          ? (trText(lang, 'ui.disable_access'))
-                          : (trText(lang, 'ui.re_enable_access'))}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                {portalError && (
-                  <div className="alert alert-danger mt-2">
-                    <AlertTriangle size={14} />
-                    <span>{portalError}</span>
-                  </div>
-                )}
-                {detail.portal_account && (
-                  <div className="text-xs muted">
-                    {trText(lang, 'ui.login_phone')} <strong>{detail.portal_account.login_phone}</strong>
-                    {detail.portal_account.must_change_password && (
-                      <> • {trText(lang, 'ui.pending_first_login_password_change')}</>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          
         </FpDialog>
       )}
 
@@ -810,55 +739,53 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
         </FpDialog>
       )}
 
-      {/* One-Time Temporary Portal Credentials Modal */}
-      {portalCreds && (
-        <FpDialog open onOpenChange={(open) => { if (!open) { setPortalCreds(null); } }} className="modal" style={{ maxWidth: 440 }}>
-          
-            <div className="modal-header">
-              <div>
-                <h2 className="modal-title tamil-text">
-                  {trText(lang, 'ui.customer_portal_credentials')}
-                </h2>
-                <div className="modal-subtitle">
-                  {trText(lang, 'ui.shown_once_share_securely_with_the_customer')}
-                </div>
-              </div>
-              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setPortalCreds(null)} aria-label={trText(lang, 'ui.close')}>
-                <X size={16} aria-hidden="true" />
-              </Button>
+      {/* One-time Borrower Portal Claim Code Modal */}
+      {claimCodeInfo && (
+        <FpDialog open={Boolean(claimCodeInfo)} onOpenChange={(open) => { if (!open) setClaimCodeInfo(null); }} className="modal modal-sm">
+          <div className="modal-header">
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.portal_code_modal_title')}</h2>
+            <button type="button" className="btn-icon" onClick={() => setClaimCodeInfo(null)} aria-label={trText(lang, 'ui.close')}>
+              <X size={18} />
+            </button>
+          </div>
+          <p className="text-sm muted tamil-text" style={{ marginBottom: 14 }}>
+            {trText(lang, 'ui.portal_code_modal_sub')}
+          </p>
+          <div
+            style={{
+              padding: '16px',
+              borderRadius: 'var(--radius)',
+              border: '1px solid var(--border)',
+              background: 'var(--bg-elevated)',
+              textAlign: 'center',
+              marginBottom: 14,
+            }}
+          >
+            <div className="tabular font-semibold" style={{ fontSize: 28, letterSpacing: '0.2em' }}>
+              {claimCodeInfo.code}
             </div>
-            <div className="stack stack-gap-2 mb-4">
-              <div className="list-item row row-between">
-                <span className="muted text-sm">{trText(lang, 'ui.login_phone_2')}</span>
-                <strong className="tabular">{portalCreds.loginPhone}</strong>
+            {claimCodeInfo.expires_at && (
+              <div className="text-xs muted" style={{ marginTop: 6 }}>
+                {trText(lang, 'ui.portal_code_expires').replace('{date}', new Date(claimCodeInfo.expires_at).toLocaleString())}
               </div>
-              <div className="list-item row row-between">
-                <span className="muted text-sm">{trText(lang, 'ui.temporary_password')}</span>
-                <strong className="mono">{portalCreds.temporaryPassword}</strong>
-              </div>
-            </div>
-            <p className="text-xs muted tamil-text" style={{ marginBottom: 14 }}>
-              {trText(lang, 'ui.the_customer_will_be_required_to_set_a_new_passw')}
-            </p>
-            <div className="modal-footer">
-              <Button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => {
-                  navigator.clipboard.writeText(
-                    `FinancePro Customer Portal\nPhone: ${portalCreds.loginPhone}\nTemporary Password: ${portalCreds.temporaryPassword}`
-                  );
-                  setCopiedPortalCreds(true);
-                }}
-              >
-                {copiedPortalCreds ? <Check size={14} /> : <Copy size={14} />}
-                {copiedPortalCreds ? (trText(lang, 'ui.copied_2')) : (trText(lang, 'ui.copy_credentials'))}
-              </Button>
-              <Button type="button" className="btn btn-primary" onClick={() => setPortalCreds(null)}>
-                {trText(lang, 'ui.done')}
-              </Button>
-            </div>
-          
+            )}
+          </div>
+          <div className="row row-end row-gap-2">
+            <Button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                navigator.clipboard.writeText(claimCodeInfo.code);
+                setCopiedClaimCode(true);
+              }}
+            >
+              {copiedClaimCode ? <Check size={14} /> : <Copy size={14} />}
+              {copiedClaimCode ? trText(lang, 'ui.copied') : trText(lang, 'ui.portal_code_copy')}
+            </Button>
+            <Button type="button" className="btn btn-primary" onClick={() => setClaimCodeInfo(null)}>
+              {trText(lang, 'ui.done')}
+            </Button>
+          </div>
         </FpDialog>
       )}
 
@@ -869,10 +796,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
           title={
             reasonAction.mode === 'delete'
               ? (trText(lang, 'ui.delete_customer'))
-              : reasonAction.mode === 'portal_disable'
-                ? (trText(lang, 'ui.disable_portal_access'))
-                : reasonAction.mode === 'portal_enable'
-                  ? (trText(lang, 'ui.re_enable_portal_access'))
               : reasonAction.mode === 'deactivate'
                 ? (trText(lang, 'ui.deactivate_customer'))
                 : (trText(lang, 'ui.reactivate_customer'))
@@ -881,10 +804,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
           description={
             reasonAction.mode === 'delete'
               ? (trText(lang, 'ui.this_customer_has_zero_loan_payment_history_and'))
-              : reasonAction.mode === 'portal_disable'
-                ? (trText(lang, 'ui.customer_will_immediately_be_blocked_from_signin'))
-                : reasonAction.mode === 'portal_enable'
-                  ? (trText(lang, 'ui.customer_will_be_able_to_sign_in_to_the_customer'))
               : reasonAction.mode === 'deactivate'
                 ? (trText(lang, 'ui.customer_will_be_marked_inactive_while_preservin'))
                 : (trText(lang, 'ui.this_will_restore_active_status_for_this_custome'))
@@ -892,15 +811,11 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
           confirmLabel={
             reasonAction.mode === 'delete'
               ? (trText(lang, 'ui.delete_customer_2'))
-              : reasonAction.mode === 'portal_disable'
-                ? (trText(lang, 'ui.disable_access'))
-                : reasonAction.mode === 'portal_enable'
-                  ? (trText(lang, 'ui.re_enable_access'))
               : reasonAction.mode === 'deactivate'
                 ? (trText(lang, 'ui.deactivate_customer_2'))
                 : (trText(lang, 'ui.reactivate_customer_2'))
           }
-          confirmTone={reasonAction.mode === 'reactivate' || reasonAction.mode === 'portal_enable' ? 'btn-primary' : 'btn-danger'}
+          confirmTone={reasonAction.mode === 'reactivate' ? 'btn-primary' : 'btn-danger'}
           busy={deleting}
           error={deleteError}
           onClose={() => setReasonAction(null)}

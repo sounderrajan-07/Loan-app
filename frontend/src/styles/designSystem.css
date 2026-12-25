@@ -9164,3 +9164,61 @@ html[lang='ta'] .loan-detail-actions .btn {
     justify-content: flex-start;
   }
 }
+
+/* ============================================================================
+   GLOBAL BORROWER PORTAL SHELL (.borrower-portal-shell)
+   Reuses Admin Dashboard .app-shell:not(.portal-shell) layout, KPIs, and cards.
+   ============================================================================ */
+@media (min-width: 900px) {
+  .borrower-portal-shell .topbar-brand-btn.borrower-tablet-brand {
+    display: none;
+  }
+  .borrower-portal-shell .topbar-search-desktop {
+    margin-left: calc(var(--sidebar-width) + var(--fp-shell-gap) - var(--fp-shell-pad));
+  }
+  .borrower-portal-shell.is-sidebar-collapsed .topbar-search-desktop {
+    margin-left: calc(var(--sidebar-collapsed) + var(--fp-shell-gap) - var(--fp-shell-pad));
+  }
+  .borrower-portal-shell .mobile-bottom-nav.borrower-mobile-nav {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 899px) {
+  .borrower-portal-shell .mobile-bottom-nav.borrower-mobile-nav {
+    display: none;
+  }
+  .borrower-portal-shell .topbar-search-desktop {
+    display: flex;
+    flex: 1 1 200px;
+    max-width: 420px;
+    margin-left: 12px;
+  }
+  .borrower-portal-shell .topbar-search-mobile-btn {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .borrower-portal-shell > .main-area > .workspace,
+  .borrower-portal-shell > .main-area > .workspace:not(.workspace-dashboard),
+  .borrower-portal-shell > .main-area > .workspace-dashboard {
+    padding-bottom: calc(var(--fp-bottom-nav-height, 61px) + env(safe-area-inset-bottom, 0px) + 28px);
+  }
+  .borrower-portal-shell > .topbar.topbar--mobile .topbar-lang {
+    display: inline-grid;
+  }
+  .borrower-portal-shell > .topbar.topbar--mobile .topbar-control {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .borrower-portal-shell .mobile-topbar-actions {
+    gap: 6px;
+  }
+  .borrower-portal-shell .page-header .page-actions {
+    display: none;
+  }
+}
