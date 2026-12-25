@@ -129,6 +129,7 @@ export default function AuthScreen({
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || trText(lang, 'ui.borrower_register_failed'));
           try {
+            localStorage.removeItem('financepro_customer_session');
             localStorage.setItem('fp_borrower_token', data.token);
           } catch {
             // ignore storage errors
@@ -138,33 +139,29 @@ export default function AuthScreen({
         }
 
         const raw = identifier.trim();
-        if (raw.includes('@')) {
-          const res = await fetchWithTimeout('/api/borrower-auth/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: raw.toLowerCase(), password }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || trText(lang, 'ui.login_failed'));
-          try {
-            localStorage.setItem('fp_borrower_token', data.token);
-          } catch {
-            // ignore storage errors
-          }
-          onBorrowerAuthenticated?.(data);
-          return;
-        }
+        const isEmail = raw.includes('@');
+        const digits = isEmail ? '' : normalizeDigits(raw);
 
-        // Legacy single-org mobile fallback
-        const digits = normalizeDigits(raw);
-        const res = await fetchWithTimeout('/api/customer-auth/login', {
+        const borrowerRes = await fetchWithTimeout('/api/borrower-auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: digits, password }),
+          body: JSON.stringify({
+            identifier: raw,
+            ...(isEmail ? { email: raw.toLowerCase() } : { phone: digits }),
+            password,
+          }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || trText(lang, 'ui.login_failed'));
-        onCustomerAuthenticated?.(data);
+        const borrowerData = await borrowerRes.json().catch(() => ({}));
+        if (!borrowerRes.ok) {
+          throw new Error(borrowerData.error || trText(lang, 'ui.login_failed'));
+        }
+        try {
+          localStorage.removeItem('financepro_customer_session');
+          localStorage.setItem('fp_borrower_token', borrowerData.token);
+        } catch {
+          // ignore storage errors
+        }
+        onBorrowerAuthenticated?.(borrowerData);
         return;
       }
 

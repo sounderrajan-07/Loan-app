@@ -88,26 +88,50 @@ router.post('/register', authLimiter, async (req, res) => {
 // POST /api/borrower-auth/login
 router.post('/login', authLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body || {};
-    const normalizedEmail = normalizeEmail(email);
-    if (!normalizedEmail || typeof password !== 'string' || !password) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+    const { identifier, email, phone, password } = req.body || {};
+    const rawIdentifier = identifier ?? email ?? phone;
+    const rawStr = typeof rawIdentifier === 'string' ? rawIdentifier.trim() : '';
+
+    if (!rawStr) {
+      return res.status(400).json({ error: 'Enter a valid email or 10-digit mobile number.' });
+    }
+
+    const isEmail = rawStr.includes('@');
+    let lookupColumn = null;
+    let lookupValue = null;
+
+    if (isEmail) {
+      lookupValue = normalizeEmail(rawStr);
+      if (!lookupValue) {
+        return res.status(400).json({ error: 'Enter a valid email or 10-digit mobile number.' });
+      }
+      lookupColumn = 'email';
+    } else {
+      lookupValue = normalizePhone(rawStr);
+      if (!lookupValue) {
+        return res.status(400).json({ error: 'Enter a valid email or 10-digit mobile number.' });
+      }
+      lookupColumn = 'phone';
+    }
+
+    if (typeof password !== 'string' || !password) {
+      return res.status(401).json({ error: 'Invalid email, mobile number, or password.' });
     }
 
     const { rows } = await query(
       `SELECT id, full_name, email, phone, password_hash, city, area, pincode, is_active
        FROM customer_accounts
-       WHERE email = $1`,
-      [normalizedEmail]
+       WHERE ${lookupColumn} = $1`,
+      [lookupValue]
     );
     const account = rows[0];
     if (!account) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid email, mobile number, or password.' });
     }
 
     const passwordOk = await bcrypt.compare(password, account.password_hash);
     if (!passwordOk || account.is_active !== true) {
-      return res.status(401).json({ error: 'Invalid email or password' });
+      return res.status(401).json({ error: 'Invalid email, mobile number, or password.' });
     }
 
     const borrower = sanitizeBorrower(account);

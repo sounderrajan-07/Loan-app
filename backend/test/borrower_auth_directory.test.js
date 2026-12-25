@@ -154,6 +154,29 @@ describe('Global Borrower Email+Password Auth & 3-Way JWT Isolation', () => {
     assert.equal(okLogin.status, 200);
     assert.ok(okLogin.data.token);
 
+    // Valid 10-digit phone login succeeds
+    const phoneLogin = await api('/api/borrower-auth/login', {
+      method: 'POST',
+      body: { phone: '9876501111', password: 'Password@123' },
+    });
+    assert.equal(phoneLogin.status, 200);
+    assert.ok(phoneLogin.data.token);
+
+    // Valid +91 prefixed phone login via identifier succeeds
+    const prefixedLogin = await api('/api/borrower-auth/login', {
+      method: 'POST',
+      body: { identifier: '+91 98765 01111', password: 'Password@123' },
+    });
+    assert.equal(prefixedLogin.status, 200);
+    assert.ok(prefixedLogin.data.token);
+
+    // Invalid identifier format returns 400
+    const badFormatLogin = await api('/api/borrower-auth/login', {
+      method: 'POST',
+      body: { identifier: '12345', password: 'Password@123' },
+    });
+    assert.equal(badFormatLogin.status, 400);
+
     const me = await api('/api/borrower-auth/me', { token: okLogin.data.token });
     assert.equal(me.status, 200);
     assert.equal(me.data.borrower.id, reg.data.borrower.id);
