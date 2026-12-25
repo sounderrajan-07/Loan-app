@@ -7,6 +7,7 @@ import { FEATURES } from '../../config/features';
 import { LEGAL_DOCS } from '../../content/legal';
 import { calculatePublicEmi } from '../../lib/emi';
 import { navigate } from '../../lib/router';
+import { CalendarCheck, Check, ChevronDown, Info, MessageCircle, UserRound } from 'lucide-react';
 import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
 import FinanceProLogo from '../../components/FinanceProLogo';
 
@@ -489,36 +490,169 @@ export function CalculatorPage({ lang }) {
 
 export function ProductsPage({ lang }) {
   const t = (key) => trText(lang, key);
+  const categories = [
+    {
+      id: 'personal',
+      icon: UserRound,
+      title: t('ui.products_cat_personal_title'),
+      desc: t('ui.products_cat_personal_desc'),
+      points: [t('ui.products_cat_personal_p1'), t('ui.products_cat_personal_p2')],
+    },
+    {
+      id: 'business',
+      icon: Briefcase,
+      title: t('ui.products_cat_business_title'),
+      desc: t('ui.products_cat_business_desc'),
+      points: [t('ui.products_cat_business_p1'), t('ui.products_cat_business_p2')],
+    },
+    {
+      id: 'collection',
+      icon: CalendarCheck,
+      title: t('ui.products_cat_collection_title'),
+      desc: t('ui.products_cat_collection_desc'),
+      points: [t('ui.products_cat_collection_p1'), t('ui.products_cat_collection_p2')],
+    },
+  ];
+  const steps = [
+    { num: '1', title: t('ui.products_step1_title'), desc: t('ui.products_step1_desc') },
+    { num: '2', title: t('ui.products_step2_title'), desc: t('ui.products_step2_desc') },
+    { num: '3', title: t('ui.products_step3_title'), desc: t('ui.products_step3_desc') },
+  ];
+
   return (
-    <div className="public-wrap">
-      <h1 className="tamil-text">{t('ui.products_title')}</h1>
-      <p className="tamil-text">{t('ui.products_note')}</p>
-      <p className="tamil-text text-muted">{t('ui.products_obtain_note')}</p>
-      <div className="public-hero-actions">
-        <button type="button" className="btn btn-primary" onClick={() => navigate('/calculator')}><CalculatorIcon size={16} /> {t('ui.home_calculator_cta')}</button>
-        <button type="button" className="btn btn-secondary" onClick={() => navigate('/contact')}>{t('ui.footer_contact')}</button>
+    <div className="public-wrap pub-page">
+      <section className="pub-hero-band">
+        <span className="pub-hero-badge tamil-text">{t('ui.products_badge')}</span>
+        <h1 className="pub-hero-heading tamil-text">{t('ui.products_title')}</h1>
+        <p className="pub-hero-lead tamil-text">{t('ui.products_note')}</p>
+        <div className="public-hero-actions pub-hero-ctas">
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/calculator')}>
+            <CalculatorIcon size={16} aria-hidden="true" />
+            {t('ui.home_calculator_cta')}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('/contact')}>
+            <MessageCircle size={16} aria-hidden="true" />
+            {t('ui.footer_contact')}
+          </button>
+        </div>
+      </section>
+
+      <section className="pub-products-grid" aria-label={t('ui.products_title')}>
+        {categories.map((cat) => {
+          const Icon = cat.icon;
+          return (
+            <article key={cat.id} className="pub-product-card">
+              <div className="pub-product-icon" aria-hidden="true">
+                <Icon size={22} strokeWidth={1.8} />
+              </div>
+              <h2 className="pub-product-title tamil-text">{cat.title}</h2>
+              <p className="pub-product-desc tamil-text">{cat.desc}</p>
+              <ul className="pub-product-points">
+                {cat.points.map((pt) => (
+                  <li key={pt} className="tamil-text">
+                    <Check size={15} strokeWidth={2.2} aria-hidden="true" />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          );
+        })}
+      </section>
+
+      <section className="pub-steps-band" aria-labelledby="pub-steps-heading">
+        <h2 id="pub-steps-heading" className="pub-steps-title tamil-text">{t('ui.products_how_title')}</h2>
+        <ol className="pub-steps-grid">
+          {steps.map((step, idx) => (
+            <li key={step.num} className="pub-step-item">
+              <div className="pub-step-marker-row" aria-hidden="true">
+                <span className="pub-step-num tabular">{step.num}</span>
+                {idx < steps.length - 1 && <span className="pub-step-connector" />}
+              </div>
+              <h3 className="pub-step-title tamil-text">{step.title}</h3>
+              <p className="pub-step-desc tamil-text">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="pub-disclaimer-bar tamil-text" role="note">
+        <Info size={17} strokeWidth={1.9} aria-hidden="true" />
+        <span>{t('ui.calc_note_indicative')}</span>
       </div>
-      {!FEATURES.loanProductsPublic && <p className="tamil-text text-muted text-sm">{t('ui.calc_note_indicative')}</p>}
     </div>
   );
 }
 
 export function FaqPage({ lang }) {
   const t = (key) => trText(lang, key);
+  const [openIndex, setOpenIndex] = useState(0);
   const items = [
     [t('ui.faq_q1'), t('ui.faq_a1')],
     [t('ui.faq_q2'), t('ui.faq_a2')],
     [t('ui.faq_q3'), t('ui.faq_a3')],
+    [t('ui.faq_q4'), t('ui.faq_a4')],
+    [t('ui.faq_q5'), t('ui.faq_a5')],
+    [t('ui.faq_q6'), t('ui.faq_a6')],
   ];
+
   return (
-    <div className="public-wrap">
-      <h1 className="tamil-text">{t('ui.faq_title')}</h1>
-      {items.map(([q, a]) => (
-        <section key={q} className="public-section">
-          <h2 className="tamil-text">{q}</h2>
-          <p className="tamil-text">{a}</p>
-        </section>
-      ))}
+    <div className="public-wrap pub-page pub-faq-page">
+      <section className="pub-hero-band pub-hero-band--compact">
+        <h1 className="pub-hero-heading tamil-text">{t('ui.faq_title')}</h1>
+        <p className="pub-hero-lead tamil-text">{t('ui.faq_subtitle')}</p>
+      </section>
+
+      <div className="pub-faq-list" role="region" aria-label={t('ui.faq_title')}>
+        {items.map(([q, a], idx) => {
+          const isOpen = openIndex === idx;
+          const panelId = `faq-panel-${idx}`;
+          const triggerId = `faq-trigger-${idx}`;
+          return (
+            <div key={triggerId} className={`pub-faq-item${isOpen ? ' is-open' : ''}`}>
+              <button
+                id={triggerId}
+                type="button"
+                className="pub-faq-trigger"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => setOpenIndex(isOpen ? -1 : idx)}
+              >
+                <span className="pub-faq-question tamil-text">{q}</span>
+                <ChevronDown size={18} strokeWidth={2} className="pub-faq-chevron" aria-hidden="true" />
+              </button>
+              <div
+                id={panelId}
+                role="region"
+                aria-labelledby={triggerId}
+                className="pub-faq-panel"
+                aria-hidden={!isOpen}
+              >
+                <div className="pub-faq-panel-inner">
+                  <p className="pub-faq-answer tamil-text">{a}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <section className="pub-faq-cta">
+        <div className="pub-faq-cta-copy">
+          <h2 className="pub-faq-cta-title tamil-text">{t('ui.faq_cta_title')}</h2>
+          <p className="pub-faq-cta-desc tamil-text">{t('ui.faq_cta_desc')}</p>
+        </div>
+        <div className="public-hero-actions pub-faq-cta-actions">
+          <button type="button" className="btn btn-primary" onClick={() => navigate('/contact')}>
+            <MessageCircle size={16} aria-hidden="true" />
+            {t('ui.faq_cta_contact')}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => navigate('/calculator')}>
+            <CalculatorIcon size={16} aria-hidden="true" />
+            {t('ui.home_calculator_cta')}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
