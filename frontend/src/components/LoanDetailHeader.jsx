@@ -20,7 +20,7 @@ import { getLoanDueLine, parseLocalDate } from './loanDetailDue';
    renders below it so the sticky height stays well under 200px at every
    width, including when the stats stack vertically. */
 
-function formatLoanDate(value, lang) {
+export function formatLoanDate(value, lang) {
   const date = parseLocalDate(value);
   if (!date) return null;
   return new Intl.DateTimeFormat(lang === 'ta' ? 'ta-IN' : 'en-IN', {

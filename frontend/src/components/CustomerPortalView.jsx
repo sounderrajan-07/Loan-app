@@ -869,14 +869,6 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
               <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
             )}
             <div className="mobile-topbar-actions">
-              <button
-                type="button"
-                className="mobile-icon-btn"
-                aria-label={trText(lang, 'ui.borrower_find_lenders')}
-                onClick={jumpToFindLenders}
-              >
-                <Search size={19} aria-hidden="true" />
-              </button>
               <ThemeToggle lang={lang} className="topbar-control" />
               <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                 <span className="lang-toggle-indicator" aria-hidden="true" />
@@ -1569,7 +1561,14 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                 </Card>
               ) : (
                 <div className="stack stack-gap-3">
-                  {lenders.map((lender) => (
+                  {lenders.map((lender) => {
+                    const rateRaw = String(lender.indicative_rate_note || '').trim();
+                    const rateDisplay = rateRaw
+                      ? (/^\d+(?:\.\d+)?$/.test(rateRaw)
+                        ? (isTamil(lang) ? `ஆண்டுக்கு ${rateRaw}%` : `${rateRaw}% p.a.`)
+                        : rateRaw)
+                      : '';
+                    return (
                     <Card key={lender.organization_id} className="shadow-none card">
                       <div className="row row-between row-wrap row-gap-2" style={{ alignItems: 'flex-start' }}>
                         <div style={{ minWidth: 0, flex: '1 1 200px' }}>
@@ -1582,9 +1581,9 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                             )}
                           </div>
                           <div className="text-sm muted row row-gap-2 row-wrap" style={{ marginTop: 4 }}>
-                            <span className="row row-gap-1">
-                              <MapPin size={13} aria-hidden="true" />
-                              {[lender.area, lender.city, lender.pincode].filter(Boolean).join(', ')}
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                              <MapPin size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
+                              <span>{[toTitleCase(lender.area), toTitleCase(lender.city), lender.pincode].filter(Boolean).join(', ')}</span>
                             </span>
                             {lender.distance_km !== null && lender.distance_km !== undefined && (
                               <span className="tabular font-semibold" style={{ color: 'var(--primary)' }}>
@@ -1593,15 +1592,6 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                             )}
                           </div>
                         </div>
-                        <Button
-                          type="button"
-                          className="btn btn-primary btn-sm tamil-text"
-                          onClick={() => openRequestModal(lender)}
-                          style={{ borderRadius: 9999 }}
-                        >
-                          <Send size={14} aria-hidden="true" />
-                          {trText(lang, 'ui.borrower_request_loan')}
-                        </Button>
                       </div>
 
                       {Array.isArray(lender.loan_types) && lender.loan_types.length > 0 && (
@@ -1618,15 +1608,28 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                             {lender.min_amount != null ? formatINR(lender.min_amount) : '—'} – {lender.max_amount != null ? formatINR(lender.max_amount) : '—'}
                           </span>
                         )}
-                        {lender.indicative_rate_note && <span>{lender.indicative_rate_note}</span>}
+                        {rateDisplay && <span className="tabular tamil-text">{rateDisplay}</span>}
                         {lender.working_hours && (
-                          <span className="row row-gap-1">
-                            <Clock size={13} aria-hidden="true" /> {lender.working_hours}
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <Clock size={13} style={{ flexShrink: 0 }} aria-hidden="true" /> {lender.working_hours}
                           </span>
                         )}
                       </div>
+
+                      <div className={isSmallMobile ? '' : 'row row-end'} style={{ marginTop: 14 }}>
+                        <Button
+                          type="button"
+                          className="btn btn-primary btn-sm tamil-text"
+                          onClick={() => openRequestModal(lender)}
+                          style={{ borderRadius: 9999, width: isSmallMobile ? '100%' : 'auto', justifyContent: 'center' }}
+                        >
+                          <Send size={14} aria-hidden="true" />
+                          {trText(lang, 'ui.borrower_request_loan')}
+                        </Button>
+                      </div>
                     </Card>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

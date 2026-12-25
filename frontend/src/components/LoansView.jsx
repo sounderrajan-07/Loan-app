@@ -20,7 +20,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 import { ScreenHeader } from './ScreenHeader';
-import LoanDetailHeader from './LoanDetailHeader';
+import LoanDetailHeader, { formatLoanDate } from './LoanDetailHeader';
 import LoanListCard from './LoanListCard';
 
 const PAGE_SIZE = 8;
@@ -411,33 +411,41 @@ export default function LoansView({
 
               {detailTab === 'schedule' && (
                 <div
-                  className="table-wrap"
+                  className="table-wrap loan-schedule-table-wrap"
                   tabIndex={0}
                   role="region"
                   aria-label={trText(lang, 'ui.table_scroll_region')}
-                  style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}
+                  style={{
+                    border: '1px solid var(--border)',
+                    borderRadius: 'var(--radius)',
+                    overflowX: 'auto',
+                    WebkitOverflowScrolling: 'touch',
+                    width: '100%',
+                  }}
                 >
-                  <table className="table">
+                  <table className="table loan-schedule-table">
                     <thead>
                       <tr>
                         <th>#</th>
-                        <th>{trText(lang, 'ui.due_date')}</th>
-                        <th className="num-right">{trText(lang, 'ui.principal')}</th>
-                        <th className="num-right">{trText(lang, 'ui.interest')}</th>
-                        <th className="num-right">{trText(lang, 'ui.total_emi')}</th>
-                        <th>{trText(lang, 'ui.status')}</th>
+                        <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.due_date')}</th>
+                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.principal')}</th>
+                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.interest')}</th>
+                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.total_emi')}</th>
+                        <th style={{ whiteSpace: 'nowrap', minWidth: 112 }}>{trText(lang, 'ui.status')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(selectedLoanDetail.schedule || []).map((row) => (
                         <tr key={row.id}>
                           <td className="tabular">{row.installment_no}</td>
-                          <td className="tabular">{String(row.due_date).slice(0, 10)}</td>
-                          <td className="num-right">{formatINR(row.principal_due)}</td>
-                          <td className="num-right">{formatINR(row.interest_due)}</td>
-                          <td className="num-right cell-strong">{formatINR(row.total_due)}</td>
-                          <td>
-                            <span className={`badge badge-dot badge-${row.status}`}>
+                          <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                            {formatLoanDate(row.due_date, lang) || String(row.due_date).slice(0, 10)}
+                          </td>
+                          <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.principal_due)}</td>
+                          <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.interest_due)}</td>
+                          <td className="num-right cell-strong" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.total_due)}</td>
+                          <td style={{ whiteSpace: 'nowrap', minWidth: 112 }}>
+                            <span className={`badge badge-dot badge-${row.status}`} style={{ whiteSpace: 'nowrap' }}>
                               {t.status[row.status] || row.status}
                             </span>
                           </td>

@@ -59,6 +59,9 @@ export default function DashboardView({
     const hour = new Date().getHours();
     const displayName =
       user?.name || user?.role || organization?.name || (trText(lang, 'ui.user'));
+    if (hourIsAtOrAfter(hour, 0) && hourIsBefore(hour, 5)) {
+      return trFormat(lang, 'ui.borrower_hello_greeting', { name: displayName });
+    }
     if (hourIsAtOrAfter(hour, 5) && hourIsBefore(hour, 12)) {
       return trFormat(lang, 'ui.good_morning_greeting', { name: displayName });
     }
@@ -147,25 +150,15 @@ export default function DashboardView({
   const visibleOverdueDues = overdueExpanded ? overdueDues : overdueDues.slice(0, 3);
 
   if (!data) {
-    /* Skeleton matches real layout dimensions; compute time-of-day greeting
-       immediately on the client and show a skeleton only for the user name. */
-    const hour = new Date().getHours();
-    const greetingKey = hourIsAtOrAfter(hour, 5) && hourIsBefore(hour, 12)
-      ? 'ui.good_morning_greeting'
-      : hourIsAtOrAfter(hour, 12) && hourIsBefore(hour, 17)
-        ? 'ui.good_afternoon_greeting'
-        : 'ui.good_evening_greeting';
-    const greetingPrefix = trText(lang, greetingKey).replace(/,?\s*\{name\}\s*$/, '');
+    /* Skeleton matches real layout dimensions; avoid broken half-sentences
+       while loading by showing a clean full-line skeleton bar for the greeting. */
     return (
       <div className="grid-12" aria-busy="true">
         <SkeletonLoadingLabel lang={lang} />
         <div className="col-12 page-header" style={{ minHeight: 44 }}>
-          <div className="stack stack-gap-2">
-            <h1 className="tamil-text" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: 0 }}>
-              <span>{greetingPrefix}{user?.name ? `, ${user.name}` : ','}</span>
-              {!user?.name && <Skeleton width={140} height={24} radius={6} />}
-            </h1>
-            <Skeleton width={220} height={14} />
+          <div className="stack stack-gap-2" aria-hidden="true">
+            <Skeleton width={220} height={28} radius={8} />
+            <Skeleton width={170} height={14} radius={6} />
           </div>
           <div className="page-actions desktop-only flex flex-wrap items-center gap-3" aria-hidden="true">
             <Skeleton width={150} height={44} radius={10} />
@@ -174,32 +167,31 @@ export default function DashboardView({
           </div>
         </div>
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 150 }} aria-hidden="true">
+          <Card key={i} className="shadow-none col-3 card kpi-card dashboard-skel-kpi" style={{ minHeight: 150 }} aria-hidden="true">
             <Skeleton width="55%" height={12} />
             <Skeleton width="75%" height={28} />
             <div className="kpi-bar-track"><Skeleton width="100%" height={4} radius={999} /></div>
             <Skeleton width="65%" height={12} />
-            <Skeleton width="45%" height={12} />
           </Card>
         ))}
-        <Card className="shadow-none col-8 card" style={{ minHeight: 300 }} aria-hidden="true">
+        <Card className="shadow-none col-8 card dashboard-skel-chart" style={{ minHeight: 300 }} aria-hidden="true">
           <Skeleton width="45%" height={18} />
-          <Skeleton width="100%" height={260} radius={10} />
+          <Skeleton width="100%" height={260} radius={10} className="dashboard-skel-chart-body" />
         </Card>
-        <Card className="shadow-none col-4 card" style={{ minHeight: 300 }} aria-hidden="true">
+        <Card className="shadow-none col-4 card dashboard-skel-chart" style={{ minHeight: 300 }} aria-hidden="true">
           <Skeleton width="55%" height={18} />
-          <Skeleton width="100%" height={260} radius={10} />
+          <Skeleton width="100%" height={260} radius={10} className="dashboard-skel-chart-body" />
         </Card>
-        <Card className="shadow-none col-8 card" style={{ minHeight: 260 }} aria-hidden="true">
+        <Card className="shadow-none col-8 card dashboard-skel-list" style={{ minHeight: 260 }} aria-hidden="true">
           <Skeleton width="40%" height={18} />
           {[1, 2, 3, 4, 5].map((r) => (
-            <Skeleton key={r} width="100%" height={46} radius={8} />
+            <Skeleton key={r} width="100%" height={40} radius={8} className={r > 3 ? 'dashboard-skel-list-extra' : ''} />
           ))}
         </Card>
-        <Card className="shadow-none col-4 card" style={{ minHeight: 260 }} aria-hidden="true">
+        <Card className="shadow-none col-4 card dashboard-skel-list" style={{ minHeight: 260 }} aria-hidden="true">
           <Skeleton width="55%" height={18} />
           {[1, 2, 3, 4, 5].map((r) => (
-            <Skeleton key={r} width="100%" height={46} radius={8} />
+            <Skeleton key={r} width="100%" height={40} radius={8} className={r > 3 ? 'dashboard-skel-list-extra' : ''} />
           ))}
         </Card>
       </div>
