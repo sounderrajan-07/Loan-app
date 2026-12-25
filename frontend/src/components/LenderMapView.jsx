@@ -12,6 +12,46 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function parseCoord(raw) {
+  if (raw === null || raw === undefined || String(raw).trim() === '') return null;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num === 0) return null;
+  return num;
+}
+
+function getLenderCoords(lender) {
+  if (!lender) return null;
+  const lat = parseCoord(lender.latitude ?? lender.lat);
+  const lng = parseCoord(lender.longitude ?? lender.lng);
+  if (lat === null || lng === null) return null;
+  return { lat, lng };
+}
+
+function createLenderPinIcon() {
+  return L.divIcon({
+    className: 'fp-lender-map-pin',
+    html: `<div style="width:28px;height:36px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.28));">
+      <svg width="28" height="36" viewBox="0 0 28 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M14 1C6.82 1 1 6.82 1 14c0 9.15 11.4 20.1 12.22 20.88a1.12 1.12 0 0 0 1.56 0C15.6 34.1 27 23.15 27 14 27 6.82 21.18 1 14 1Z" fill="#004fcb" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="14" cy="14" r="5" fill="#ffffff"/>
+      </svg>
+    </div>`,
+    iconSize: [28, 36],
+    iconAnchor: [14, 35],
+    popupAnchor: [0, -32],
+  });
+}
+
+function createUserLocationIcon() {
+  return L.divIcon({
+    className: 'fp-user-map-pin',
+    html: '<div style="width:16px;height:16px;border-radius:9999px;background:#059669;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>',
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+    popupAnchor: [0, -10],
+  });
+}
+
 export default function LenderMapView({ lenders = [], userLocation = null, onSelectRequest, lang = 'en' }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
@@ -20,15 +60,12 @@ export default function LenderMapView({ lenders = [], userLocation = null, onSel
 
   const mappableLenders = useMemo(
     () =>
-      (lenders || []).filter(
-        (l) =>
-          l.latitude !== null &&
-          l.latitude !== undefined &&
-          l.longitude !== null &&
-          l.longitude !== undefined &&
-          Number.isFinite(Number(l.latitude)) &&
-          Number.isFinite(Number(l.longitude))
-      ),
+      (lenders || [])
+        .map((l) => {
+          const coords = getLenderCoords(l);
+          return coords ? { lender: l, lat: coords.lat, lng: coords.lng } : null;
+        })
+        .filter(Boolean),
     [lenders]
   );
 
@@ -50,20 +87,13 @@ export default function LenderMapView({ lenders = [], userLocation = null, onSel
 
     const boundsPoints = [];
     const lenderById = new Map();
+    const lenderPinIcon = createLenderPinIcon();
 
-    for (const lender of mappableLenders) {
-      const lat = Number(lender.latitude);
-      const lng = Number(lender.longitude);
+    for (const { lender, lat, lng } of mappableLenders) {
       lenderById.set(String(lender.organization_id), lender);
       boundsPoints.push([lat, lng]);
 
-      const marker = L.circleMarker([lat, lng], {
-        radius: 9,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#004fcb',
-        fillOpacity: 0.92,
-      }).addTo(map);
+      const marker = L.marker([lat, lng], { icon: lenderPinIcon }).addTo(map);
 
       const rangeText =
         lender.min_amount != null || lender.max_amount != null
@@ -87,29 +117,29 @@ export default function LenderMapView({ lenders = [], userLocation = null, onSel
       marker.bindPopup(popupHtml);
     }
 
-    if (userLocation && Number.isFinite(Number(userLocation.lat)) && Number.isFinite(Number(userLocation.lng))) {
-      const uLat = Number(userLocation.lat);
-      const uLng = Number(userLocation.lng);
+    const uLat = parseCoord(userLocation?.lat ?? userLocation?.latitude);
+    const uLng = parseCoord(userLocation?.lng ?? userLocation?.longitude);
+    if (uLat !== null && uLng !== null) {
       boundsPoints.push([uLat, uLng]);
-      L.circleMarker([uLat, uLng], {
-        radius: 7,
-        color: '#ffffff',
-        weight: 2,
-        fillColor: '#059669',
-        fillOpacity: 0.95,
-      })
+      L.marker([uLat, uLng], { icon: createUserLocationIcon() })
         .addTo(map)
         .bindPopup(escapeHtml(trText(lang, 'ui.borrower_your_location')));
     }
 
-    if (boundsPoints.length > 1) {
-      const bounds = L.latLngBounds(boundsPoints);
-      if (bounds.isValid()) {
-        map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    const fitMapToPins = () => {
+      map.invalidateSize();
+      if (boundsPoints.length > 1) {
+        const bounds = L.latLngBounds(boundsPoints);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [32, 32], maxZoom: 14 });
+        }
+      } else if (boundsPoints.length === 1) {
+        map.setView(boundsPoints[0], 13);
       }
-    } else if (boundsPoints.length === 1) {
-      map.setView(boundsPoints[0], 13);
-    }
+    };
+
+    fitMapToPins();
+    const resizeTimer = window.setTimeout(fitMapToPins, 150);
 
     const onPopupOpen = (evt) => {
       const root = evt.popup?.getElement?.();
@@ -126,6 +156,7 @@ export default function LenderMapView({ lenders = [], userLocation = null, onSel
     map.on('popupopen', onPopupOpen);
 
     return () => {
+      window.clearTimeout(resizeTimer);
       map.off('popupopen', onPopupOpen);
       map.remove();
       mapRef.current = null;
@@ -144,7 +175,9 @@ export default function LenderMapView({ lenders = [], userLocation = null, onSel
         ref={containerRef}
         style={{
           width: '100%',
-          height: 360,
+          height: '360px',
+          position: 'relative',
+          zIndex: 0,
           borderRadius: 16,
           overflow: 'hidden',
           border: '1px solid var(--border)',
