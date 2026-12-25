@@ -110,6 +110,15 @@ const MODE_LABEL_KEYS = {
   enterprise: 'ui.mode_enterprise_full',
 };
 
+function toTitleCase(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  return raw
+    .split(/\s+/)
+    .map((word) => (word ? `${word.charAt(0).toUpperCase()}${word.slice(1).toLowerCase()}` : ''))
+    .join(' ');
+}
+
 function getEffectiveRole(user) {
   if (!user) return '';
   if (user.is_super_admin || ['platform_super_admin', 'super_admin'].includes(user.role)) {
@@ -244,16 +253,24 @@ export default function App() {
   }, [activeTab, routePath]);
 
   useEffect(() => {
-    const onScroll = () => {
-      const y = workspaceRef.current ? workspaceRef.current.scrollTop : 0;
-      const next = y > 8;
+    const el = workspaceRef.current;
+    if (!el) return undefined;
+    let rafId = null;
+    const updateScrollState = () => {
+      rafId = null;
+      const y = el.scrollTop || 0;
+      const next = y > 40;
       setTopbarScrolled((prev) => (prev === next ? prev : next));
     };
-    const el = workspaceRef.current;
-    onScroll();
-    el?.addEventListener('scroll', onScroll, { passive: true });
+    const onScroll = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateScrollState);
+    };
+    updateScrollState();
+    el.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      el?.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', onScroll);
     };
   }, [activeTab, user?.id]);
 
@@ -821,17 +838,18 @@ export default function App() {
           <span className="topbar-brand-btn" aria-hidden="true">
             <FinanceProLogo variant="full" size={32} />
           </span>
-          <GlobalSearch
-            lang={lang}
-            canLoans={false}
-            canCustomers={false}
-            resetKey=""
-          />
+          {!(isSmallMobile && showMobileSearchCard) && (
+            <GlobalSearch
+              lang={lang}
+              canLoans={false}
+              canCustomers={false}
+              resetKey=""
+            />
+          )}
         </div>
         <div className="topbar-right">
           <div className="topbar-utility-group">
-            <Skeleton width={40} height={40} radius={999} />
-            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
+            <ThemeToggle lang={lang} className="topbar-control" />
             <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
               <span className="lang-toggle-indicator" aria-hidden="true" />
               <button
@@ -855,8 +873,14 @@ export default function App() {
               </button>
             </div>
           </div>
-          <span className="topbar-divider hide-mobile" aria-hidden="true" />
-          <Skeleton width={40} height={40} radius={999} />
+          {user?.name && (
+            <>
+              <span className="topbar-divider hide-mobile" aria-hidden="true" />
+              <span className="profile-chip topbar-profile" aria-hidden="true">
+                <Avatar name={user.name} />
+              </span>
+            </>
+          )}
         </div>
       </header>
       <aside className={`sidebar${bootCollapsed ? ' collapsed' : ''}`} aria-busy={busy || undefined}>
@@ -895,14 +919,16 @@ export default function App() {
 
   if (bootError && !user) {
     return renderBootShell(
-      <div className="card" role="alert" style={{ padding: 32, textAlign: 'center', maxWidth: 520, margin: '48px auto' }}>
-        <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{trText(lang, 'ui.request_timed_out')}</h2>
-        <p className="tamil-text" style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 14 }}>
-          {workspaceError}
-        </p>
-        <Button className="btn btn-primary" onClick={() => refreshWorkspace({ prefetchDashboard: true })}>
-          {trText(lang, 'ui.retry')}
-        </Button>
+      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px 0' }}>
+        <div className="card" role="alert" style={{ padding: 32, textAlign: 'center', maxWidth: 520, width: '100%', margin: '0 auto' }}>
+          <h2 style={{ margin: '0 0 8px', fontSize: 18 }}>{trText(lang, 'ui.request_timed_out')}</h2>
+          <p className="tamil-text" style={{ margin: '0 0 16px', color: 'var(--text-muted)', fontSize: 14 }}>
+            {workspaceError}
+          </p>
+          <Button className="btn btn-primary" onClick={() => refreshWorkspace({ prefetchDashboard: true })}>
+            {trText(lang, 'ui.retry')}
+          </Button>
+        </div>
       </div>,
       false,
     );
@@ -1154,7 +1180,7 @@ export default function App() {
       {sidebarOpen && !isSmallMobile && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
 
       {/* Docked Top Header (desktop/tablet) / mobile top bar (<768px) */}
-      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined} data-screen={activeTab}>
+      <header className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled is-scrolled' : ''}`} data-dashboard={activeTab === 'dashboard' ? 'true' : undefined} data-screen={activeTab}>
         {isSmallMobile ? (
           <>
             {isMobileDrillDown ? (
@@ -1173,53 +1199,104 @@ export default function App() {
                   {mobileProfileChip}
                 </div>
               </div>
+            ) : topbarScrolled ? (
+              <div className="staff-collapsed-topbar">
+                <button
+                  type="button"
+                  className="topbar-brand-btn staff-collapsed-logo"
+                  onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+                  aria-label={trText(lang, 'ui.dashboard')}
+                >
+                  <FinanceProLogo variant="icon" size={28} />
+                </button>
+                {effectiveRole !== 'customer' && (
+                  <button
+                    type="button"
+                    className="staff-collapsed-search"
+                    onClick={() => mobileSearchTriggerRef.current?.click()}
+                    aria-label={trText(lang, 'ui.search')}
+                  >
+                    <SearchIcon size={15} aria-hidden="true" />
+                    <span className="tamil-text">{trText(lang, 'ui.search_placeholder_mobile')}</span>
+                  </button>
+                )}
+                <div className="staff-collapsed-actions">
+                  <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang staff-compact-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+                    <span className="lang-toggle-indicator" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                      onClick={() => setLang('en')}
+                      aria-label={trText(lang, 'ui.switch_to_english')}
+                      aria-pressed={lang === 'en'}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                      onClick={() => setLang('ta')}
+                      aria-label={trText(lang, 'ui.switch_to_tamil')}
+                      aria-pressed={isTamil(lang)}
+                    >
+                      த
+                    </button>
+                  </div>
+                  {mobileProfileChip}
+                </div>
+              </div>
             ) : (
               <>
                 {activeTab === 'dashboard' ? (
-                  <>
-                    <span className="mobile-brand-full"><FinanceProLogo variant="full" size={32} /></span>
-                    <span className="mobile-brand-icon"><FinanceProLogo variant="icon" size={32} /></span>
-                  </>
+                  <button
+                    type="button"
+                    className="topbar-brand-btn"
+                    onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+                    aria-label={trText(lang, 'ui.dashboard')}
+                  >
+                    <FinanceProLogo variant="full" size={32} />
+                  </button>
                 ) : (
                   <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
                 )}
                 <div className="mobile-topbar-actions">
-                  {effectiveRole !== 'customer' && (
-                    <div className="mobile-topbar-search">
-                      <GlobalSearch
-                        lang={lang}
-                        canLoans={can('loans', 'view')}
-                        canCustomers={can('customers', 'view')}
-                        resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
-                        mobileTriggerRefProp={mobileSearchTriggerRef}
-                        onSelectCustomer={(c) => {
-                          skipSearchResetRef.current = true;
-                          setMobileSearch(c.full_name || '');
-                          setActiveTab('customers');
-                        }}
-                        onSelectLoan={(l) => {
-                          skipSearchResetRef.current = true;
-                          setMobileSearch(l.loan_number || '');
-                          setLoanJumpId(l.id);
-                          setActiveTab('loans');
-                        }}
-                        onSeeAllCustomers={(q) => {
-                          skipSearchResetRef.current = true;
-                          setMobileSearch(q);
-                          setActiveTab('customers');
-                        }}
-                        onSeeAllLoans={(q) => {
-                          skipSearchResetRef.current = true;
-                          setMobileSearch(q);
-                          setActiveTab('loans');
-                        }}
-                      />
-                    </div>
-                  )}
                   {mobileBellMenu}
                   {mobileProfileChip}
                 </div>
               </>
+            )}
+            {/* Keep GlobalSearch trigger mounted for mobile expanded/collapsed search pills */}
+            {effectiveRole !== 'customer' && (
+              <div className="sr-only-search-mount" aria-hidden="true">
+                <GlobalSearch
+                  lang={lang}
+                  canLoans={can('loans', 'view')}
+                  canCustomers={can('customers', 'view')}
+                  resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
+                  mobileTriggerRefProp={mobileSearchTriggerRef}
+                  onSelectCustomer={(c) => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(c.full_name || '');
+                    setActiveTab('customers');
+                  }}
+                  onSelectLoan={(l) => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(l.loan_number || '');
+                    setLoanJumpId(l.id);
+                    setActiveTab('loans');
+                  }}
+                  onSeeAllCustomers={(q) => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(q);
+                    setActiveTab('customers');
+                  }}
+                  onSeeAllLoans={(q) => {
+                    skipSearchResetRef.current = true;
+                    setMobileSearch(q);
+                    setActiveTab('loans');
+                  }}
+                />
+              </div>
             )}
           </>
         ) : (
@@ -1243,7 +1320,7 @@ export default function App() {
               onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
               aria-label={trText(lang, 'ui.dashboard')}
             >
-              <FinanceProLogo variant="full" size={32} />
+              <FinanceProLogo variant={topbarScrolled ? 'icon' : 'full'} size={topbarScrolled ? 28 : 32} />
             </button>
           )}
           {effectiveRole !== 'customer' && (
@@ -1285,7 +1362,8 @@ export default function App() {
             </span>
           )}
           <div className="topbar-utility-group">
-            {/* Notifications */}
+            {/* Notifications shown in expanded state; compact scrolled bar keeps EN | த + Avatar */}
+            {!topbarScrolled && (
             <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
               <DropdownMenuTrigger asChild>
                 <button
@@ -1341,33 +1419,33 @@ export default function App() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
+            )}
 
-            {/* Desktop Theme toggle (hidden on mobile; inside Profile menu) */}
-            <ThemeToggle lang={lang} className="hide-mobile topbar-control" />
-
-            {/* Language toggle (EN | த on mobile, EN | தமிழ் on desktop) */}
-            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
-              <span className="lang-toggle-indicator" aria-hidden="true" />
-              <button
-                type="button"
-                className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                onClick={() => setLang('en')}
-                aria-label={trText(lang, 'ui.switch_to_english')}
-                aria-pressed={lang === 'en'}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                onClick={() => setLang('ta')}
-                aria-label={trText(lang, 'ui.switch_to_tamil')}
-                aria-pressed={isTamil(lang)}
-              >
-                <span className="hide-mobile">தமிழ்</span>
-                <span className="show-mobile">த</span>
-              </button>
-            </div>
+            {/* Language toggle shown in collapsed scrolled state on desktop; inside Profile menu when expanded */}
+            {topbarScrolled && (
+              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
+                <span className="lang-toggle-indicator" aria-hidden="true" />
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
+                  onClick={() => setLang('en')}
+                  aria-label={trText(lang, 'ui.switch_to_english')}
+                  aria-pressed={lang === 'en'}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
+                  onClick={() => setLang('ta')}
+                  aria-label={trText(lang, 'ui.switch_to_tamil')}
+                  aria-pressed={isTamil(lang)}
+                >
+                  <span className="hide-mobile">தமிழ்</span>
+                  <span className="show-mobile">த</span>
+                </button>
+              </div>
+            )}
           </div>
 
           <span className="topbar-divider hide-mobile" aria-hidden="true" />
@@ -1709,16 +1787,18 @@ export default function App() {
               </Button>
             </div>
           )}
-          {isSmallMobile && activeTab === 'dashboard' && effectiveRole !== 'customer' && (
-            <button
-              type="button"
-              className="mobile-search-card"
-              onClick={() => mobileSearchTriggerRef.current?.click()}
-              aria-label={trText(lang, 'ui.search')}
-            >
-              <SearchSolidIcon size={20} aria-hidden="true" />
-              <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
-            </button>
+          {isSmallMobile && !isMobileDrillDown && effectiveRole !== 'customer' && (
+            <div className="mobile-expanded-subheader">
+              <button
+                type="button"
+                className="mobile-search-card"
+                onClick={() => mobileSearchTriggerRef.current?.click()}
+                aria-label={trText(lang, 'ui.search')}
+              >
+                <SearchSolidIcon size={18} aria-hidden="true" />
+                <span className="mobile-search-card-text tamil-text">{trText(lang, 'ui.search_placeholder')}</span>
+              </button>
+            </div>
           )}
           {activeTab === 'dashboard' && (
             <RequirePermission module="dashboard" action="view" lang={lang}>
