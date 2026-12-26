@@ -10,6 +10,8 @@ import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
 import { DateField } from './ui/date-field';
 import { DonutChart, BarChart } from './ui/charts';
 import { generateReportPDF } from '../utils/pdfReport';
+import AiAssistBadge from './ai/AiAssistBadge';
+import { aiApi } from '../services/aiApi';
 
 const STATUS_COLORS = {
   active: 'var(--success)',
@@ -49,6 +51,26 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [exporting, setExporting] = useState(false);
+  const [aiSummary, setAiSummary] = useState('');
+  const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
+  const [aiSummaryError, setAiSummaryError] = useState('');
+
+  async function handleAiSummary() {
+    setAiSummaryLoading(true);
+    setAiSummaryError('');
+    try {
+      const res = await aiApi.reportSummary({
+        reportType: tab,
+        dateRange: { from: fromDate || null, to: toDate || null },
+        lang: String(lang || '').startsWith('ta') ? 'ta' : 'en',
+      });
+      setAiSummary(res.summaryParagraph || '');
+    } catch (err) {
+      setAiSummaryError(err.message || 'AI summary temporarily unavailable.');
+    } finally {
+      setAiSummaryLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (!can('employees', 'view')) {
@@ -311,23 +333,37 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
       <Card className="shadow-none col-12 card">
         <div className="row row-gap-2 row-wrap justify-between items-center">
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
-          {canExport && (
-            <div className="row row-wrap desktop-only row-gap-3">
-              <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
-                <FileSpreadsheet size={16} />
-                {rt.exportXlsx}
-              </Button>
-              <Button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
-                <FileText size={16} />
-                {rt.exportPdf}
-              </Button>
-              <Button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
-                <Download size={16} />
-                {rt.exportCsv}
-              </Button>
-            </div>
-          )}
+          <div className="row row-wrap row-gap-2 items-center">
+            <AiAssistBadge
+              label={String(lang || '').startsWith('ta') ? 'AI சுருக்கம்' : 'Summarize with AI'}
+              loading={aiSummaryLoading}
+              onClick={handleAiSummary}
+            />
+            {canExport && (
+              <div className="row row-wrap desktop-only row-gap-3">
+                <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
+                  <FileSpreadsheet size={16} />
+                  {rt.exportXlsx}
+                </Button>
+                <Button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
+                  <FileText size={16} />
+                  {rt.exportPdf}
+                </Button>
+                <Button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
+                  <Download size={16} />
+                  {rt.exportCsv}
+                </Button>
+              </div>
+            )}
+          </div>
         </div>
+        {(aiSummary || aiSummaryError) && (
+          <div className="fp-ai-card" style={{ marginTop: 12, padding: 12 }}>
+            <div style={{ fontSize: 13, lineHeight: 1.5, color: aiSummaryError ? 'var(--danger, #b91c1c)' : 'var(--ai-text)' }}>
+              {aiSummaryError || aiSummary}
+            </div>
+          </div>
+        )}
 
         {/* Filters */}
         {tab !== 'portfolio' && (

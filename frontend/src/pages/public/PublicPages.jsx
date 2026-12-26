@@ -10,6 +10,8 @@ import { navigate } from '../../lib/router';
 import { CalendarCheck, Check, ChevronDown, Info, MessageCircle, UserRound } from 'lucide-react';
 import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
 import FinanceProLogo from '../../components/FinanceProLogo';
+import AiEmiAdvisorBox from '../../components/ai/AiEmiAdvisorBox';
+import { AiHeaderButton } from '../../components/ai/FinanceProChatbot';
 
 function LandingIcon({ name, size = 20 }) {
   const common = { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
@@ -82,6 +84,7 @@ function PublicHeader({ lang, setLang }) {
           <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} aria-label={t('ui.lang_english_label')} onClick={() => setLang('en')}>EN</button>
           <button type="button" className={`fp-pill-rail-item lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} aria-label={t('ui.lang_tamil_label')} onClick={() => setLang('ta')}><span className="public-lang-short" aria-hidden="true">த</span><span className="public-lang-full" aria-hidden="true">தமிழ்</span></button>
         </div>
+        <AiHeaderButton lang={lang} />
         <ThemeToggle lang={lang} className="public-theme-toggle" />
         <button
           type="button"
@@ -420,6 +423,16 @@ export function CalculatorPage({ lang }) {
     <div className="public-wrap">
       <h1 className="tamil-text">{t('ui.calc_title')}</h1>
       <p className="tamil-text text-muted">{t('ui.calc_sub')}</p>
+      <AiEmiAdvisorBox
+        lang={lang}
+        onApplyOption={(extracted, opt) => {
+          if (extracted?.principal) setAmount(String(extracted.principal));
+          if (extracted?.annualRate !== undefined) setRate(String(extracted.annualRate));
+          if (extracted?.interestMethod) setMethod(extracted.interestMethod);
+          if (opt?.tenureMonths) setTenure(String(opt.tenureMonths));
+          setError('');
+        }}
+      />
       <form className="public-calc-form" onSubmit={handleSubmit} noValidate>
         <div className="form-group">
           <label className="form-label tamil-text" htmlFor="calc-amount">{t('ui.calc_amount')}</label>

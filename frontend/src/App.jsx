@@ -66,6 +66,7 @@ import { Avatar, Breadcrumb, Skeleton } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
 import { usePathRoute, navigate, PUBLIC_ROUTES, LEGACY_APP_PATHS } from './lib/router';
 import { PublicLayout, HomePage, CalculatorPage, ProductsPage, FaqPage, LegalPage, ContactPage, NotFoundPage } from './pages/public/PublicPages';
+import FinanceProChatbot, { AiHeaderButton } from './components/ai/FinanceProChatbot';
 
 const NAV_ICON_MAP = {
   dashboard: LayoutDashboard,
@@ -849,6 +850,7 @@ export default function App() {
         </div>
         <div className="topbar-right">
           <div className="topbar-utility-group">
+            <AiHeaderButton lang={lang} />
             <ThemeToggle lang={lang} className="topbar-control" />
             <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
               <span className="lang-toggle-indicator" aria-hidden="true" />
@@ -954,62 +956,68 @@ export default function App() {
   // calculator and products are the logged-out front door.
   const LEGAL_ROUTES = { '/privacy': 'privacy', '/terms': 'terms', '/grievance': 'grievance' };
   if (LEGAL_ROUTES[routePath]) {
-    return <PublicLayout lang={lang} setLang={setLang}><LegalPage lang={lang} docKey={LEGAL_ROUTES[routePath]} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><LegalPage lang={lang} docKey={LEGAL_ROUTES[routePath]} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/faq') {
-    return <PublicLayout lang={lang} setLang={setLang}><FaqPage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><FaqPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/contact') {
-    return <PublicLayout lang={lang} setLang={setLang}><ContactPage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><ContactPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/' && !user && !customerSession?.token) {
-    return <PublicLayout lang={lang} setLang={setLang}><HomePage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><HomePage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/calculator' && !user) {
-    return <PublicLayout lang={lang} setLang={setLang}><CalculatorPage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><CalculatorPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/loans' && !user) {
-    return <PublicLayout lang={lang} setLang={setLang}><ProductsPage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><ProductsPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   const isKnownRoute = PUBLIC_ROUTES.has(routePath) || Boolean(LEGACY_APP_PATHS[routePath]) || routePath === '/loans';
   if (!isKnownRoute) {
-    return <PublicLayout lang={lang} setLang={setLang}><NotFoundPage lang={lang} /></PublicLayout>;
+    return <><PublicLayout lang={lang} setLang={setLang}><NotFoundPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
 
   if (borrowerSession?.token) {
     return (
-      <CustomerPortalView
-        borrowerSession={borrowerSession}
-        lang={lang}
-        setLang={setLang}
-        onSignOut={() => {
-          setBorrowerSession(null);
-          try {
-            localStorage.removeItem('fp_borrower_token');
-          } catch {
-            // ignore
-          }
-          navigate('/customer/login');
-        }}
-      />
+      <>
+        <CustomerPortalView
+          borrowerSession={borrowerSession}
+          lang={lang}
+          setLang={setLang}
+          onSignOut={() => {
+            setBorrowerSession(null);
+            try {
+              localStorage.removeItem('fp_borrower_token');
+            } catch {
+              // ignore
+            }
+            navigate('/customer/login');
+          }}
+        />
+        <FinanceProChatbot role="customer" lang={lang} authToken={borrowerSession.token} />
+      </>
     );
   }
 
   if (customerSession?.token) {
     return (
-      <CustomerPortalView
-        session={customerSession}
-        lang={lang}
-        setLang={setLang}
-        onUpdateSession={(next) => {
-          setCustomerSession(next);
-          localStorage.setItem('financepro_customer_session', JSON.stringify(next));
-        }}
-        onSignOut={() => {
-          setCustomerSession(null);
-          localStorage.removeItem('financepro_customer_session');
-        }}
-      />
+      <>
+        <CustomerPortalView
+          session={customerSession}
+          lang={lang}
+          setLang={setLang}
+          onUpdateSession={(next) => {
+            setCustomerSession(next);
+            localStorage.setItem('financepro_customer_session', JSON.stringify(next));
+          }}
+          onSignOut={() => {
+            setCustomerSession(null);
+            localStorage.removeItem('financepro_customer_session');
+          }}
+        />
+        <FinanceProChatbot role="customer" lang={lang} authToken={customerSession.token} />
+      </>
     );
   }
 
@@ -1195,6 +1203,7 @@ export default function App() {
                 </button>
                 <span className="mobile-topbar-title mobile-topbar-title--centered tamil-text">{activeNavLabel}</span>
                 <div className="mobile-topbar-actions">
+                  <AiHeaderButton lang={lang} />
                   {mobileBellMenu}
                   {mobileProfileChip}
                 </div>
@@ -1242,6 +1251,7 @@ export default function App() {
                       த
                     </button>
                   </div>
+                  <AiHeaderButton lang={lang} />
                   {mobileProfileChip}
                 </div>
               </div>
@@ -1260,6 +1270,7 @@ export default function App() {
                   <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
                 )}
                 <div className="mobile-topbar-actions">
+                  <AiHeaderButton lang={lang} />
                   {mobileBellMenu}
                   {mobileProfileChip}
                 </div>
@@ -1362,6 +1373,7 @@ export default function App() {
             </span>
           )}
           <div className="topbar-utility-group">
+            <AiHeaderButton lang={lang} />
             {/* Notifications shown in expanded state; compact scrolled bar keeps EN | த + Avatar */}
             {!topbarScrolled && (
             <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>
@@ -1421,31 +1433,29 @@ export default function App() {
             </DropdownMenu>
             )}
 
-            {/* Language toggle shown in collapsed scrolled state on desktop; inside Profile menu when expanded */}
-            {topbarScrolled && (
-              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
-                <span className="lang-toggle-indicator" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                  onClick={() => setLang('en')}
-                  aria-label={trText(lang, 'ui.switch_to_english')}
-                  aria-pressed={lang === 'en'}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                  onClick={() => setLang('ta')}
-                  aria-label={trText(lang, 'ui.switch_to_tamil')}
-                  aria-pressed={isTamil(lang)}
-                >
-                  <span className="hide-mobile">தமிழ்</span>
-                  <span className="show-mobile">த</span>
-                </button>
-              </div>
-            )}
+            {/* Language toggle always visible next to FinancePro AI, Notifications, and Profile */}
+            <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang whitespace-nowrap shrink-0" data-lang={isTamil(lang) ? 'ta' : 'en'} role="group" aria-label={trText(lang, 'ui.language')}>
+              <span className="lang-toggle-indicator" aria-hidden="true" />
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn whitespace-nowrap shrink-0 ${lang === 'en' ? 'active' : ''}`}
+                onClick={() => setLang('en')}
+                aria-label={trText(lang, 'ui.switch_to_english')}
+                aria-pressed={lang === 'en'}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                className={`fp-pill-rail-item lang-btn tamil-text whitespace-nowrap shrink-0 ${isTamil(lang) ? 'active' : ''}`}
+                onClick={() => setLang('ta')}
+                aria-label={trText(lang, 'ui.switch_to_tamil')}
+                aria-pressed={isTamil(lang)}
+              >
+                <span className="hide-mobile">தமிழ்</span>
+                <span className="show-mobile">த</span>
+              </button>
+            </div>
           </div>
 
           <span className="topbar-divider hide-mobile" aria-hidden="true" />
@@ -2235,6 +2245,10 @@ export default function App() {
           </button>
         </div>
       )}
+      <FinanceProChatbot
+        role={['business_owner', 'super_admin', 'platform_super_admin'].includes(user?.role) ? 'owner' : 'staff'}
+        lang={lang}
+      />
     </div>
     </>
   );

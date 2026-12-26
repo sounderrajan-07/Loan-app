@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiFetch, isAbortError } from '../api/client';
-import { ArrowLeft, Search, X } from 'lucide-react';
+import { ArrowLeft, Search, Sparkles, X } from 'lucide-react';
 import { isTamil, trText } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
+import { aiApi } from '../services/aiApi';
 
 function formatInr(amount) {
   const num = Number(amount);
@@ -53,6 +54,37 @@ export default function GlobalSearch({
   const [error, setError] = useState(false);
   const [results, setResults] = useState({ customers: [], customersMore: false, loans: [], loansMore: false });
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [aiMode, setAiMode] = useState(false);
+  const [aiLabel, setAiLabel] = useState('');
+
+  async function runAiSearch() {
+    const q = query.trim();
+    if (!q) return;
+    setOpen(true);
+    setLoading(true);
+    setError(false);
+    setAiLabel('');
+    try {
+      const res = await aiApi.nlSearch({ query: q, lang: isTamil(lang) ? 'ta' : 'en' });
+      setAiLabel(res.summaryLabel || '');
+      setResults({
+        customers: [],
+        customersMore: false,
+        loans: (res.results || []).map((l) => ({
+          id: l.id,
+          loan_number: l.loanNumber,
+          customer_name: l.customerName,
+          principal_amount: l.principalAmount,
+          status: l.status,
+        })),
+        loansMore: false,
+      });
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const listboxId = useId();
   const rootRef = useRef(null);
@@ -488,14 +520,40 @@ export default function GlobalSearch({
             onFocus={() => {
               if (query.trim().length >= 2) setOpen(true);
             }}
-            onKeyDown={handleInputKeyDown}
-            placeholder={trText(lang, 'ui.search_placeholder')}
+            onKeyDown={(e) => {
+              if (aiMode && e.key === 'Enter') {
+                e.preventDefault();
+                runAiSearch();
+                return;
+              }
+              handleInputKeyDown(e);
+            }}
+            placeholder={
+              aiMode
+                ? (isTamil(lang) ? 'எ.கா: 15+ நாட்கள் நிலுவை கடன்கள்...' : 'Ask AI: active loans overdue 15+ days...')
+                : trText(lang, 'ui.search_placeholder')
+            }
             aria-label={trText(lang, 'ui.search')}
             aria-expanded={showPanel}
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
           />
+          <button
+            type="button"
+            className="topbar-search-clear"
+            onClick={() => {
+              const next = !aiMode;
+              setAiMode(next);
+              if (next && query.trim().length >= 3) runAiSearch();
+              else desktopInputRef.current?.focus();
+            }}
+            title={aiMode ? 'Disable AI Search' : 'Ask Your Data (AI Search)'}
+            aria-label="Toggle AI Natural-Language Search"
+            style={aiMode ? { color: 'var(--ai-accent)' } : undefined}
+          >
+            <Sparkles size={14} />
+          </button>
           {query && (
             <button
               type="button"
@@ -514,6 +572,11 @@ export default function GlobalSearch({
 
         {showPanel && !mobileOpen && (
           <div id={listboxId} className="topbar-search-results" role="listbox" aria-label={trText(lang, 'ui.search')}>
+            {aiMode && aiLabel && (
+              <div style={{ padding: '6px 12px', fontSize: 11, color: 'var(--ai-accent)', borderBottom: '1px solid var(--ai-border)', fontWeight: 600 }}>
+                AI Filter: {aiLabel}
+              </div>
+            )}
             {renderPanelContent()}
           </div>
         )}

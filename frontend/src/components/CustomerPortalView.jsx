@@ -47,6 +47,9 @@ import LenderMapView from './LenderMapView';
 import { Avatar, Money, EmptyState, Skeleton, SegmentedControl } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { useModalA11y } from './ModalA11y';
+import AiAssistBadge from './ai/AiAssistBadge';
+import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
+import { AiHeaderButton } from './ai/FinanceProChatbot';
 
 function toTitleCase(value) {
   const raw = String(value || '').trim();
@@ -869,6 +872,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
               <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
             )}
             <div className="mobile-topbar-actions">
+              <AiHeaderButton lang={lang} />
               <ThemeToggle lang={lang} className="topbar-control" />
               <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                 <span className="lang-toggle-indicator" aria-hidden="true" />
@@ -953,6 +957,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
 
             <div className="topbar-right">
               <div className="topbar-utility-group">
+                <AiHeaderButton lang={lang} />
                 <ThemeToggle lang={lang} className="topbar-control" />
                 <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                   <span className="lang-toggle-indicator" aria-hidden="true" />
@@ -2038,6 +2043,7 @@ export default function CustomerPortalView({
   const [error, setError] = useState('');
   const [tab, setTab] = useState('loans'); // 'loans' | 'payments' | 'profile'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [aiExplainTarget, setAiExplainTarget] = useState(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
   useModalA11y(lang);
 
@@ -2330,6 +2336,7 @@ export default function CustomerPortalView({
           </div>
           <div className="topbar-right">
             <div className="topbar-utility-group">
+              <AiHeaderButton lang={lang} />
               <ThemeToggle lang={lang} className="topbar-control" />
               <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang">
                 <button
@@ -2432,6 +2439,12 @@ export default function CustomerPortalView({
                           </div>
                           <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
+                        <div style={{ marginBottom: 8 }}>
+                          <AiAssistBadge
+                            label={isTamil(lang) ? 'விளக்கம் / முன்பணம்' : 'Explain / Prepay Coach'}
+                            onClick={() => setAiExplainTarget({ loanId: l.id })}
+                          />
+                        </div>
                         <div className="grid-12">
                           <div className="col-4">
                             <div className="text-xs muted">{trText(lang, 'ui.principal_2')}</div>
@@ -2511,7 +2524,14 @@ export default function CustomerPortalView({
                               <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
                               <td><span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span></td>
                               <td className="num-right">
-                                <Money amount={p.amount} tone="received" className="font-semibold" />
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                  <Money amount={p.amount} tone="received" className="font-semibold" />
+                                  <AiAssistBadge
+                                    iconOnly
+                                    title={isTamil(lang) ? 'ரசீதை விளக்கு' : 'Explain receipt'}
+                                    onClick={() => setAiExplainTarget({ receiptId: p.id, loanId: p.loan_id })}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -2609,6 +2629,15 @@ export default function CustomerPortalView({
           );
         })}
       </nav>
+      {aiExplainTarget && (
+        <ReceiptExplainDrawer
+          receiptId={aiExplainTarget.receiptId}
+          loanId={aiExplainTarget.loanId}
+          lang={lang}
+          authToken={session?.token}
+          onClose={() => setAiExplainTarget(null)}
+        />
+      )}
     </div>
   );
 }

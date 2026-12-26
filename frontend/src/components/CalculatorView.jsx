@@ -6,6 +6,7 @@ import { formatINR, trText } from '../i18n/translations';
 import { SegmentedControl } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { useWorkspace } from '../context/WorkspaceContext';
+import AiEmiAdvisorBox from './ai/AiEmiAdvisorBox';
 
 const EMPTY_RESULT = { principal: 0, emi_amount: 0, total_interest: 0, total_payable: 0, schedule: [] };
 
@@ -111,6 +112,17 @@ export default function CalculatorView({ lang }) {
     <div className="grid-12">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{trText(lang, 'nav.calculator')}</h1>
+      </div>
+      <div className="col-12">
+        <AiEmiAdvisorBox
+          lang={lang}
+          onApplyOption={(extracted, opt) => {
+            if (extracted?.principal) setPrincipal(extracted.principal);
+            if (extracted?.annualRate !== undefined) setRate(extracted.annualRate);
+            if (extracted?.interestMethod) setInterestType(extracted.interestMethod);
+            if (opt?.tenureMonths) setTenure(opt.tenureMonths);
+          }}
+        />
       </div>
       {isReadOnlyMode && (
         <div className="col-12 alert alert-info" role="status">

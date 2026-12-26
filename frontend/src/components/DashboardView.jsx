@@ -24,6 +24,8 @@ import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
 import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
 import { DUR, EASE, useReducedMotion } from '../lib/motion';
+import DailyBriefingCard from './ai/DailyBriefingCard';
+import OwnerAuditCard from './ai/OwnerAuditCard';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -494,6 +496,23 @@ export default function DashboardView({
         </div>
       </Card>
       </div>
+
+      {/* Compact collapsible AI insights strip below KPIs */}
+      {(() => {
+        const isOwner = ['business_owner', 'super_admin', 'platform_super_admin'].includes(roleSlug);
+        const overduePreview =
+          Number(kpis.overdue_loans || 0) > 0
+            ? `${kpis.overdue_loans} ${trText(lang, 'ui.overdue')} · ${formatINR(kpis.overdue_amount)}`
+            : isTamil(lang)
+              ? 'நிலுவை கடன்கள் இல்லை'
+              : 'No overdue loans';
+        return (
+          <div className={`col-12 fp-ai-strip ${isOwner ? '' : 'fp-ai-strip--single'}`}>
+            <DailyBriefingCard lang={lang} previewText={overduePreview} />
+            {isOwner && <OwnerAuditCard lang={lang} days={7} />}
+          </div>
+        );
+      })()}
 
       {/* Collections this week */}
       <Card className="shadow-none col-8 card dashboard-collection-chart">

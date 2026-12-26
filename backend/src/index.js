@@ -21,6 +21,7 @@ import paymentRoutes from './routes/payments.js';
 import cashbookRoutes from './routes/cashbook.js';
 import communicationRoutes from './routes/communications.js';
 import reportRoutes from './routes/reports.js';
+import aiRoutes from './routes/aiRoutes.js';
 import { sendServerError } from './utils/httpErrors.js';
 import { isPerfEnabled, isQueryCountingEnabled, runWithPerfContext, getPerfMetrics } from './utils/perf.js';
 
@@ -53,6 +54,8 @@ app.use((req, res, next) => {
   return next();
 });
 app.use(cors(corsOptions));
+// Allow larger base64 payloads strictly for Vision OCR image extraction
+app.use('/api/ai/ocr-extract', express.json({ limit: '7mb' }));
 app.use(express.json({ limit: '1mb' }));
 
 app.use((req, res, next) => {
@@ -108,6 +111,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/cashbook', cashbookRoutes);
 app.use('/api/communications', communicationRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/ai', aiRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });

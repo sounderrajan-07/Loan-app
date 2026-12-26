@@ -22,6 +22,10 @@ import { SegmentedControl, EmptyState, Skeleton, Money } from './ui/primitives';
 import { ScreenHeader } from './ScreenHeader';
 import LoanDetailHeader, { formatLoanDate } from './LoanDetailHeader';
 import LoanListCard from './LoanListCard';
+import AiAssistBadge from './ai/AiAssistBadge';
+import ReminderDraftModal from './ai/ReminderDraftModal';
+import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
+import { aiApi } from '../services/aiApi';
 
 const PAGE_SIZE = 8;
 
@@ -43,6 +47,22 @@ export default function LoansView({
   const roleSlug = user?.role || '';
   const isAuditor = roleSlug === 'auditor';
   const isCollectionAgent = roleSlug === 'collection_agent';
+  const [aiReminderLoanId, setAiReminderLoanId] = useState(null);
+  const [aiExplainLoanId, setAiExplainLoanId] = useState(null);
+  const [riskResult, setRiskResult] = useState(null);
+  const [riskLoading, setRiskLoading] = useState(false);
+
+  async function handleCheckRisk(loanId) {
+    setRiskLoading(true);
+    try {
+      const res = await aiApi.riskScore({ loanId, lang: String(lang || '').startsWith('ta') ? 'ta' : 'en' });
+      setRiskResult({ loanId, ...res });
+    } catch (err) {
+      setRiskResult({ loanId, error: err.message || 'Risk score unavailable.' });
+    } finally {
+      setRiskLoading(false);
+    }
+  }
   const isManagerOrAdmin = ['super_admin', 'platform_super_admin', 'business_owner', 'branch_manager'].includes(roleSlug);
   const [editLoanModal, setEditLoanModal] = useState(null);
   const [editLoanForm, setEditLoanForm] = useState({
@@ -407,7 +427,46 @@ export default function LoansView({
               {/* Detail Sub-tabs */}
               <div className="row row-between row-wrap row-gap-2">
                 <SegmentedControl options={detailTabOptions} value={detailTab} onChange={setDetailTab} />
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  {selectedLoanDetail.loan.status !== 'closed' && (
+                    <AiAssistBadge
+                      label={String(lang || '').startsWith('ta') ? 'AI நினைவூட்டல்' : 'Draft Reminder'}
+                      onClick={() => setAiReminderLoanId(selectedLoanDetail.loan.id)}
+                    />
+                  )}
+                  <AiAssistBadge
+                    label={String(lang || '').startsWith('ta') ? 'AI ஆபத்து மதிப்பெண்' : 'Risk Score'}
+                    loading={riskLoading}
+                    onClick={() => handleCheckRisk(selectedLoanDetail.loan.id)}
+                  />
+                  <AiAssistBadge
+                    label={String(lang || '').startsWith('ta') ? 'விளக்கம் / முன்பணம்' : 'Explain / Prepay'}
+                    onClick={() => setAiExplainLoanId(selectedLoanDetail.loan.id)}
+                  />
+                </div>
               </div>
+              {riskResult && riskResult.loanId === selectedLoanDetail.loan.id && (
+                <div className="fp-ai-card" style={{ padding: '10px 12px', fontSize: 12 }}>
+                  {riskResult.error ? (
+                    <span style={{ color: 'var(--ai-muted)' }}>{riskResult.error}</span>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <span
+                        className={`fp-ai-risk-pill ${
+                          riskResult.tier === 'High Risk'
+                            ? 'fp-ai-risk-pill--high'
+                            : riskResult.tier === 'Watch'
+                              ? 'fp-ai-risk-pill--watch'
+                              : 'fp-ai-risk-pill--low'
+                        }`}
+                      >
+                        {riskResult.tier} · {riskResult.score}/100
+                      </span>
+                      <span>{riskResult.reason}</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {detailTab === 'schedule' && (
                 <div
@@ -627,6 +686,20 @@ export default function LoansView({
             })()}
 
         </FpDialog>
+      )}
+      {aiReminderLoanId && (
+        <ReminderDraftModal
+          loanId={aiReminderLoanId}
+          initialLang={lang}
+          onClose={() => setAiReminderLoanId(null)}
+        />
+      )}
+      {aiExplainLoanId && (
+        <ReceiptExplainDrawer
+          loanId={aiExplainLoanId}
+          lang={lang}
+          onClose={() => setAiExplainLoanId(null)}
+        />
       )}
     </div>
   );

@@ -7300,11 +7300,13 @@ html, body {
   .public-header .public-get-started { display: none; }
 }
 @media (min-width: 1024px) {
-  .public-header { height: 64px; padding-inline: max(32px, calc((100vw - 1200px) / 2)); }
-  .public-header .public-nav { display: flex; gap: clamp(1rem, 1.6vw, 1.75rem); margin-inline-start: 1.5rem; min-width: 0; }
-  .public-header .public-nav a { font-size: 14.5px; white-space: nowrap; padding-block: .35rem; }
+  .public-header { height: 64px; padding-inline: max(20px, calc((100vw - 1280px) / 2)); gap: 16px; }
+  .public-header .public-brand { flex: 0 0 auto; white-space: nowrap; }
+  .public-header .public-nav { display: flex; align-items: center; gap: clamp(0.75rem, 1.15vw, 1.25rem); margin-inline-start: 1rem; flex: 0 0 auto; white-space: nowrap; }
+  .public-header .public-nav a { font-size: 13.5px; white-space: nowrap; flex-shrink: 0; padding-block: .35rem; }
+  .public-header .public-header-controls { flex: 0 0 auto; white-space: nowrap; gap: 8px; }
   .public-header .public-menu-btn { display: none; }
-  .public-header .public-get-started { display: inline-flex; flex: 0 0 auto; }
+  .public-header .public-get-started { display: inline-flex; flex: 0 0 auto; white-space: nowrap; }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   /* Seven existing links + full controls cannot fit at 14.5px in 1024px:

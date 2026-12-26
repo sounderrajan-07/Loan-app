@@ -13,6 +13,8 @@ import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel, SegmentedControl, Money } from './ui/primitives';
 import { toast } from 'sonner';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
+import AiAssistBadge from './ai/AiAssistBadge';
+import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
 
 const PAGE_SIZE = 10;
 const REVERSE_ROLES = new Set(['business_owner', 'branch_manager', 'super_admin', 'platform_super_admin']);
@@ -33,6 +35,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
   const [payments, setPayments] = useState(() => cachedPayments?.rows || []);
   const [hasServerMore, setHasServerMore] = useState(() => Boolean(cachedPayments?.hasMore));
   const [nextCursor, setNextCursor] = useState(() => cachedPayments?.nextCursor || null);
+  const [explainTarget, setExplainTarget] = useState(null);
   const [loading, setLoading] = useState(() => !cachedPayments);
   const [loadError, setLoadError] = useState(false);
   const [mode, setMode] = useState('all');
@@ -385,6 +388,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       </td>
                       <td className="num-right">
                         <div className="table-actions">
+                          <AiAssistBadge
+                            iconOnly
+                            title={String(lang || '').startsWith('ta') ? 'ரசீதை எளிமையாக விளக்கு' : 'Explain receipt with AI'}
+                            onClick={() => setExplainTarget({ receiptId: p.id, loanId: p.loan_id })}
+                          />
                           <button
                             type="button"
                             className="action-icon-btn action-icon-btn--blue"
@@ -598,6 +606,14 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             </form>
           
         </FpDialog>
+      )}
+      {explainTarget && (
+        <ReceiptExplainDrawer
+          receiptId={explainTarget.receiptId}
+          loanId={explainTarget.loanId}
+          lang={lang}
+          onClose={() => setExplainTarget(null)}
+        />
       )}
     </div>
   );
