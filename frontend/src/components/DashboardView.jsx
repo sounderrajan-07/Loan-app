@@ -22,8 +22,10 @@ import { useWorkspace } from '../context/WorkspaceContext';
 import { INR, Money, Skeleton, SkeletonLoadingLabel, EmptyState } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
-import { PieChart, MoreHorizontal, ChevronUp } from 'lucide-react';
+import { PieChart, MoreHorizontal, ChevronUp, ChevronDown } from 'lucide-react';
 import { DUR, EASE, useReducedMotion } from '../lib/motion';
+import DailyBriefingCard from './ai/DailyBriefingCard';
+import OwnerAuditCard from './ai/OwnerAuditCard';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -128,6 +130,7 @@ export default function DashboardView({
 
   const [overdueExpanded, setOverdueExpanded] = useState(false);
   const [promisesExpanded, setPromisesExpanded] = useState(false);
+  const [routeStripExpanded, setRouteStripExpanded] = useState(false);
 
   const pendingPromises = useMemo(() => {
     const list = (data?.pending_promises || []).filter((p) => p.status === 'pending');
@@ -251,150 +254,7 @@ export default function DashboardView({
         )}
       </div>
 
-      {/* Role-Specific Priority Section: Collection Agent Route */}
-      {isAgent && (
-        <Card className="shadow-none col-12 card">
-          <div className="card-header">
-            <div>
-              <h3 className="card-title tamil-text">
-                <CalendarClock size={18} style={{ color: 'var(--primary)' }} />
-                {trText(lang, 'ui.today_s_collection_route')}
-              </h3>
-              <div className="card-subtitle tamil-text">
-                {trText(lang, 'ui.assigned_overdue_upcoming_accounts_ready_for_1_t')}
-              </div>
-            </div>
-            <span className="pill-meta pill-meta-warning">{upcoming_dues.length} {trText(lang, 'ui.accounts')}</span>
-          </div>
-          {upcoming_dues.length === 0 ? (
-            <EmptyState
-              icon={CheckCircle2}
-              title={trText(lang, 'ui.all_assigned_collections_are_up_to_date')}
-            />
-          ) : (
-            <div className="stack stack-gap-2">
-              {upcoming_dues.slice(0, 8).map((due) => (
-                <div key={due.id} className="list-item row row-between row-wrap row-gap-3">
-                  <div style={{ minWidth: 0 }}>
-                    <div className="cell-strong tamil-text">{due.customer_name}</div>
-                    <div className="cell-sub">
-                      {due.loan_number} • {due.customer_phone} • {String(due.due_date).slice(0, 10)}
-                    </div>
-                  </div>
-                  <div className="row row-gap-2 row-wrap">
-                    <Money amount={due.total_due} status={due.status} className="font-bold text-md" />
-                    {can('payments', 'create') && (
-                      <Button
-                        type="button"
-                        className="btn btn-sm btn-primary"
-                        onClick={() => onOpenRecordPayment(due.loan_id)}
-                      >
-                        <IndianRupee size={14} />
-                        {trText(lang, 'ui.record_payment')}
-                      </Button>
-                    )}
-                    {can('communications', 'create') && (
-                      <Button
-                        type="button"
-                        className="btn btn-sm btn-secondary"
-                        onClick={() => onOpenQuickReminder(due.loan_id)}
-                      >
-                        <MessageSquare size={14} />
-                        {trText(lang, 'ui.remind')}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
-
-      {/* Role-Specific Priority Section: Loan Officer Originations & Pending KYC */}
-      {isOfficer && (
-        <>
-          <Card className="shadow-none col-6 card">
-            <div className="card-header">
-              <h3 className="card-title tamil-text">
-                <ClipboardCheck size={18} style={{ color: 'var(--primary)' }} />
-                {trText(lang, 'ui.pending_applications')} ({pendingApplicationsCount})
-              </h3>
-              <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('loans')}>
-                {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
-              </Button>
-            </div>
-            {pendingApplicationsCount === 0 ? (
-              <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_applications')} />
-            ) : (
-              <div className="list-item row row-between row-gap-2">
-                <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_applications')}</div>
-                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
-                  {trText(lang, 'ui.open_loans')} <ArrowUpRight size={14} />
-                </Button>
-              </div>
-            )}
-          </Card>
-          <Card className="shadow-none col-6 card">
-            <div className="card-header">
-              <h3 className="card-title tamil-text">
-                <ShieldAlert size={18} style={{ color: 'var(--warning)' }} />
-                {trText(lang, 'ui.pending_kyc_queue')} ({pendingKycCount})
-              </h3>
-              <Button type="button" className="btn btn-ghost btn-sm" onClick={() => onNavigate('customers')}>
-                {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
-              </Button>
-            </div>
-            {pendingKycCount === 0 ? (
-              <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.all_kyc_checks_completed')} />
-            ) : (
-              <div className="list-item row row-between row-gap-2">
-                <div className="cell-strong tabular">{pendingKycCount} {trText(lang, 'ui.pending_kyc')}</div>
-                <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('customers')}>
-                  {trText(lang, 'ui.open_customers')} <ArrowUpRight size={14} />
-                </Button>
-              </div>
-            )}
-          </Card>
-        </>
-      )}
-
-      {/* Role-Specific Priority Section: Branch Manager Pending Approvals */}
-      {isManager && (
-        <Card className="shadow-none col-12 card">
-          <div className="card-header" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
-            <div className="row row-between items-center gap-2 flex-nowrap">
-              <h3 className="card-title tamil-text" style={{ margin: 0 }}>
-                <ClipboardCheck size={18} style={{ color: 'var(--primary)', flexShrink: 0 }} />
-                <span>{trText(lang, 'ui.pending_branch_approvals')} ({pendingApplicationsCount})</span>
-              </h3>
-              <Button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
-                onClick={() => onNavigate('loans')}
-              >
-                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
-              </Button>
-            </div>
-            <div className="card-subtitle tabular">
-              {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
-            </div>
-          </div>
-          {pendingApplicationsCount === 0 ? (
-            <EmptyState icon={CheckCircle2} title={trText(lang, 'ui.no_pending_loan_approvals')} />
-          ) : (
-            <div className="list-item row row-between row-gap-2">
-              <div className="cell-strong tabular">{pendingApplicationsCount} {trText(lang, 'ui.pending_branch_approvals')}</div>
-              <Button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('loans')}>
-                {trText(lang, 'ui.review_queue')} <ArrowUpRight size={14} />
-              </Button>
-            </div>
-          )}
-        </Card>
-      )}
-
-      {/* KPI row */}
+      {/* Row 2: 4 KPI Cards Grid (never pushed down by banners or approval cards) */}
       <div className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-hero kpi-clickable"
@@ -494,6 +354,196 @@ export default function DashboardView({
         </div>
       </Card>
       </div>
+
+      {/* Row 3: Compact Single-Line Status & AI Strip (Below KPIs, Collapsed by Default) */}
+      {(() => {
+        const isOwner = ['business_owner', 'super_admin', 'platform_super_admin'].includes(roleSlug);
+        const overduePreview =
+          Number(kpis.overdue_loans || 0) > 0
+            ? `${kpis.overdue_loans} ${t.status.overdue} · ${formatINR(kpis.overdue_amount)}`
+            : isTamil(lang)
+              ? 'நிலுவை கடன்கள் இல்லை'
+              : 'No overdue loans';
+        const showOfficerStrip = isOfficer && (pendingApplicationsCount > 0 || pendingKycCount > 0);
+        const isTwoCol = isOwner || isManager || isAgent || showOfficerStrip;
+
+        return (
+          <div className={`col-12 fp-ai-strip ${isTwoCol ? '' : 'fp-ai-strip--single'}`}>
+            {/* Manager: Single-line Pending Branch Approvals strip (1 button only) */}
+            {isManager && (
+              <div className="fp-ai-accordion">
+                <div className="fp-ai-accordion-head fp-ai-accordion-head--row">
+                  <span className="fp-ai-accordion-left">
+                    <ClipboardCheck size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                    <span className="fp-ai-accordion-title tamil-text">
+                      {trText(lang, 'ui.pending_branch_approvals')}
+                    </span>
+                    <span className={`fp-status-strip-pill tabular ${pendingApplicationsCount > 0 ? 'fp-status-strip-pill--warning' : ''}`}>
+                      {pendingApplicationsCount}
+                    </span>
+                    {approvalLimit > 0 && (
+                      <span className="fp-ai-accordion-preview tabular hide-mobile">
+                        {trText(lang, 'ui.your_approval_limit')} {formatINR(approvalLimit)}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className="fp-status-strip-btn tamil-text"
+                    onClick={() => onNavigate('loans')}
+                  >
+                    {trText(lang, 'ui.review_queue')} <ArrowUpRight size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Agent: Compact collapsible Today's Route / Collections strip */}
+            {isAgent && (
+              <div className={`fp-ai-accordion ${routeStripExpanded ? 'is-open' : ''}`}>
+                <button
+                  type="button"
+                  className="fp-ai-accordion-head"
+                  onClick={() => setRouteStripExpanded((v) => !v)}
+                  aria-expanded={routeStripExpanded}
+                >
+                  <span className="fp-ai-accordion-left">
+                    <CalendarClock size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                    <span className="fp-ai-accordion-title tamil-text">
+                      {trText(lang, 'ui.today_s_collection_route')}
+                    </span>
+                    <span className={`fp-status-strip-pill tabular ${upcoming_dues.length > 0 ? 'fp-status-strip-pill--warning' : ''}`}>
+                      {upcoming_dues.length} {trText(lang, 'ui.accounts')}
+                    </span>
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`fp-ai-accordion-chevron ${routeStripExpanded ? 'is-rotated' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {routeStripExpanded && (
+                  <div className="fp-ai-accordion-body">
+                    {upcoming_dues.length === 0 ? (
+                      <div className="text-sm muted tamil-text">
+                        {trText(lang, 'ui.all_assigned_collections_are_up_to_date')}
+                      </div>
+                    ) : (
+                      <div className="stack stack-gap-2" style={{ maxHeight: 280, overflowY: 'auto' }}>
+                        {upcoming_dues.slice(0, 8).map((due) => (
+                          <div key={due.id} className="list-item row row-between row-wrap row-gap-2">
+                            <div style={{ minWidth: 0 }}>
+                              <div className="cell-strong tamil-text">{due.customer_name}</div>
+                              <div className="cell-sub tabular">
+                                {due.loan_number} • {due.customer_phone} • {String(due.due_date).slice(0, 10)}
+                              </div>
+                            </div>
+                            <div className="row row-gap-2 row-wrap items-center">
+                              <Money amount={due.total_due} status={due.status} className="font-bold text-sm" />
+                              {can('payments', 'create') && (
+                                <Button
+                                  type="button"
+                                  className="btn btn-xs btn-primary"
+                                  onClick={() => onOpenRecordPayment(due.loan_id)}
+                                >
+                                  <IndianRupee size={13} />
+                                  {trText(lang, 'ui.record_payment')}
+                                </Button>
+                              )}
+                              {can('communications', 'create') && (
+                                <Button
+                                  type="button"
+                                  className="btn btn-xs btn-secondary"
+                                  onClick={() => onOpenQuickReminder(due.loan_id)}
+                                >
+                                  <MessageSquare size={13} />
+                                  {trText(lang, 'ui.remind')}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <DailyBriefingCard lang={lang} previewText={overduePreview} />
+
+            {isOwner && <OwnerAuditCard lang={lang} days={7} />}
+
+            {/* Officer: Compact Due / Follow-ups strip (only when pending items exist) */}
+            {showOfficerStrip && (
+              <div className="fp-ai-accordion">
+                <div className="fp-ai-accordion-head fp-ai-accordion-head--row">
+                  <span className="fp-ai-accordion-left">
+                    <ClipboardCheck size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                    <span className="fp-ai-accordion-title tamil-text">
+                      {pendingApplicationsCount > 0 ? trText(lang, 'ui.pending_applications') : trText(lang, 'ui.pending_kyc_queue')}
+                    </span>
+                    {pendingApplicationsCount > 0 && (
+                      <span className="fp-status-strip-pill fp-status-strip-pill--warning tabular">
+                        {pendingApplicationsCount}
+                      </span>
+                    )}
+                    {pendingKycCount > 0 && (
+                      <span className="fp-status-strip-pill tabular">
+                        {pendingKycCount} {trText(lang, 'ui.pending_kyc')}
+                      </span>
+                    )}
+                  </span>
+                  <div className="row row-gap-2" style={{ flexShrink: 0 }}>
+                    {pendingApplicationsCount > 0 && (
+                      <button
+                        type="button"
+                        className="fp-status-strip-btn tamil-text"
+                        onClick={() => onNavigate('loans')}
+                      >
+                        {trText(lang, 'ui.open_loans')} <ArrowUpRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
+                    {pendingKycCount > 0 && (
+                      <button
+                        type="button"
+                        className="fp-status-strip-btn tamil-text"
+                        onClick={() => onNavigate('customers')}
+                      >
+                        {trText(lang, 'ui.open_customers')} <ArrowUpRight size={13} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Owner: Compact pending approvals pill strip only if > 0 */}
+            {isOwner && pendingApplicationsCount > 0 && (
+              <div className="fp-ai-accordion" style={{ gridColumn: '1 / -1' }}>
+                <div className="fp-ai-accordion-head fp-ai-accordion-head--row">
+                  <span className="fp-ai-accordion-left">
+                    <ClipboardCheck size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                    <span className="fp-ai-accordion-title tamil-text">
+                      {trText(lang, 'ui.pending_branch_approvals')}
+                    </span>
+                    <span className="fp-status-strip-pill fp-status-strip-pill--warning tabular">
+                      {pendingApplicationsCount}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    className="fp-status-strip-btn tamil-text"
+                    onClick={() => onNavigate('loans')}
+                  >
+                    {trText(lang, 'ui.review_queue')} <ArrowUpRight size={13} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Collections this week */}
       <Card className="shadow-none col-8 card dashboard-collection-chart">

@@ -3,6 +3,7 @@ import { FpDialog } from './ui/fp-dialog';
 import { UserPlus, X } from './icons';
 import { apiFetch } from '../api/client';
 import { translations, trText } from '../i18n/translations';
+import OcrUploadButton from './ai/OcrUploadButton';
 
 const INITIAL_FORM = {
   full_name: '',
@@ -135,6 +136,23 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
           </button>
         </div>
         <form onSubmit={handleSubmit}>
+          <div style={{ marginBottom: 12 }}>
+            <OcrUploadButton
+              docType="kyc"
+              lang={lang}
+              onExtracted={(draft) => {
+                setForm((prev) => ({
+                  ...prev,
+                  full_name: draft.fullName || prev.full_name,
+                  kyc_type: draft.kycType || prev.kyc_type,
+                  kyc_number: draft.kycNumber || prev.kyc_number,
+                  address: draft.address || prev.address,
+                  city: draft.city || prev.city,
+                  phone: draft.phone || prev.phone,
+                }));
+              }}
+            />
+          </div>
           {error && (
             <div className="alert alert-danger mb-3" role="alert">
               <span>{error}</span>

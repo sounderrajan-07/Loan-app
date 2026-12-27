@@ -1,6 +1,4 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Sun, Moon } from '../components/icons';
-import { trText } from '../i18n/translations';
 
 const ThemeContext = createContext(null);
 const STORAGE_KEY = 'fp_theme';
@@ -74,18 +72,28 @@ export function useTheme() {
   return ctx;
 }
 
-export function ThemeToggle({ className = '', lang = 'en' }) {
+export function ThemeToggle({ className = '' }) {
   const { isDark, toggleTheme } = useTheme();
-  const label = isDark ? trText(lang, 'ui.switch_to_light_mode') : trText(lang, 'ui.switch_to_dark_mode');
   return (
     <button
       type="button"
-      className={`icon-btn theme-toggle-btn ${className}`.trim()}
+      className={`fp-theme-toggle-btn h-9 w-9 rounded-full text-slate-800 dark:text-slate-100 ${className}`.trim()}
       onClick={toggleTheme}
-      title={label}
-      aria-label={label}
+      title="Switch theme"
+      aria-label="Toggle light and dark theme"
+      aria-pressed={isDark}
     >
-      {isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className={`text-slate-800 dark:text-slate-100 transition-transform duration-300 ${isDark ? 'rotate-180' : 'rotate-0'}`}
+      >
+        <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.75" fill="none" />
+        <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+      </svg>
     </button>
   );
 }

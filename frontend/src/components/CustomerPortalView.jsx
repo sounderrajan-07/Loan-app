@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
+  ChevronDown,
   FileDown,
   Image as ImageIcon,
   List as ListIcon,
@@ -47,6 +48,9 @@ import LenderMapView from './LenderMapView';
 import { Avatar, Money, EmptyState, Skeleton, SegmentedControl } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { useModalA11y } from './ModalA11y';
+import AiAssistBadge from './ai/AiAssistBadge';
+import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
+import { AiHeaderButton } from './ai/FinanceProChatbot';
 
 function toTitleCase(value) {
   const raw = String(value || '').trim();
@@ -405,6 +409,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   // Confirm Money Received dialog & Proof Photo preview
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [confirmBusy, setConfirmBusy] = useState(false);
+  const [confirmStripOpen, setConfirmStripOpen] = useState(false);
   const [proofPreviewUrl, setProofPreviewUrl] = useState('');
   const [proofBusyId, setProofBusyId] = useState(null);
 
@@ -625,6 +630,12 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
     () => requests.filter((r) => r.status === 'pending' || (r.status === 'approved' && r.handover_status === 'pending_confirmation')).length,
     [requests]
   );
+
+  const nextDueLoan = useMemo(() => {
+    const withDue = (overview.loans || []).filter((l) => l.status === 'active' && l.next_due_date);
+    if (withDue.length === 0) return null;
+    return [...withDue].sort((a, b) => String(a.next_due_date).localeCompare(String(b.next_due_date)))[0];
+  }, [overview.loans]);
 
   const filteredRequests = useMemo(() => {
     const q = tab === 'requests' ? portalSearch.trim().toLowerCase() : '';
@@ -869,7 +880,8 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
               <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
             )}
             <div className="mobile-topbar-actions">
-              <ThemeToggle lang={lang} className="topbar-control" />
+              <AiHeaderButton lang={lang} />
+              <ThemeToggle lang={lang} />
               <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                 <span className="lang-toggle-indicator" aria-hidden="true" />
                 <button
@@ -917,11 +929,11 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
               </button>
               <button
                 type="button"
-                className="topbar-brand-btn borrower-tablet-brand"
+                className="topbar-brand-btn"
                 onClick={() => handleTabChange('overview')}
                 aria-label={trText(lang, 'ui.borrower_nav_overview')}
               >
-                <FinanceProLogo variant="full" size={30} />
+                <FinanceProLogo variant="full" size={32} />
               </button>
               <form className="topbar-search-desktop" onSubmit={handleTopbarSearchSubmit} role="search">
                 <div className="topbar-search-field">
@@ -953,7 +965,8 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
 
             <div className="topbar-right">
               <div className="topbar-utility-group">
-                <ThemeToggle lang={lang} className="topbar-control" />
+                <AiHeaderButton lang={lang} />
+                <ThemeToggle lang={lang} />
                 <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
                   <span className="lang-toggle-indicator" aria-hidden="true" />
                   <button
@@ -1001,17 +1014,12 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
         inert={isSmallMobile || (isMobile && !sidebarOpen) ? '' : undefined}
         aria-hidden={isSmallMobile || (isMobile && !sidebarOpen) ? 'true' : undefined}
       >
-        <div className="sidebar-brand">
-          <div className="brand-lockup">
-            <div className="brand-mark">
-              <FinanceProLogo variant={isDesktopCollapsed ? 'icon' : 'full'} size={isDesktopCollapsed ? 28 : 30} />
-            </div>
-            <div className="brand-text">
-              <div className="brand-sub tamil-text" style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
-                {trText(lang, 'ui.customer_portal')}
-              </div>
-            </div>
-          </div>
+        <div className="sidebar-header-row">
+          {!isDesktopCollapsed && (
+            <span className="nav-group-label tamil-text" title={trText(lang, 'ui.customer_portal')}>
+              {trText(lang, 'ui.customer_portal')}
+            </span>
+          )}
           {isMobile && !isSmallMobile ? (
             <button
               type="button"
@@ -1035,12 +1043,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
           )}
         </div>
 
-        <nav className="sidebar-nav" style={{ paddingTop: 10 }} aria-label={trText(lang, 'ui.customer_portal')}>
-          {!isDesktopCollapsed && (
-            <div className="nav-group-label tamil-text" style={{ paddingLeft: 8, marginBottom: 4 }}>
-              {trText(lang, 'ui.borrower_portal_group')}
-            </div>
-          )}
+        <nav className="sidebar-nav" aria-label={trText(lang, 'ui.customer_portal')}>
           {sidebarNavItems.map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -1121,64 +1124,11 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                 </div>
               </div>
 
-              {pendingConfirmationRequests.length > 0 && (
-                <Card
-                  className="shadow-none col-12 card"
-                  style={{
-                    borderColor: 'var(--warning)',
-                    background: 'color-mix(in srgb, var(--warning) 8%, var(--bg-card))',
-                  }}
-                >
-                  <div className="stack stack-gap-3">
-                    {pendingConfirmationRequests.map((reqItem) => (
-                      <div key={reqItem.id} className="row row-between row-wrap row-gap-3" style={{ alignItems: 'center' }}>
-                        <div className="row row-gap-3" style={{ minWidth: 0, flex: '1 1 240px' }}>
-                          <AlertTriangle size={20} style={{ color: 'var(--warning)', flexShrink: 0 }} aria-hidden="true" />
-                          <div style={{ minWidth: 0 }}>
-                            <div className="font-semibold tamil-text">{trText(lang, 'ui.borrower_action_needed_title')}</div>
-                            <div className="text-sm muted tamil-text">
-                              {trFormat(lang, 'ui.borrower_action_needed_desc', {
-                                lender: reqItem.lender_name,
-                                amount: formatINR(reqItem.disbursed_amount),
-                                mode: String(reqItem.disbursement_mode || '').toUpperCase(),
-                              })}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="row row-wrap row-gap-2">
-                          {reqItem.has_proof && (
-                            <Button
-                              type="button"
-                              className="btn btn-secondary btn-sm tamil-text"
-                              disabled={proofBusyId === reqItem.id}
-                              onClick={() => handleViewProofPhoto(reqItem.id)}
-                              style={{ borderRadius: 9999 }}
-                            >
-                              <ImageIcon size={14} aria-hidden="true" />
-                              {trText(lang, 'ui.borrower_view_proof_photo')}
-                            </Button>
-                          )}
-                          <Button
-                            type="button"
-                            className="btn btn-primary btn-sm tamil-text"
-                            onClick={() => setConfirmTarget(reqItem)}
-                            style={{ borderRadius: 9999 }}
-                          >
-                            <CheckCircle2 size={14} aria-hidden="true" />
-                            {trText(lang, 'ui.borrower_confirm_received_btn')}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              )}
-
               {overviewError && (
                 <div className="col-12 alert alert-danger" role="alert">{overviewError}</div>
               )}
 
-              {/* 4 Admin-style KPI Cards */}
+              {/* Row 2: 4 Admin-style KPI Cards (always immediately below greeting) */}
               <div className="col-3">
                 <Card
                   className="shadow-none card kpi-card kpi-standard kpi-clickable"
@@ -1295,7 +1245,118 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                 </Card>
               </div>
 
-              {/* 2-Column Grid: Recent Requests + My Loans Preview */}
+              {/* Row 3: Slim Single-Line Status Strip (only when actionable) */}
+              {(pendingConfirmationRequests.length > 0 || overview.pending_requests_count > 0 || nextDueLoan) && (
+                <div className={`col-12 fp-ai-strip ${pendingConfirmationRequests.length > 0 && nextDueLoan ? '' : 'fp-ai-strip--single'}`}>
+                  {pendingConfirmationRequests.length > 0 && (
+                    <div className={`fp-ai-accordion fp-ai-accordion--warning ${confirmStripOpen ? 'is-open' : ''}`}>
+                      <button
+                        type="button"
+                        className="fp-ai-accordion-head"
+                        onClick={() => setConfirmStripOpen((v) => !v)}
+                        aria-expanded={confirmStripOpen}
+                      >
+                        <span className="fp-ai-accordion-left">
+                          <AlertTriangle size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                          <span className="fp-ai-accordion-title tamil-text">
+                            {trText(lang, 'ui.borrower_action_needed_title')}
+                          </span>
+                          <span className="fp-status-strip-pill fp-status-strip-pill--warning tabular">
+                            {pendingConfirmationRequests.length}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          size={16}
+                          className={`fp-ai-accordion-chevron ${confirmStripOpen ? 'is-rotated' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                      {confirmStripOpen && (
+                        <div className="fp-ai-accordion-body">
+                          <div className="stack stack-gap-2">
+                            {pendingConfirmationRequests.map((reqItem) => (
+                              <div key={reqItem.id} className="list-item row row-between row-wrap row-gap-2" style={{ alignItems: 'center' }}>
+                                <div className="text-sm tamil-text" style={{ minWidth: 0, flex: '1 1 200px' }}>
+                                  {trFormat(lang, 'ui.borrower_action_needed_desc', {
+                                    lender: reqItem.lender_name,
+                                    amount: formatINR(reqItem.disbursed_amount),
+                                    mode: String(reqItem.disbursement_mode || '').toUpperCase(),
+                                  })}
+                                </div>
+                                <div className="row row-wrap row-gap-2">
+                                  {reqItem.has_proof && (
+                                    <Button
+                                      type="button"
+                                      className="btn btn-secondary btn-xs tamil-text"
+                                      disabled={proofBusyId === reqItem.id}
+                                      onClick={() => handleViewProofPhoto(reqItem.id)}
+                                      style={{ borderRadius: 9999 }}
+                                    >
+                                      <ImageIcon size={13} aria-hidden="true" />
+                                      {trText(lang, 'ui.borrower_view_proof_photo')}
+                                    </Button>
+                                  )}
+                                  <Button
+                                    type="button"
+                                    className="btn btn-primary btn-xs tamil-text"
+                                    onClick={() => setConfirmTarget(reqItem)}
+                                    style={{ borderRadius: 9999 }}
+                                  >
+                                    <CheckCircle2 size={13} aria-hidden="true" />
+                                    {trText(lang, 'ui.borrower_confirm_received_btn')}
+                                  </Button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {nextDueLoan ? (
+                    <div className="fp-ai-accordion">
+                      <div className="fp-ai-accordion-head fp-ai-accordion-head--row">
+                        <span className="fp-ai-accordion-left">
+                          <CalendarClock size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                          <span className="fp-ai-accordion-title tamil-text">{trText(lang, 'ui.borrower_next_due')}</span>
+                          <span className="fp-ai-accordion-preview tabular">
+                            {formatINR(nextDueLoan.emi_amount)} · {formatDueDate(nextDueLoan.next_due_date)}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="fp-status-strip-btn tamil-text"
+                          onClick={() => handleTabChange('loans')}
+                        >
+                          {trText(lang, 'ui.view_all')} <ArrowRight size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : pendingConfirmationRequests.length === 0 && overview.pending_requests_count > 0 ? (
+                    <div className="fp-ai-accordion">
+                      <div className="fp-ai-accordion-head fp-ai-accordion-head--row">
+                        <span className="fp-ai-accordion-left">
+                          <Clock size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+                          <span className="fp-ai-accordion-title tamil-text">{trText(lang, 'ui.borrower_kpi_pending_requests')}</span>
+                          <span className="fp-status-strip-pill fp-status-strip-pill--warning tabular">
+                            {overview.pending_requests_count}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="fp-status-strip-btn tamil-text"
+                          onClick={() => handleTabChange('requests')}
+                        >
+                          {trText(lang, 'ui.view_all')} <ArrowRight size={13} aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              )}
+
+              {/* Row 4: 2-Column Grid: Recent Requests + My Loans Preview */}
               <Card className="shadow-none col-6 card">
                 <div className="card-header">
                   <h3 className="card-title tamil-text">
@@ -2038,6 +2099,7 @@ export default function CustomerPortalView({
   const [error, setError] = useState('');
   const [tab, setTab] = useState('loans'); // 'loans' | 'payments' | 'profile'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [aiExplainTarget, setAiExplainTarget] = useState(null);
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
   useModalA11y(lang);
 
@@ -2330,7 +2392,8 @@ export default function CustomerPortalView({
           </div>
           <div className="topbar-right">
             <div className="topbar-utility-group">
-              <ThemeToggle lang={lang} className="topbar-control" />
+              <AiHeaderButton lang={lang} />
+              <ThemeToggle lang={lang} />
               <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang">
                 <button
                   type="button"
@@ -2432,6 +2495,12 @@ export default function CustomerPortalView({
                           </div>
                           <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
+                        <div style={{ marginBottom: 8 }}>
+                          <AiAssistBadge
+                            label={isTamil(lang) ? 'விளக்கம் / முன்பணம்' : 'Explain / Prepay Coach'}
+                            onClick={() => setAiExplainTarget({ loanId: l.id })}
+                          />
+                        </div>
                         <div className="grid-12">
                           <div className="col-4">
                             <div className="text-xs muted">{trText(lang, 'ui.principal_2')}</div>
@@ -2511,7 +2580,14 @@ export default function CustomerPortalView({
                               <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
                               <td><span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span></td>
                               <td className="num-right">
-                                <Money amount={p.amount} tone="received" className="font-semibold" />
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                  <Money amount={p.amount} tone="received" className="font-semibold" />
+                                  <AiAssistBadge
+                                    iconOnly
+                                    title={isTamil(lang) ? 'ரசீதை விளக்கு' : 'Explain receipt'}
+                                    onClick={() => setAiExplainTarget({ receiptId: p.id, loanId: p.loan_id })}
+                                  />
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -2609,6 +2685,15 @@ export default function CustomerPortalView({
           );
         })}
       </nav>
+      {aiExplainTarget && (
+        <ReceiptExplainDrawer
+          receiptId={aiExplainTarget.receiptId}
+          loanId={aiExplainTarget.loanId}
+          lang={lang}
+          authToken={session?.token}
+          onClose={() => setAiExplainTarget(null)}
+        />
+      )}
     </div>
   );
 }

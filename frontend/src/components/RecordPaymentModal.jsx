@@ -10,6 +10,8 @@ import { Money, MorphSubmitButton } from './ui/primitives';
 import { toast } from 'sonner';
 import { useReducedMotion } from '@/lib/motion';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
+import OcrUploadButton from './ai/OcrUploadButton';
+import VoiceLogButton from './ai/VoiceLogButton';
 
 function newUuid() {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -227,6 +229,36 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
 
         {!receipt ? (
           <form onSubmit={handleSubmit}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              <OcrUploadButton
+                docType="receipt"
+                lang={lang}
+                onExtracted={(draft) => {
+                  if (draft.amount) handleAmountChange(String(draft.amount));
+                  if (draft.paymentMode) handleModeChange(draft.paymentMode);
+                  if (draft.referenceNo) setRefNo(draft.referenceNo);
+                  if (draft.paymentDate) setPayDate(draft.paymentDate);
+                  if (draft.senderName && !notes) setNotes(`Sender: ${draft.senderName}`);
+                }}
+              />
+              <VoiceLogButton
+                lang={lang}
+                onParsed={(draft) => {
+                  if (draft.amount) handleAmountChange(String(draft.amount));
+                  if (draft.paymentMode) handleModeChange(draft.paymentMode);
+                  if (draft.referenceNo) setRefNo(draft.referenceNo);
+                  if (draft.paymentDate) setPayDate(draft.paymentDate);
+                  if (draft.notes) setNotes(draft.notes);
+                  if (draft.loanNumber || draft.customerName) {
+                    const match = loans.find((l) =>
+                      (draft.loanNumber && String(l.loan_number).toLowerCase().includes(String(draft.loanNumber).toLowerCase())) ||
+                      (draft.customerName && String(l.customer_name).toLowerCase().includes(String(draft.customerName).toLowerCase()))
+                    );
+                    if (match) setLoanId(String(match.id));
+                  }
+                }}
+              />
+            </div>
             <div className="form-group">
               <label className="form-label" htmlFor="rp-loan">{pt.selectLoan}</label>
               <select
