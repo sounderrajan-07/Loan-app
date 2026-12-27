@@ -13,16 +13,29 @@ import {
   Layers,
 } from './icons';
 import { apiFetch } from '../api/client';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState } from './ui/primitives';
-import { trText, isTamil } from '../i18n/translations';
+import { trText, trFormat, isTamil } from '../i18n/translations';
+import DailyBriefingCard from './ai/DailyBriefingCard';
+import OwnerAuditCard from './ai/OwnerAuditCard';
 
 export default function PlatformDashboardView({
   lang = 'en',
   onNavigateOrganizations,
   onOpenCreateOrganization,
 }) {
+  const { user } = useWorkspace();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const greetingText = useMemo(() => {
+    const hour = new Date().getHours();
+    const displayName = user?.name || trText(lang, 'ui.user');
+    if (hour >= 0 && hour < 5) return trFormat(lang, 'ui.borrower_hello_greeting', { name: displayName });
+    if (hour >= 5 && hour < 12) return trFormat(lang, 'ui.good_morning_greeting', { name: displayName });
+    if (hour >= 12 && hour < 17) return trFormat(lang, 'ui.good_afternoon_greeting', { name: displayName });
+    return trFormat(lang, 'ui.good_evening_greeting', { name: displayName });
+  }, [lang, user?.name]);
 
   useEffect(() => {
     apiFetch('/organizations')
@@ -53,72 +66,125 @@ export default function PlatformDashboardView({
   if (loading) {
     return (
       <div className="grid-12">
+        <div className="col-12 page-header" style={{ minHeight: 44 }}>
+          <div className="stack stack-gap-2">
+            <Skeleton width={220} height={28} radius={8} />
+            <Skeleton width={240} height={14} radius={6} />
+          </div>
+          <div className="page-actions desktop-only flex flex-wrap items-center gap-3">
+            <Skeleton width={170} height={44} radius={10} />
+            <Skeleton width={190} height={44} radius={10} />
+          </div>
+        </div>
         {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="shadow-none col-3 card" style={{ height: 110 }}>
-            <Skeleton height={16} width="50%" />
-            <div style={{ marginTop: 12 }}><Skeleton height={28} width="35%" /></div>
+          <Card key={i} className="shadow-none col-3 card kpi-card" style={{ minHeight: 118 }}>
+            <Skeleton height={14} width="50%" />
+            <div style={{ marginTop: 10 }}><Skeleton height={28} width="35%" /></div>
           </Card>
         ))}
-        <Card className="shadow-none col-6 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
-        <Card className="shadow-none col-6 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
+        <Card className="shadow-none col-5 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
+        <Card className="shadow-none col-7 card" style={{ height: 220 }}><Skeleton height={160} /></Card>
       </div>
     );
   }
 
+  const briefingPreview = `${totals.active_orgs_count} ${trText(lang, 'ui.active')} · ${totals.suspended_orgs_count} ${trText(lang, 'ui.suspended')}`;
+
   return (
-    <div className="grid-12">
-      {/* Quick CTAs */}
-      <div className="col-12 row row-between row-wrap row-gap-3">
-        <div>
-          <div className="text-lg font-semibold tamil-text">
-            {trText(lang, 'ui.atriowings_platform_overview')}
-          </div>
-          <div className="text-sm muted">
+    <div className="grid-12 kpi-grid">
+      {/* Row 1: Greeting Bar */}
+      <div className="col-12 page-header">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="tamil-text">{greetingText}</h1>
+          <p className="page-subtitle tamil-text">
             {trText(lang, 'ui.cross_organization_metrics_mode_distribution_and')}
-          </div>
+          </p>
         </div>
-        <div className="row row-gap-2 row-wrap platform-cta-row">
-          <Button type="button" className="btn btn-secondary" onClick={onNavigateOrganizations}>
+        <div className="page-actions desktop-only flex flex-wrap items-center gap-3 platform-cta-row">
+          <Button type="button" className="btn btn-secondary dashboard-action-btn dashboard-action-outline" onClick={onNavigateOrganizations}>
             {trText(lang, 'ui.view_all_organizations')} <ArrowRight size={15} />
           </Button>
-          <Button type="button" className="btn btn-primary" onClick={onOpenCreateOrganization}>
-            <Plus size={15} />
+          <Button type="button" className="btn btn-primary dashboard-action-btn dashboard-action-fill" onClick={onOpenCreateOrganization}>
+            <Plus size={16} strokeWidth={2} />
             {trText(lang, 'ui.create_organization_business_admin')}
           </Button>
         </div>
       </div>
 
-      {/* Top 4 Platform KPI Cards */}
-      <div className="col-3 stat-tile">
-        <span className="stat-tile-label">
-          <Building2 size={12} />
-          {trText(lang, 'ui.organizations')}
-        </span>
-        <span className="stat-tile-value">{totals.organizations_count}</span>
-      </div>
-      <div className="col-3 stat-tile">
-        <span className="stat-tile-label">
-          <UserCheck size={12} />
-          {trText(lang, 'ui.total_staff')}
-        </span>
-        <span className="stat-tile-value">{totals.staff_count}</span>
-      </div>
-      <div className="col-3 stat-tile">
-        <span className="stat-tile-label">
-          <Users size={12} />
-          {trText(lang, 'ui.total_customers_2')}
-        </span>
-        <span className="stat-tile-value">{totals.customers_count}</span>
-      </div>
-      <div className="col-3 stat-tile">
-        <span className="stat-tile-label">
-          <FileSpreadsheet size={12} />
-          {trText(lang, 'ui.active_loans_2')}
-        </span>
-        <span className="stat-tile-value">{totals.active_loans_count}</span>
+      {/* Row 2: 4 Platform KPI Cards */}
+      <div className="col-3">
+        <Card
+          className="shadow-none card kpi-card kpi-standard kpi-clickable"
+          role="button"
+          tabIndex={0}
+          onClick={onNavigateOrganizations}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateOrganizations?.(); } }}
+        >
+          <div className="kpi-head">
+            <div>
+              <div className="kpi-label tamil-text">{trText(lang, 'ui.organizations')}</div>
+              <div className="kpi-value tabular" style={{ color: 'var(--primary)' }}>{totals.organizations_count}</div>
+            </div>
+          </div>
+          <div className="kpi-bar-track">
+            <div className="kpi-bar-fill" style={{ width: `${totals.organizations_count > 0 ? Math.round((totals.active_orgs_count / totals.organizations_count) * 100) : 0}%`, background: 'var(--primary)' }} />
+          </div>
+          <div className="kpi-foot tabular">{totals.active_orgs_count} {trText(lang, 'ui.active')} · {totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}</div>
+        </Card>
       </div>
 
-      {/* Mode Breakdown & Active vs Suspended Summary */}
+      <div className="col-3">
+        <Card className="shadow-none card kpi-card kpi-standard">
+          <div className="kpi-head">
+            <div>
+              <div className="kpi-label tamil-text">{trText(lang, 'ui.total_staff')}</div>
+              <div className="kpi-value tabular">{totals.staff_count}</div>
+            </div>
+          </div>
+          <div className="kpi-bar-track">
+            <div className="kpi-bar-fill" style={{ width: totals.staff_count > 0 ? '100%' : '0%', background: 'var(--primary)' }} />
+          </div>
+          <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><UserCheck size={12} aria-hidden="true" /> {trText(lang, 'ui.organizations')}</div>
+        </Card>
+      </div>
+
+      <div className="col-3">
+        <Card className="shadow-none card kpi-card kpi-standard kpi-collected">
+          <div className="kpi-head">
+            <div>
+              <div className="kpi-label tamil-text">{trText(lang, 'ui.total_customers_2')}</div>
+              <div className="kpi-value tabular">{totals.customers_count}</div>
+            </div>
+          </div>
+          <div className="kpi-bar-track">
+            <div className="kpi-bar-fill" style={{ width: totals.customers_count > 0 ? '100%' : '0%', background: 'var(--money-received)' }} />
+          </div>
+          <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><Users size={12} aria-hidden="true" /> {trText(lang, 'ui.active')}</div>
+        </Card>
+      </div>
+
+      <div className="col-3">
+        <Card className="shadow-none card kpi-card kpi-standard kpi-expected">
+          <div className="kpi-head">
+            <div>
+              <div className="kpi-label tamil-text">{trText(lang, 'ui.active_loans_2')}</div>
+              <div className="kpi-value tabular">{totals.active_loans_count}</div>
+            </div>
+          </div>
+          <div className="kpi-bar-track">
+            <div className="kpi-bar-fill" style={{ width: totals.active_loans_count > 0 ? '100%' : '0%', background: 'var(--primary)' }} />
+          </div>
+          <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><FileSpreadsheet size={12} aria-hidden="true" /> {trText(lang, 'ui.active_loans_2')}</div>
+        </Card>
+      </div>
+
+      {/* Row 3: Compact Single-Line Status & AI Strip (Collapsed by Default) */}
+      <div className="col-12 fp-ai-strip">
+        <DailyBriefingCard lang={lang} previewText={briefingPreview} />
+        <OwnerAuditCard lang={lang} days={7} />
+      </div>
+
+      {/* Row 4: Mode Breakdown & Recent Platform Activity */}
       <Card className="shadow-none col-5 card">
         <div className="card-header">
           <h3 className="card-title tamil-text">
@@ -148,7 +214,6 @@ export default function PlatformDashboardView({
         </div>
       </Card>
 
-      {/* Recent Platform Activity */}
       <Card className="shadow-none col-7 card">
         <div className="card-header">
           <h3 className="card-title tamil-text">

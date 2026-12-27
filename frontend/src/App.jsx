@@ -34,9 +34,10 @@ import {
   Monitor,
   Wallet,
   PanelLeft,
+  Inbox,
   Search as SearchSolidIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon, Inbox as InboxIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
 import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
@@ -79,17 +80,17 @@ const NAV_ICON_MAP = {
   calculator: Calculator,
   reports: BarChart3,
   branches: Building2,
-  loan_requests: InboxIcon,
+  loan_requests: Inbox,
   audit: Shield,
   settings: Settings,
 };
 
 const ROLE_NAV_ALLOWLIST = {
   super_admin: ['platform_dashboard', 'organizations', 'audit', 'settings'],
-  business_owner: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches', 'audit', 'settings'],
-  branch_manager: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'loan_requests', 'branches'],
-  loan_officer: ['dashboard', 'customers', 'loans', 'calculator', 'loan_requests'],
-  collection_agent: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'communications', 'loan_requests'],
+  business_owner: ['dashboard', 'customers', 'loans', 'loan_requests', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'branches', 'audit', 'settings'],
+  branch_manager: ['dashboard', 'customers', 'loans', 'loan_requests', 'payments', 'cashbook', 'calculator', 'communications', 'reports', 'branches'],
+  loan_officer: ['dashboard', 'customers', 'loans', 'loan_requests', 'calculator'],
+  collection_agent: ['dashboard', 'customers', 'loans', 'loan_requests', 'payments', 'cashbook', 'communications'],
   auditor: ['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'reports', 'audit'],
 };
 
@@ -591,13 +592,20 @@ export default function App() {
         icon: NAV_ICON_MAP[item.id] || LayoutDashboard,
         badge: item.id === 'loans' && overdueCount > 0 ? overdueCount : null,
       }));
-    if (allowed.has('loan_requests') && !items.some((i) => i.id === 'loan_requests')) {
-      items.push({
-        id: 'loan_requests',
-        label: t.nav.loan_requests || trText(lang, 'ui.loan_requests_title'),
-        icon: NAV_ICON_MAP.loan_requests,
-        badge: null,
-      });
+    if (allowed.has('loan_requests')) {
+      const existingIdx = items.findIndex((i) => i.id === 'loan_requests');
+      const loanRequestsItem = existingIdx !== -1
+        ? items.splice(existingIdx, 1)[0]
+        : {
+            id: 'loan_requests',
+            label: t.nav.loan_requests || trText(lang, 'ui.loan_requests_title'),
+            icon: NAV_ICON_MAP.loan_requests,
+            badge: null,
+          };
+      const loansIdx = items.findIndex((i) => i.id === 'loans');
+      const customersIdx = items.findIndex((i) => i.id === 'customers');
+      const insertAt = loansIdx !== -1 ? loansIdx + 1 : customersIdx !== -1 ? customersIdx + 1 : items.length;
+      items.splice(insertAt, 0, loanRequestsItem);
     }
     return items;
   }, [user, navRole, navigation, t.nav, overdueCount, lang]);
@@ -617,7 +625,7 @@ export default function App() {
     if (navRole === 'super_admin' || navRole === 'auditor') {
       return { core: navItems, ops: [] };
     }
-    const coreIds = new Set(['dashboard', 'customers', 'loans', 'payments', 'cashbook', 'communications', 'calculator']);
+    const coreIds = new Set(['dashboard', 'customers', 'loans', 'loan_requests', 'payments', 'cashbook', 'communications', 'calculator']);
     const core = navItems.filter((n) => coreIds.has(n.id));
     const ops = navItems.filter((n) => !coreIds.has(n.id));
     return { core, ops };
@@ -851,7 +859,7 @@ export default function App() {
         <div className="topbar-right">
           <div className="topbar-utility-group">
             <AiHeaderButton lang={lang} />
-            <ThemeToggle lang={lang} className="topbar-control" />
+            <ThemeToggle lang={lang} />
             <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang" data-lang={isTamil(lang) ? 'ta' : 'en'}>
               <span className="lang-toggle-indicator" aria-hidden="true" />
               <button
@@ -1374,6 +1382,7 @@ export default function App() {
           )}
           <div className="topbar-utility-group">
             <AiHeaderButton lang={lang} />
+            <ThemeToggle lang={lang} />
             {/* Notifications shown in expanded state; compact scrolled bar keeps EN | த + Avatar */}
             {!topbarScrolled && (
             <DropdownMenu open={notifOpen} onOpenChange={setNotifOpen}>

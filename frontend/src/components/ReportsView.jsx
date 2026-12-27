@@ -12,6 +12,7 @@ import { DonutChart, BarChart } from './ui/charts';
 import { generateReportPDF } from '../utils/pdfReport';
 import AiAssistBadge from './ai/AiAssistBadge';
 import { aiApi } from '../services/aiApi';
+import { cleanAiText } from './ai/aiFormat';
 
 const STATUS_COLORS = {
   active: 'var(--success)',
@@ -359,8 +360,8 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
         </div>
         {(aiSummary || aiSummaryError) && (
           <div className="fp-ai-card" style={{ marginTop: 12, padding: 12 }}>
-            <div style={{ fontSize: 13, lineHeight: 1.5, color: aiSummaryError ? 'var(--danger, #b91c1c)' : 'var(--ai-text)' }}>
-              {aiSummaryError || aiSummary}
+            <div style={{ fontSize: 13, lineHeight: 1.55, color: aiSummaryError ? 'var(--danger, #b91c1c)' : 'var(--ai-text)', whiteSpace: 'pre-line' }}>
+              {aiSummaryError || cleanAiText(aiSummary)}
             </div>
           </div>
         )}

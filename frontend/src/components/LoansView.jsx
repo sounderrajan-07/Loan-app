@@ -26,6 +26,7 @@ import AiAssistBadge from './ai/AiAssistBadge';
 import ReminderDraftModal from './ai/ReminderDraftModal';
 import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
 import { aiApi } from '../services/aiApi';
+import { cleanAiText } from './ai/aiFormat';
 
 const PAGE_SIZE = 8;
 
@@ -462,7 +463,7 @@ export default function LoansView({
                       >
                         {riskResult.tier} · {riskResult.score}/100
                       </span>
-                      <span>{riskResult.reason}</span>
+                      <span style={{ whiteSpace: 'pre-line' }}>{cleanAiText(riskResult.reason)}</span>
                     </div>
                   )}
                 </div>

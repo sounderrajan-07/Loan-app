@@ -40,7 +40,7 @@ function formatDateTime(value) {
 }
 
 export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest }) {
-  const { can } = useWorkspace();
+  const { can, organization } = useWorkspace();
   const canCreateLoan = can('loans', 'create');
   const [status, setStatus] = useState('pending');
   const [requests, setRequests] = useState([]);
@@ -455,7 +455,7 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
                     <Button
                       type="button"
                       className="btn btn-secondary btn-sm tamil-text"
-                      onClick={() => downloadHandoverReceiptPdf({ request: r, customerName: r.full_name })}
+                      onClick={() => downloadHandoverReceiptPdf({ request: r, customerName: r.full_name, lenderName: organization?.name })}
                       style={{ borderRadius: 9999 }}
                     >
                       <FileDown size={14} aria-hidden="true" />
