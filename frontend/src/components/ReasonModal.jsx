@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FpDialog } from './ui/fp-dialog';
-import { X, AlertTriangle } from './icons';
+import { ArrowLeft, AlertTriangle } from './icons';
 import { translations } from '../i18n/translations';
 
 export default function ReasonModal({
@@ -37,14 +37,14 @@ export default function ReasonModal({
       style={{ maxWidth: 460 }}
     >
       
-        <div className="modal-header">
+        <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!busy) onClose(); }} disabled={busy} aria-label="Back">
+            <ArrowLeft size={16} />
+          </button>
           <div>
             <h2 className="modal-title tamil-text">{title}</h2>
             {subtitle && <div className="modal-subtitle">{subtitle}</div>}
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!busy) onClose(); }} disabled={busy} aria-label={t.payments.cancel}>
-            <X size={16} />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit}>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
@@ -29,6 +30,7 @@ import {
   Plus,
   UserPlus,
   X,
+  ArrowLeft,
   Sun,
   Moon,
   Monitor,
@@ -378,7 +380,6 @@ export default function App() {
   const profileButtonRef = useRef(null);
   const moreButtonRef = useRef(null);
   const accountCloseRef = useRef(null);
-  const moreCloseRef = useRef(null);
   const mobileSearchTriggerRef = useRef(null);
 
   useEffect(() => {
@@ -398,17 +399,12 @@ export default function App() {
     if (isSmallMobile && sidebarOpen) setSidebarOpen(false);
   }, [isSmallMobile, sidebarOpen]);
 
-  // Move focus to the close button when a mobile sheet opens; trapped by Vaul.
+  // Move focus to the back button when the account sheet opens; trapped by Vaul.
   useEffect(() => {
     if (!accountSheetOpen) return undefined;
     const timer = window.setTimeout(() => accountCloseRef.current?.focus(), 60);
     return () => window.clearTimeout(timer);
   }, [accountSheetOpen]);
-  useEffect(() => {
-    if (!moreSheetOpen) return undefined;
-    const timer = window.setTimeout(() => moreCloseRef.current?.focus(), 60);
-    return () => window.clearTimeout(timer);
-  }, [moreSheetOpen]);
 
   const handleAccountOpenChange = (open) => {
     setAccountSheetOpen(open);
@@ -899,7 +895,23 @@ export default function App() {
     </div>
   );
 
+  const isNativeApp = useMemo(() => {
+    try {
+      return Boolean(Capacitor?.isNativePlatform?.() || window?.Capacitor?.isNativePlatform?.());
+    } catch {
+      return false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeApp || checkingAuth) return;
+    if (routePath === '/' && !user && !customerSession?.token && !borrowerSession?.token) {
+      navigate('/customer/login', { replace: true });
+    }
+  }, [isNativeApp, checkingAuth, routePath, user, customerSession?.token, borrowerSession?.token]);
+
   if (checkingAuth) {
+    if (isNativeApp && routePath === '/') return null;
     return renderBootShell(<DashboardView data={null} lang={lang} />, true, true);
   }
 
@@ -948,7 +960,8 @@ export default function App() {
   if (routePath === '/contact') {
     return <><PublicLayout lang={lang} setLang={setLang}><ContactPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
-  if (routePath === '/' && !user && !customerSession?.token) {
+  if (routePath === '/' && !user && !customerSession?.token && !borrowerSession?.token) {
+    if (isNativeApp) return null;
     return <><PublicLayout lang={lang} setLang={setLang}><HomePage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/calculator' && !user) {
@@ -1530,9 +1543,9 @@ export default function App() {
               type="button"
               className="sidebar-collapse-btn"
               onClick={() => setSidebarOpen(false)}
-              aria-label={trText(lang, 'ui.close')}
+              aria-label={trText(lang, 'ui.back')}
             >
-              <X size={18} />
+              <ArrowLeft size={18} />
             </button>
           ) : (
             <button
@@ -1975,15 +1988,6 @@ export default function App() {
             <div className="more-sheet-handle" aria-hidden="true" />
             <div className="more-sheet-header">
               <span className="more-sheet-title tamil-text">{trText(lang, 'ui.nav_more')}</span>
-              <button
-                type="button"
-                ref={moreCloseRef}
-                className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => handleMoreOpenChange(false)}
-                aria-label={trText(lang, 'ui.close')}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
             </div>
             <div className="more-sheet-list">
               {moreGroups.map((group) => (
@@ -2024,22 +2028,22 @@ export default function App() {
           title={trText(lang, 'ui.account')}
         >
           <div className="mobile-account-panel">
-            <div className="more-sheet-header">
+            <div className="more-sheet-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <button
+                type="button"
+                ref={accountCloseRef}
+                className="btn btn-secondary btn-sm btn-icon"
+                onClick={() => handleAccountOpenChange(false)}
+                aria-label={trText(lang, 'ui.back')}
+              >
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
               <div className="mobile-account-user">
                 <span className="font-semibold text-md tamil-text">{user.name}</span>
                 <span className="text-sm tamil-text" style={{ color: 'var(--text-muted)' }}>
                   {roleSubtitle}{user.email ? ` · ${user.email}` : ''}
                 </span>
               </div>
-              <button
-                type="button"
-                ref={accountCloseRef}
-                className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => handleAccountOpenChange(false)}
-                aria-label={trText(lang, 'ui.close')}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
             </div>
             <div className="mobile-account-row">
               <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
@@ -2181,6 +2185,7 @@ export default function App() {
         role={['business_owner', 'super_admin', 'platform_super_admin'].includes(user?.role) ? 'owner' : 'staff'}
         lang={lang}
         userName={user?.name || ''}
+        hasPrimaryFab={Boolean(fabConfig)}
       />
     </div>
     </>

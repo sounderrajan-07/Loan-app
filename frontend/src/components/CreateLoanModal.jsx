@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FpDialog } from './ui/fp-dialog';
-import { X, FileSpreadsheet } from './icons';
+import { ArrowLeft, FileSpreadsheet } from './icons';
 import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, trText } from '../i18n/translations';
 
@@ -85,14 +85,14 @@ export default function CreateLoanModal({ onClose, onCreated, lang = 'en', initi
   return (
     <FpDialog open onOpenChange={(open) => { if (!open && !submitting) { onClose(); } }} className="modal modal-lg">
       
-        <div className="modal-header">
+        <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!submitting) onClose(); }} disabled={submitting} aria-label={trText(lang, 'ui.back')}><ArrowLeft size={16} aria-hidden="true" /></button>
           <div>
             <h2 className="modal-title">
               <FileSpreadsheet size={20} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.create_new_loan')}
             </h2>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!submitting) onClose(); }} disabled={submitting} aria-label={trText(lang, 'ui.close')}><X size={16} aria-hidden="true" /></button>
         </div>
 
         <form onSubmit={handleSubmit}>

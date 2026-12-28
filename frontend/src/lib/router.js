@@ -10,10 +10,14 @@ export function currentPath() {
   return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 }
 
-export function navigate(path) {
+export function navigate(path, { replace = false } = {}) {
   if (typeof window === 'undefined') return;
   if (currentPath() === path) return;
-  window.history.pushState({}, '', path);
+  if (replace) {
+    window.history.replaceState({}, '', path);
+  } else {
+    window.history.pushState({}, '', path);
+  }
   window.dispatchEvent(new PopStateEvent('popstate'));
   window.scrollTo({ top: 0 });
 }

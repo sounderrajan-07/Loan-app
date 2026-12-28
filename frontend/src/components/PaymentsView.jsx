@@ -3,7 +3,7 @@ import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { Receipt, Plus, Inbox, Download, RotateCcw, X, AlertCircle, AlertTriangle, RefreshCw } from './icons';
+import { Receipt, Plus, Inbox, Download, RotateCcw, ArrowLeft, AlertCircle, AlertTriangle, RefreshCw } from './icons';
 import { apiFetch, getTabCache, setTabCache } from '../api/client';
 import { translations, formatPaymentMode, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -525,22 +525,22 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
       {reverseTarget && (
         <FpDialog open onOpenChange={(open) => { if (!open) { !reversing && setReverseTarget(null); } }} className="modal modal-sm">
           
-            <div className="modal-header">
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <Button
+                type="button"
+                className="btn btn-secondary btn-sm btn-icon"
+                onClick={() => setReverseTarget(null)}
+                disabled={reversing}
+                aria-label={trText(lang, 'ui.back')}
+              >
+                <ArrowLeft size={16} />
+              </Button>
               <div>
                 <h2 className="modal-title">{pt.reverseTitle}</h2>
                 <div className="modal-subtitle">
                   {reverseTarget.receipt_number} • {reverseTarget.loan_number}
                 </div>
               </div>
-              <Button
-                type="button"
-                className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => setReverseTarget(null)}
-                disabled={reversing}
-                aria-label={pt.cancel}
-              >
-                <X size={16} />
-              </Button>
             </div>
 
             <form onSubmit={handleConfirmReverse}>

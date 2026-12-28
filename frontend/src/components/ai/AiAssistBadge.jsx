@@ -20,7 +20,7 @@ export default function AiAssistBadge({
       title={title || label}
       aria-label={title || label}
     >
-      {loading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+      {loading ? <Loader2 size={15} className="animate-spin shrink-0" /> : <Sparkles size={15} className="shrink-0" />}
       {!iconOnly && label ? <span>{label}</span> : null}
     </button>
   );

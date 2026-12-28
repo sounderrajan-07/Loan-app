@@ -643,25 +643,25 @@ export default function DashboardView({
               })}
             </div>
             {overdueDues.length > 3 && (
-              <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  marginTop: 10,
+                  paddingTop: 10,
+                  borderTop: '1px solid var(--border)',
+                }}
+              >
                 <button
                   type="button"
-                  className="icon-btn"
-                  style={{ width: 30, height: 30 }}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 px-4 py-1.5 rounded-full transition-colors cursor-pointer border-0 bg-transparent"
                   aria-expanded={overdueExpanded}
-                  aria-label={
-                    overdueExpanded
-                      ? trText(lang, 'ui.show_less')
-                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
-                  }
-                  title={
-                    overdueExpanded
-                      ? trText(lang, 'ui.show_less')
-                      : trFormat(lang, 'ui.show_more_count', { count: overdueDues.length - 3 })
-                  }
                   onClick={() => setOverdueExpanded((v) => !v)}
                 >
-                  {overdueExpanded ? <ChevronUp size={15} /> : <MoreHorizontal size={15} />}
+                  <span className="tamil-text">
+                    {overdueExpanded ? trText(lang, 'ui.show_less') : (isTamil(lang) ? 'மேலும்' : 'More')}
+                  </span>
+                  {overdueExpanded ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
                 </button>
               </div>
             )}

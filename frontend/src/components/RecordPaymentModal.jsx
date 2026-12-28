@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { X, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
+import { ArrowLeft, CheckCircle2, Copy, Check, IndianRupee, Download, AlertCircle } from './icons';
 import { apiFetch, fetchAllPages } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
@@ -209,22 +209,22 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
   return (
     <FpDialog open onOpenChange={(open) => { if (!open) { !submitting && onClose(); } }} className="modal">
       
-        <div className="modal-header">
+        <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+          <Button
+            type="button"
+            className="btn btn-secondary btn-sm btn-icon"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label={trText(lang, 'ui.back')}
+          >
+            <ArrowLeft size={16} />
+          </Button>
           <div>
             <h2 className="modal-title">
               <IndianRupee size={20} style={{ color: 'var(--primary)' }} />
               {receipt ? pt.receiptTitle : pt.recordTitle}
             </h2>
           </div>
-          <Button
-            type="button"
-            className="btn btn-secondary btn-sm btn-icon"
-            onClick={onClose}
-            disabled={submitting}
-            aria-label={pt.cancel}
-          >
-            <X size={16} />
-          </Button>
         </div>
 
         {!receipt ? (

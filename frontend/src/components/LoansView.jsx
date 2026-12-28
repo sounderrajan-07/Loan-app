@@ -428,7 +428,7 @@ export default function LoansView({
               {/* Detail Sub-tabs */}
               <div className="row row-between row-wrap row-gap-2">
                 <SegmentedControl options={detailTabOptions} value={detailTab} onChange={setDetailTab} />
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                <div className="fp-ai-actions-row">
                   {selectedLoanDetail.loan.status !== 'closed' && (
                     <AiAssistBadge
                       label={String(lang || '').startsWith('ta') ? 'AI நினைவூட்டல்' : 'Draft Reminder'}
@@ -470,50 +470,76 @@ export default function LoansView({
               )}
 
               {detailTab === 'schedule' && (
-                <div
-                  className="table-wrap loan-schedule-table-wrap"
-                  tabIndex={0}
-                  role="region"
-                  aria-label={trText(lang, 'ui.table_scroll_region')}
-                  style={{
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    overflowX: 'auto',
-                    WebkitOverflowScrolling: 'touch',
-                    width: '100%',
-                  }}
-                >
-                  <table className="table loan-schedule-table">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.due_date')}</th>
-                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.principal')}</th>
-                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.interest')}</th>
-                        <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.total_emi')}</th>
-                        <th style={{ whiteSpace: 'nowrap', minWidth: 112 }}>{trText(lang, 'ui.status')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(selectedLoanDetail.schedule || []).map((row) => (
-                        <tr key={row.id}>
-                          <td className="tabular">{row.installment_no}</td>
-                          <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
-                            {formatLoanDate(row.due_date, lang) || String(row.due_date).slice(0, 10)}
-                          </td>
-                          <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.principal_due)}</td>
-                          <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.interest_due)}</td>
-                          <td className="num-right cell-strong" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.total_due)}</td>
-                          <td style={{ whiteSpace: 'nowrap', minWidth: 112 }}>
-                            <span className={`badge badge-dot badge-${row.status}`} style={{ whiteSpace: 'nowrap' }}>
-                              {t.status[row.status] || row.status}
-                            </span>
-                          </td>
+                <>
+                  {/* Mobile compact schedule rows (zero overflow, full Status badge) */}
+                  <div className="loan-schedule-mobile" role="list" aria-label={trText(lang, 'ui.schedule')}>
+                    {(selectedLoanDetail.schedule || []).map((row) => (
+                      <div key={row.id} className="loan-schedule-card" role="listitem">
+                        <div className="loan-schedule-card-left">
+                          <div className="loan-schedule-card-title tabular">
+                            <span className="loan-schedule-card-num">#{row.installment_no}</span>
+                            <span>{formatLoanDate(row.due_date, lang) || String(row.due_date).slice(0, 10)}</span>
+                          </div>
+                          <div className="loan-schedule-card-sub tabular">
+                            {trText(lang, 'ui.principal')}: {formatINR(row.principal_due)} · {trText(lang, 'ui.interest')}: {formatINR(row.interest_due)}
+                          </div>
+                        </div>
+                        <div className="loan-schedule-card-right">
+                          <span className="loan-schedule-card-amt tabular">{formatINR(row.total_due)}</span>
+                          <span className={`badge badge-dot badge-${row.status}`} style={{ whiteSpace: 'nowrap' }}>
+                            {t.status[row.status] || row.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop full 6-column schedule table */}
+                  <div
+                    className="table-wrap loan-schedule-table-wrap loan-schedule-desktop"
+                    tabIndex={0}
+                    role="region"
+                    aria-label={trText(lang, 'ui.table_scroll_region')}
+                    style={{
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius)',
+                      overflowX: 'auto',
+                      WebkitOverflowScrolling: 'touch',
+                      width: '100%',
+                    }}
+                  >
+                    <table className="table loan-schedule-table">
+                      <thead>
+                        <tr>
+                          <th>#</th>
+                          <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.due_date')}</th>
+                          <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.principal')}</th>
+                          <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.interest')}</th>
+                          <th className="num-right" style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.total_emi')}</th>
+                          <th style={{ whiteSpace: 'nowrap', minWidth: 112 }}>{trText(lang, 'ui.status')}</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {(selectedLoanDetail.schedule || []).map((row) => (
+                          <tr key={row.id}>
+                            <td className="tabular">{row.installment_no}</td>
+                            <td className="tabular" style={{ whiteSpace: 'nowrap' }}>
+                              {formatLoanDate(row.due_date, lang) || String(row.due_date).slice(0, 10)}
+                            </td>
+                            <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.principal_due)}</td>
+                            <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.interest_due)}</td>
+                            <td className="num-right cell-strong" style={{ whiteSpace: 'nowrap' }}>{formatINR(row.total_due)}</td>
+                            <td style={{ whiteSpace: 'nowrap', minWidth: 112 }}>
+                              <span className={`badge badge-dot badge-${row.status}`} style={{ whiteSpace: 'nowrap' }}>
+                                {t.status[row.status] || row.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
 
               {detailTab === 'payments' && (
@@ -589,7 +615,10 @@ export default function LoansView({
               );
               return (
                 <>
-                  <div className="modal-header">
+                  <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+                    <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.back')}>
+                      <ArrowLeft size={16} aria-hidden="true" />
+                    </Button>
                     <div>
                       <h2 className="modal-title tamil-text">
                         {isLocked
@@ -598,9 +627,6 @@ export default function LoansView({
                       </h2>
                       <div className="modal-subtitle">{editLoanModal.loan_number}</div>
                     </div>
-                    <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.close')}>
-                      <X size={16} aria-hidden="true" />
-                    </Button>
                   </div>
                   <form onSubmit={handleSaveLoanEdit}>
                     {editLoanError && (

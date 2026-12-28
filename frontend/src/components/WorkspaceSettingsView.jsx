@@ -13,7 +13,7 @@ import {
   Trash2,
   UserX,
   UserCheck,
-  X,
+  ArrowLeft,
   Pencil,
   Building2,
   Plus,
@@ -1195,15 +1195,15 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
       {showCreateOrg && isSuperAdminUser && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setShowCreateOrg(false); } }} className="modal modal-lg">
           
-            <div className="modal-header">
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.back')}>
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
               <div>
                 <h2 className="modal-title tamil-text">
                   {trText(lang, 'ui.create_organization_business_admin_2')}
                 </h2>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setShowCreateOrg(false)} aria-label={trText(lang, 'ui.close')}>
-                <X size={16} aria-hidden="true" />
-              </button>
             </div>
             <form onSubmit={handleCreateOrganization}>
               {createOrgError && (
@@ -1345,14 +1345,14 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
       {editOrgTarget && isSuperAdminUser && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setEditOrgTarget(null); } }} className="modal" style={{ maxWidth: 520 }}>
           
-            <div className="modal-header">
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrgTarget(null)} aria-label={trText(lang, 'ui.back')}>
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
               <div>
                 <h2 className="modal-title">{trText(lang, 'ui.edit_mode_modules_2')}</h2>
                 <div className="modal-subtitle">{editOrgTarget.name}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditOrgTarget(null)} aria-label={trText(lang, 'ui.close')}>
-                <X size={16} aria-hidden="true" />
-              </button>
             </div>
             <form onSubmit={handleSaveEditOrg}>
               <div className="form-group" style={{ marginBottom: 12 }}>
@@ -1414,16 +1414,16 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
       {editTargetUser && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setEditTargetUser(null); } }} className="modal" style={{ maxWidth: 480 }}>
           
-            <div className="modal-header">
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTargetUser(null)} aria-label={trText(lang, 'ui.back')}>
+                <ArrowLeft size={16} aria-hidden="true" />
+              </button>
               <div>
                 <h2 className="modal-title tamil-text">
                   {trText(lang, 'ui.edit_staff_member')}
                 </h2>
                 <div className="modal-subtitle">{editTargetUser.email}</div>
               </div>
-              <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTargetUser(null)} aria-label={trText(lang, 'ui.close')}>
-                <X size={16} aria-hidden="true" />
-              </button>
             </div>
             <form onSubmit={handleSaveEditUser}>
               {editUserError && (

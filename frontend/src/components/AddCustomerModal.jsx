@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FpDialog } from './ui/fp-dialog';
-import { UserPlus, X } from './icons';
+import { UserPlus, ArrowLeft } from './icons';
 import { apiFetch } from '../api/client';
 import { translations, trText } from '../i18n/translations';
 import OcrUploadButton from './ai/OcrUploadButton';
@@ -124,16 +124,16 @@ export default function AddCustomerModal({ lang, onClose, onCreated }) {
   return (
     <FpDialog open onOpenChange={(open) => { if (!open && !saving) { onClose(); } }} className="modal modal-lg">
       
-        <div className="modal-header">
+        <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!saving) onClose(); }} disabled={saving} aria-label={trText(lang, 'ui.back')}>
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
           <div>
             <h2 className="modal-title">
               <UserPlus size={20} style={{ color: 'var(--primary)' }} />
               {t.actions.addCustomer}
             </h2>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => { if (!saving) onClose(); }} disabled={saving} aria-label={trText(lang, 'ui.close')}>
-            <X size={16} aria-hidden="true" />
-          </button>
         </div>
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 12 }}>
