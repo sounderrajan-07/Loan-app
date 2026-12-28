@@ -11,6 +11,7 @@ import { CalendarCheck, Check, ChevronDown, Info, MessageCircle, UserRound } fro
 import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
 import FinanceProLogo from '../../components/FinanceProLogo';
 import AiEmiAdvisorBox from '../../components/ai/AiEmiAdvisorBox';
+import SupportTriageCard from '../../components/ai/SupportTriageCard';
 import { AiHeaderButton } from '../../components/ai/FinanceProChatbot';
 
 function LandingIcon({ name, size = 20 }) {
@@ -715,6 +716,7 @@ export function ContactPage({ lang }) {
           ))}
         </dl>
       )}
+      <SupportTriageCard lang={lang} />
       {companyValue('legalName') && <p className="tamil-text">{companyValue('legalName')}</p>}
       <p className="tamil-text text-muted text-sm">{t('ui.powered_by_atriowings_technologies')}</p>
     </div>

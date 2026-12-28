@@ -1,0 +1,413 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Sparkles, X, Send, Trash2, RotateCcw } from 'lucide-react';
+import FinanceProLogo from '../FinanceProLogo';
+import { aiApi } from '../../services/aiApi';
+
+const AI_TOGGLE_EVENT = 'fp-ai-toggle';
+const AI_STATE_EVENT = 'fp-ai-state';
+
+export function toggleAiChatbot() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AI_TOGGLE_EVENT));
+  }
+}
+
+export function AiHeaderButton({ lang = 'en', className = '' }) {
+  const isTa = String(lang || '').toLowerCase().startsWith('ta');
+  const [active, setActive] = useState(false);
+
+  useEffect(() => {
+    const onState = (e) => setActive(Boolean(e?.detail?.open));
+    window.addEventListener(AI_STATE_EVENT, onState);
+    return () => window.removeEventListener(AI_STATE_EVENT, onState);
+  }, []);
+
+  return (
+    <button
+      type="button"
+      className={`fp-ai-header-btn ${active ? 'is-active' : ''} ${className}`.trim()}
+      onClick={toggleAiChatbot}
+      aria-label={isTa ? 'FinancePro AI திற' : 'Open FinancePro AI'}
+      title="FinancePro AI"
+      aria-expanded={active}
+    >
+      <span className="fp-ai-header-btn-icon" aria-hidden="true">
+        <Sparkles size={16} strokeWidth={2} />
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Lightweight, XSS-safe Markdown renderer for chat messages.
+ * Renders **bold**, *italic*, `inline code`, bullet/numbered lists, and paragraphs
+ * using pure React nodes (no dangerouslySetInnerHTML, zero raw ** asterisks).
+ */
+function renderInline(text, keyPrefix) {
+  const str = String(text || '');
+  const nodes = [];
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;
+  let lastIndex = 0;
+  let match;
+  let partIdx = 0;
+
+  while ((match = tokenRegex.exec(str)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(str.slice(lastIndex, match.index).replace(/\*+/g, '').replace(/`+/g, ''));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(<strong key={`${keyPrefix}-b-${partIdx}`}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code key={`${keyPrefix}-c-${partIdx}`} className="fp-ai-inline-code">
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={`${keyPrefix}-i-${partIdx}`}>{token.slice(1, -1)}</em>);
+    } else {
+      nodes.push(token);
+    }
+    partIdx += 1;
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < str.length) {
+    nodes.push(str.slice(lastIndex).replace(/\*+/g, '').replace(/`+/g, ''));
+  }
+  return nodes;
+}
+
+function FormattedMessage({ text }) {
+  const cleaned = String(text || '')
+    .replace(/\r\n/g, '\n')
+    .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-+:?\s*\|?\s*$/gm, '')
+    .replace(/:\s+[-•*]\s+(?=\*\*|[A-Za-z0-9₹])/g, ':\n- ')
+    .replace(/\s+[-•*]\s+(?=\*\*)/g, '\n- ')
+    .replace(/^\s*\|\s*/gm, '')
+    .replace(/\s*\|\s*$/gm, '')
+    .replace(/\s*\|\s*/g, ', ')
+    .replace(/(₹[\d,]+\.\d)(?!\d)/g, '$10')
+    .trim();
+  if (!cleaned) return null;
+
+  const lines = cleaned.split('\n');
+  const blocks = [];
+  let listType = null;
+  let listItems = [];
+
+  const flushList = (keySuffix) => {
+    if (!listItems.length) return;
+    if (listType === 'ol') {
+      blocks.push(
+        <ol key={`ol-${keySuffix}`} className="fp-ai-md-list fp-ai-md-list--ol">
+          {listItems.map((item, idx) => (
+            <li key={idx}>{renderInline(item, `ol-${keySuffix}-${idx}`)}</li>
+          ))}
+        </ol>
+      );
+    } else {
+      blocks.push(
+        <ul key={`ul-${keySuffix}`} className="fp-ai-md-list">
+          {listItems.map((item, idx) => (
+            <li key={idx}>{renderInline(item, `ul-${keySuffix}-${idx}`)}</li>
+          ))}
+        </ul>
+      );
+    }
+    listType = null;
+    listItems = [];
+  };
+
+  lines.forEach((rawLine, i) => {
+    const line = rawLine.trim();
+    if (!line) {
+      flushList(i);
+      return;
+    }
+
+    const bulletMatch = line.match(/^[-•*]\s+(.*)$/);
+    const numMatch = line.match(/^\d+[.)]\s+(.*)$/);
+
+    if (bulletMatch) {
+      if (listType && listType !== 'ul') flushList(i);
+      listType = 'ul';
+      listItems.push(bulletMatch[1]);
+    } else if (numMatch) {
+      if (listType && listType !== 'ol') flushList(i);
+      listType = 'ol';
+      listItems.push(numMatch[1]);
+    } else {
+      flushList(i);
+      const headingCleaned = line.replace(/^#{1,6}\s+/, '');
+      blocks.push(
+        <p key={`p-${i}`} className="fp-ai-md-p" style={{ whiteSpace: 'pre-line' }}>
+          {renderInline(headingCleaned, `p-${i}`)}
+        </p>
+      );
+    }
+  });
+  flushList('end');
+
+  return <div className="fp-ai-md">{blocks}</div>;
+}
+
+export default function FinanceProChatbot({
+  role = 'public',
+  lang = 'en',
+  pageContext = {},
+  authToken = null,
+}) {
+  const isTa = String(lang || '').toLowerCase().startsWith('ta');
+  const isStaff = role === 'staff' || role === 'owner';
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [sending, setSending] = useState(false);
+  const [lastFailedText, setLastFailedText] = useState(null);
+  const bodyRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const subtitle = isTa ? 'கடன் & EMI உதவி' : 'Loan & EMI Help';
+
+  useEffect(() => {
+    const onToggle = () => setOpen((v) => !v);
+    window.addEventListener(AI_TOGGLE_EVENT, onToggle);
+    return () => window.removeEventListener(AI_TOGGLE_EVENT, onToggle);
+  }, []);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(AI_STATE_EVENT, { detail: { open } }));
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+    }
+  }, [messages, open, sending]);
+
+  useEffect(() => {
+    if (open) {
+      const t = setTimeout(() => inputRef.current?.focus(), 60);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [open]);
+
+  function handleClear() {
+    setMessages([]);
+    setLastFailedText(null);
+  }
+
+  async function sendMessage(textOverride = null, isRetry = false) {
+    const text = String(textOverride ?? input).trim();
+    if (!text || sending) return;
+    if (!isRetry) setInput('');
+    setLastFailedText(null);
+
+    const historyForApi = messages
+      .filter((m) => m.role === 'user' || (m.role === 'assistant' && !m.isError && m.content))
+      .slice(-8)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    setMessages((prev) => {
+      const cleaned = isRetry ? prev.filter((m) => !m.isError) : prev;
+      return isRetry ? cleaned : [...cleaned, { role: 'user', content: text }];
+    });
+    setSending(true);
+
+    try {
+      const res = await aiApi.chat(
+        {
+          message: text,
+          lang: isTa ? 'ta' : 'en',
+          pageContext: { ...pageContext, page: typeof window !== 'undefined' ? window.location.pathname : '/' },
+          history: historyForApi,
+        },
+        authToken
+      );
+      const replyText = String(res?.reply || '').trim();
+      if (!replyText) {
+        throw new Error(
+          isTa
+            ? 'பதில் காலியாக வந்தது. மீண்டும் முயற்சிக்கவும்.'
+            : 'Received an empty response. Please tap Retry.'
+        );
+      }
+      setMessages((prev) => [...prev, { role: 'assistant', content: replyText }]);
+    } catch (err) {
+      setLastFailedText(text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          isError: true,
+          content:
+            err.message ||
+            (isTa
+              ? 'FinancePro உதவியாளர் தற்போது பிஸியாக உள்ளது. மீண்டும் முயற்சிக்கவும்.'
+              : 'FinancePro Assistant is temporarily busy. Please try again.'),
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className={`fp-ai-mobile-fab ${isStaff ? 'fp-ai-mobile-fab--staff' : ''}`}
+        onClick={() => setOpen(true)}
+        aria-label={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
+        title={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
+      >
+        <Sparkles size={isStaff ? 19 : 21} strokeWidth={2} />
+      </button>
+    );
+  }
+
+  return (
+    <section className="fp-ai-drawer" role="dialog" aria-label="FinancePro Assistant">
+      <header className="fp-ai-drawer-head">
+        <div className="fp-ai-drawer-title">
+          <FinanceProLogo variant="badge" size={32} />
+          <div>
+            <div className="fp-ai-head-name">
+              {isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
+            </div>
+            <div className="fp-ai-drawer-subtitle">{subtitle}</div>
+          </div>
+        </div>
+        <div className="fp-ai-head-actions">
+          <button
+            type="button"
+            className="fp-ai-icon-action"
+            onClick={handleClear}
+            title={isTa ? 'அரட்டையை அழி' : 'Clear Chat'}
+            aria-label={isTa ? 'அரட்டையை அழி' : 'Clear Chat'}
+          >
+            <Trash2 size={15} />
+          </button>
+          <button
+            type="button"
+            className="fp-ai-icon-action"
+            onClick={() => setOpen(false)}
+            title={isTa ? 'மூடு' : 'Close'}
+            aria-label={isTa ? 'மூடு' : 'Close'}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      </header>
+
+      <div className="fp-ai-drawer-body" ref={bodyRef}>
+        {messages.length === 0 ? (
+          <div className="fp-ai-msg-row">
+            <div className="fp-ai-msg fp-ai-msg--assistant tamil-text">
+              {isTa
+                ? 'வணக்கம்! English, தமிழ் அல்லது Tanglish-இல் கேளுங்கள் — கடன்கள், EMI கணக்கீடு, ரசீதுகள் குறித்து உதவுகிறேன்.'
+                : 'Hi! Ask me in English, Tamil, or Tanglish about loans, EMI estimates, receipts, or your workspace.'}
+            </div>
+          </div>
+        ) : (
+          messages.map((m, idx) => {
+            if (m.role === 'assistant' && !String(m.content || '').trim()) {
+              return null;
+            }
+            if (m.role === 'user') {
+              return (
+                <div key={idx} className="fp-ai-msg-row fp-ai-msg-row--user">
+                  <div className="fp-ai-msg fp-ai-msg--user tamil-text">{m.content}</div>
+                </div>
+              );
+            }
+            if (m.isError) {
+              return (
+                <div key={idx} className="fp-ai-msg-row">
+                  <div className="fp-ai-msg fp-ai-msg--error tamil-text">
+                    <span>{m.content}</span>
+                    {lastFailedText && idx === messages.length - 1 && (
+                      <button
+                        type="button"
+                        className="fp-ai-retry-btn"
+                        onClick={() => sendMessage(lastFailedText, true)}
+                      >
+                        <RotateCcw size={12} />
+                        <span>{isTa ? 'மீண்டும் முயற்சி' : 'Retry'}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={idx} className="fp-ai-msg-row">
+                <div className="fp-ai-msg fp-ai-msg--assistant tamil-text">
+                  <FormattedMessage text={m.content} />
+                </div>
+              </div>
+            );
+          })
+        )}
+
+        {sending && (
+          <div className="fp-ai-msg-row" aria-live="polite" aria-label="Typing">
+            <div className="fp-ai-typing">
+              <span className="fp-ai-typing-dot" />
+              <span className="fp-ai-typing-dot" />
+              <span className="fp-ai-typing-dot" />
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className="fp-ai-drawer-foot">
+        <form
+          className="fp-ai-input-row"
+          onSubmit={(e) => {
+            e.preventDefault();
+            sendMessage();
+          }}
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            className="fp-ai-input tamil-text"
+            maxLength={1200}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={
+              isTa ? 'English, தமிழ், Tanglish-இல் கேளுங்கள்...' : 'Ask in English, Tamil, or Tanglish...'
+            }
+            aria-label="Message FinancePro Assistant"
+          />
+          <button
+            type="submit"
+            className="fp-ai-send-btn"
+            disabled={sending || !input.trim()}
+            aria-label={isTa ? 'அனுப்பு' : 'Send'}
+          >
+            <Send size={15} />
+          </button>
+        </form>
+        <div className="fp-ai-disclaimer">
+          {isTa
+            ? 'அதிகாரப்பூர்வ தொகைகள் உங்கள் கடன் பதிவேட்டில் இருந்து வரும்.'
+            : 'Official figures come from your loan ledger.'}
+        </div>
+      </footer>
+    </section>
+  );
+}
