@@ -143,8 +143,8 @@
   --fp-shell-radius: 16px;
   --sidebar-width: 240px;
   --sidebar-collapsed: 72px;
-  --topbar-height: 60px;
-  --fp-topbar-height: 60px; /* shared docked header height (60px desktop; 56px mobile) */
+  --topbar-height: 66px;
+  --fp-topbar-height: 66px; /* shared docked header height (66px desktop; 56px mobile) */
   --fp-subheader-top: 0px; /* sticky ScreenHeader offset inside .workspace scroller (topbar is fixed grid chrome above it) */
 
   /* --- Radii --- */
@@ -494,45 +494,7 @@ input, select, textarea, button {
   top: 0;
   z-index: 40;
   background: var(--bg-card);
-  transition: all 0.2s ease;
-}
-.app-shell:not(.portal-shell) > .topbar.is-scrolled,
-.app-shell:not(.portal-shell) > .topbar.topbar--scrolled {
-  background: var(--bg-card);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-.app-shell:not(.portal-shell) > .topbar.is-scrolled .topbar-right,
-.app-shell:not(.portal-shell) > .topbar.is-scrolled .topbar-utility-group {
-  gap: 8px;
-}
-.app-shell:not(.portal-shell) > .topbar.is-scrolled .topbar-lang {
-  height: 36px;
-  min-height: 36px;
-  display: inline-flex;
-  align-items: center;
-  padding: 3px;
-  gap: 2px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  box-shadow: none;
-}
-.app-shell:not(.portal-shell) > .topbar.is-scrolled .topbar-lang .lang-btn {
-  height: 28px;
-  min-height: 28px;
-  padding: 0 10px;
-  box-shadow: none;
-}
-.app-shell:not(.portal-shell) > .topbar.is-scrolled .topbar-profile {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  min-height: 36px;
-}
-.dark .app-shell:not(.portal-shell) > .topbar.is-scrolled,
-.dark .app-shell:not(.portal-shell) > .topbar.topbar--scrolled {
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  transition: none;
 }
 .sr-only-search-mount {
   position: absolute;
@@ -3636,7 +3598,7 @@ html, body {
   min-height: 36px;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #cbd5e1;
   background-color: #ffffff;
   color: #1e293b;
   line-height: 1;
@@ -4351,12 +4313,7 @@ html, body {
     border-bottom: 1px solid var(--border);
     background: var(--bg-card);
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    transition: background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), border-color var(--dur) var(--ease);
-  }
-  .topbar.topbar--scrolled {
-    background: var(--bg-card);
-    border-bottom-color: var(--border-strong);
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.09);
+    transition: none;
   }
   .topbar-left { gap: 8px; flex: 1 1 auto; min-width: 0; align-items: center; }
   .topbar-right { gap: 8px; align-items: center; }
@@ -7345,27 +7302,82 @@ html, body {
   .public-header .public-get-started { display: none; }
 }
 @media (min-width: 1024px) {
-  .public-header { height: 64px; padding-inline: max(20px, calc((100vw - 1280px) / 2)); gap: 16px; }
-  .public-header .public-brand { flex: 0 0 auto; white-space: nowrap; }
-  .public-header .public-nav { display: flex; align-items: center; gap: clamp(0.75rem, 1.15vw, 1.25rem); margin-inline-start: 1rem; flex: 0 0 auto; white-space: nowrap; }
-  .public-header .public-nav a { font-size: 13.5px; white-space: nowrap; flex-shrink: 0; padding-block: .35rem; }
-  .public-header .public-header-controls { flex: 0 0 auto; white-space: nowrap; gap: 8px; }
+  .public-header {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    height: 60px;
+    padding-inline: max(20px, calc((100vw - 1280px) / 2));
+    gap: 16px;
+  }
+  .public-header .public-brand { justify-self: start; flex: 0 0 auto; white-space: nowrap; }
+  .public-header .public-nav {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    gap: clamp(0.8rem, 1.25vw, 1.35rem);
+    margin-inline-start: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .public-header .public-nav a { font-size: 13.5px; font-weight: 500; white-space: nowrap; flex-shrink: 0; padding-block: .35rem; }
+  .public-header .public-header-controls {
+    justify-self: end;
+    margin-inline-start: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    gap: 10px;
+  }
+  .public-header .public-lang-toggle {
+    height: 36px;
+    padding: 3px;
+    gap: 2px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    box-shadow: none;
+  }
+  .dark .public-header .public-lang-toggle,
+  [data-theme="dark"] .public-header .public-lang-toggle {
+    background: #0f172a;
+    border-color: #334155;
+  }
+  .public-header .public-lang-toggle .lang-btn {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    line-height: 1;
+  }
   .public-header .public-menu-btn { display: none; }
-  .public-header .public-get-started { display: inline-flex; flex: 0 0 auto; white-space: nowrap; }
+  .public-header .public-get-started {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    min-height: 36px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 9999px;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
 }
 @media (min-width: 1024px) and (max-width: 1279px) {
   /* Seven existing links + full controls cannot fit at 14.5px in 1024px:
      compact nav type/gaps in this range only (links unchanged). */
-  .public-header .public-nav { gap: 10px; margin-inline-start: 12px; }
+  .public-header { gap: 12px; }
+  .public-header .public-nav { gap: 10px; margin-inline-start: 0; }
   .public-header .public-nav a { font-size: 12px; }
   .public-header--tamil { gap: 6px; }
   .public-header--tamil .public-nav { gap: 6px; margin-inline-start: 0; }
   .public-header--tamil .public-nav a { font-size: 9.5px; }
-  .public-header--tamil .public-lang-toggle .lang-btn { padding-inline: 5px; }
-  .public-header--tamil .public-header-controls { gap: 5px; }
-  .public-header-controls { gap: 6px; }
-  .public-header .public-get-started { padding-inline: 14px; font-size: 14px; }
-  .public-header--tamil .public-get-started { padding-inline: 6px; font-size: 12px; }
+  .public-header--tamil .public-lang-toggle .lang-btn { padding-inline: 6px; }
+  .public-header--tamil .public-header-controls { gap: 6px; }
+  .public-header .public-header-controls { gap: 8px; }
+  .public-header .public-get-started { padding-inline: 14px; font-size: 13px; }
+  .public-header--tamil .public-get-started { padding-inline: 10px; font-size: 12px; }
 }
 @media (min-width: 1280px) {
   .public-header--tamil .public-nav { gap: .6rem; }
@@ -9052,29 +9064,18 @@ html[lang='ta'] .loan-detail-actions .btn {
     min-height: calc(56px + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) 16px 0;
     border: none;
-    border-bottom: none;
+    border-bottom: 1px solid var(--border);
     border-radius: 0;
-    background: #D7E3FF;
+    background: var(--bg-card);
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition: all 0.2s ease;
+    transition: none;
     z-index: 40;
   }
   .dark .app-shell:not(.portal-shell) > .topbar.topbar--mobile,
   [data-theme="dark"] .app-shell:not(.portal-shell) > .topbar.topbar--mobile {
-    background: #22304D;
-  }
-  .app-shell:not(.portal-shell) > .topbar.topbar--mobile.is-scrolled,
-  .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
     background: var(--bg-card);
-    border-bottom: 1px solid var(--border);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  }
-  .dark .app-shell:not(.portal-shell) > .topbar.topbar--mobile.is-scrolled,
-  .dark .app-shell:not(.portal-shell) > .topbar.topbar--mobile.topbar--scrolled {
-    background: var(--bg-card);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
   }
 
   /* Soft blue gradient under the transparent bar (light) / mapped dark. */

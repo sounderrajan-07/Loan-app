@@ -5,6 +5,7 @@ import { preloadAppFonts } from './lib/fontPreload';
 import './styles/tailwind.css';
 import './styles/designSystem.css';
 import './styles/ai-theme.css';
+import './styles/landing.css';
 import App from './App';
 import { ThemeProvider } from './context/ThemeContext';
 import { WorkspaceProvider } from './context/WorkspaceContext';

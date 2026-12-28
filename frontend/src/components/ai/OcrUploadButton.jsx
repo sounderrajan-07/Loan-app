@@ -61,7 +61,7 @@ export default function OcrUploadButton({
   }
 
   return (
-    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, flexShrink: 0 }}>
       <input
         ref={fileRef}
         type="file"
@@ -79,7 +79,7 @@ export default function OcrUploadButton({
         <span>{label || (isTa ? (docType === 'kyc' ? 'KYC ஸ்கேன்' : 'ரசீது ஸ்கேன்') : (docType === 'kyc' ? 'Scan KYC' : 'Scan Receipt'))}</span>
       </button>
       {status && (
-        <span aria-live="polite" style={{ fontSize: 11, color: 'var(--ai-muted)', maxWidth: 260 }}>{status}</span>
+        <span aria-live="polite" style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--ai-muted)', maxWidth: 260, marginTop: 2 }}>{status}</span>
       )}
     </div>
   );

@@ -250,6 +250,14 @@ function requireOperationalStaffAiAuth(req, res, next) {
 
 function handleAiError(res, err, lang, meta = {}) {
   const latencyMs = meta.startMs ? Date.now() - meta.startMs : 0;
+  // Privacy-safe server log: never log API keys, imageBase64, or extracted KYC values
+  console.error('[AI ERROR]', {
+    endpoint: meta.endpoint || 'unknown',
+    code: err?.code || 'AI_ERROR',
+    status: err?.status ?? null,
+    latencyMs,
+    message: err?.message || String(err),
+  });
   if (meta.endpoint) {
     logAiUsage({
       organizationId: meta.organizationId ?? null,

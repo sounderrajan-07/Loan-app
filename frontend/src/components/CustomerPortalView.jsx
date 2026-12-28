@@ -362,7 +362,6 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
       return false;
     }
   });
-  const [topbarScrolled, setTopbarScrolled] = useState(false);
   const workspaceRef = useRef(null);
   const findSearchInputRef = useRef(null);
   useModalA11y(lang);
@@ -433,14 +432,6 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
       if (mqSmall.removeEventListener) mqSmall.removeEventListener('change', onSmallChange);
       else mqSmall.removeListener(onSmallChange);
     };
-  }, []);
-
-  useEffect(() => {
-    const el = workspaceRef.current;
-    if (!el) return undefined;
-    const onScroll = () => setTopbarScrolled(el.scrollTop > 4);
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
   function toggleSidebarCollapsed() {
@@ -865,7 +856,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
 
       {/* Docked Top Header matching Admin Dashboard */}
       <header
-        className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}${topbarScrolled ? ' topbar--scrolled' : ''}`}
+        className={`topbar${isSmallMobile ? ' topbar--mobile' : ''}`}
         data-dashboard={tab === 'overview' ? 'true' : undefined}
         data-screen={tab}
       >
@@ -2121,14 +2112,6 @@ export default function CustomerPortalView({
       if (mqSmall.removeEventListener) mqSmall.removeEventListener('change', onSmallChange);
       else mqSmall.removeListener(onSmallChange);
     };
-  }, []);
-
-  useEffect(() => {
-    const el = workspaceRef.current;
-    if (!el) return undefined;
-    const onScroll = () => setTopbarScrolled(el.scrollTop > 4);
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
   }, []);
 
   function toggleSidebarCollapsed() {

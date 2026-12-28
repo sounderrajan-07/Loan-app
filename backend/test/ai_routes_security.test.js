@@ -12,7 +12,7 @@ import { initDatabase, seedOrganizationRoles, getDbEngine } from '../src/db/inde
 import { rollbackMigration } from '../src/db/migrate.js';
 import { loadAuthContext } from '../src/middleware/authz.js';
 import { signToken, signCustomerToken } from '../src/middleware/auth.js';
-import { stripReasoningBlocks, parseModelJson } from '../src/services/nvidiaAi.js';
+import { stripReasoningBlocks, parseModelJson, callNemotronVision } from '../src/services/nvidiaAi.js';
 import {
   sanitizeUserText,
   validateNlSearchFilters,
@@ -443,4 +443,109 @@ test('Migration: 012_ai_usage_logs applied with indexes and rolls back cleanly',
     `SELECT filename FROM schema_migrations WHERE filename = '012_ai_usage_logs.sql'`
   );
   assert.equal(migAfterDown.rows.length, 0);
+});
+
+test('Unit: callNemotronVision routes and falls back cleanly to Gemini', async () => {
+  const origFetch = globalThis.fetch;
+  const saved = {
+    NVIDIA_API_KEY: process.env.NVIDIA_API_KEY,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    OCR_PROVIDER: process.env.OCR_PROVIDER,
+    GEMINI_OCR_MODEL: process.env.GEMINI_OCR_MODEL,
+  };
+  const calls = [];
+  try {
+    process.env.NVIDIA_API_KEY = 'nv-test-key';
+    process.env.GEMINI_API_KEY = 'gm-test-key';
+    process.env.GEMINI_OCR_MODEL = 'gemini-3.5-flash-lite';
+
+    // 1. auto mode falls back to Gemini on NVIDIA 503 and sends x-goog-api-key + inlineData
+    process.env.OCR_PROVIDER = 'auto';
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), headers: init?.headers || {}, body: JSON.parse(init?.body || '{}') });
+      if (String(url).includes('integrate.api.nvidia.com')) {
+        return new Response('{"error":{"message":"content safety screening is temporarily unavailable"}}', { status: 503 });
+      }
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { thought: true, text: 'internal reasoning' },
+                  { text: '{"amount":12500,"paymentMode":"UPI","confidence":"high"}' },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200 }
+      );
+    };
+
+    const resAuto = await callNemotronVision({
+      systemPrompt: 'Return JSON only.',
+      instructionText: 'Extract receipt.',
+      imageBase64: 'data:image/png;base64,iVBORw0KGgo=',
+      mimeType: 'image/png',
+    });
+    assert.equal(calls.length, 2);
+    assert.ok(calls[0].url.includes('integrate.api.nvidia.com'));
+    assert.ok(calls[1].url.includes('models/gemini-3.5-flash-lite:generateContent'));
+    assert.equal(calls[1].headers['x-goog-api-key'], 'gm-test-key');
+    assert.ok(!calls[1].url.includes('gm-test-key'));
+    assert.equal(calls[1].body.contents[0].parts[1].inlineData.data, 'iVBORw0KGgo=');
+    assert.equal(calls[1].body.generationConfig.responseMimeType, 'application/json');
+    assert.deepEqual(parseModelJson(resAuto), { amount: 12500, paymentMode: 'UPI', confidence: 'high' });
+
+    // 2. OCR_PROVIDER=gemini skips NVIDIA completely
+    calls.length = 0;
+    process.env.OCR_PROVIDER = 'gemini';
+    await callNemotronVision({
+      systemPrompt: 'Return JSON only.',
+      instructionText: 'Extract receipt.',
+      imageBase64: 'iVBORw0KGgo=',
+      mimeType: 'image/png',
+    });
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'));
+
+    // 3. OCR_PROVIDER=nvidia does NOT fall back on 503
+    calls.length = 0;
+    process.env.OCR_PROVIDER = 'nvidia';
+    await assert.rejects(
+      () => callNemotronVision({
+        systemPrompt: 'Return JSON only.',
+        instructionText: 'Extract receipt.',
+        imageBase64: 'iVBORw0KGgo=',
+        mimeType: 'image/png',
+      }),
+      (err) => err?.code === 'AI_UPSTREAM_ERROR' && err?.status === 503
+    );
+    assert.equal(calls.length, 1);
+
+    // 4. auto mode does NOT fall back on non-retryable 400 from NVIDIA
+    calls.length = 0;
+    process.env.OCR_PROVIDER = 'auto';
+    globalThis.fetch = async (url) => {
+      calls.push({ url: String(url) });
+      return new Response('{"error":"bad request"}', { status: 400 });
+    };
+    await assert.rejects(
+      () => callNemotronVision({
+        systemPrompt: 'Return JSON only.',
+        instructionText: 'Extract receipt.',
+        imageBase64: 'iVBORw0KGgo=',
+        mimeType: 'image/png',
+      }),
+      (err) => err?.code === 'AI_UPSTREAM_ERROR' && err?.status === 400
+    );
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.fetch = origFetch;
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
