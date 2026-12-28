@@ -543,7 +543,6 @@ const LENDER_PLANS = [
 const EMI_TENURE_CHIPS = [12, 24, 36, 60];
 
 const ROLE_TABS = [
-  { key: 'ui.lp_role_superadmin_name', desc: 'ui.lp_role_superadmin_desc', bullets: ['ui.lp_role_superadmin_b1', 'ui.lp_role_superadmin_b2', 'ui.lp_role_superadmin_b3'], flow: 'ui.lp_role_superadmin_flow', icon: ShieldCheck },
   { key: 'ui.lp_role_admin_name', desc: 'ui.lp_role_admin_desc', bullets: ['ui.lp_role_admin_b1', 'ui.lp_role_admin_b2', 'ui.lp_role_admin_b3'], flow: 'ui.lp_role_admin_flow', icon: Landmark },
   { key: 'ui.lp_role_manager_name', desc: 'ui.lp_role_manager_desc', bullets: ['ui.lp_role_manager_b1', 'ui.lp_role_manager_b2', 'ui.lp_role_manager_b3'], flow: 'ui.lp_role_manager_flow', icon: BarChart3 },
   { key: 'ui.lp_role_officer_name', desc: 'ui.lp_role_officer_desc', bullets: ['ui.lp_role_officer_b1', 'ui.lp_role_officer_b2', 'ui.lp_role_officer_b3'], flow: 'ui.lp_role_officer_flow', icon: UserCheck },
@@ -670,7 +669,7 @@ export function HomePage({ lang }) {
   };
 
   const counterItems = [
-    { value: 6, suffix: '', label: 'ui.lp_counter_roles' },
+    { value: 5, suffix: '', label: 'ui.lp_counter_roles' },
     { value: 2, suffix: '', label: 'ui.lp_counter_langs' },
     { value: 100, suffix: '%', label: 'ui.lp_counter_digital' },
     { value: 1, suffix: '', label: 'ui.lp_counter_ledger' },
@@ -1033,7 +1032,7 @@ export function HomePage({ lang }) {
               <span className="fp-bento-glare" aria-hidden="true" />
               <div className="fp-bento-head">
                 <span className="fp-bento-ic"><ShieldCheck size={20} aria-hidden="true" /></span>
-                <span className="fp-bento-tag">{ta ? '6 பங்குகள்' : '6 ROLES'}</span>
+                <span className="fp-bento-tag">{ta ? '5 பங்குகள்' : '5 ROLES'}</span>
               </div>
               <h3 className="tamil-text">{t('ui.lp_cap_roles_title')}</h3>
               <p className="tamil-text">{t('ui.lp_cap_roles_desc')}</p>

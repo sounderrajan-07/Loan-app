@@ -30,12 +30,12 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-const { allowedOrigins, options: corsOptions } = buildCorsOptions(process.env);
+const { isOriginAllowed, options: corsOptions } = buildCorsOptions(process.env);
 const allowedHeaderSet = new Set(CORS_ALLOWED_HEADERS.map((h) => h.toLowerCase()));
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && !allowedOrigins.has(origin)) {
+  if (origin && !isOriginAllowed(origin)) {
     return res.status(403).json({ success: false, error: 'CORS origin not allowed' });
   }
   if (req.method === 'OPTIONS') {
