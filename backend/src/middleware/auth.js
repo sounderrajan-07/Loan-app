@@ -7,7 +7,7 @@ const RAW_JWT_SECRET = process.env.JWT_SECRET;
 if (process.env.NODE_ENV === 'production' && (!RAW_JWT_SECRET || RAW_JWT_SECRET.length < 32)) {
   throw new Error('JWT_SECRET must be set (>= 32 characters) in production');
 }
-const JWT_SECRET = RAW_JWT_SECRET || 'financepro_dev_secret_change_in_production';
+export const JWT_SECRET = RAW_JWT_SECRET || 'financepro_dev_secret_change_in_production';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '1d';
 
 export async function authenticateToken(req, res, next) {
