@@ -15,6 +15,7 @@ import {
 import {
   normalizeLang,
   cleanPlainText,
+  normalizeTamilLoanTerms,
   sanitizeUserText,
   sanitizeChatHistory,
   buildSystemPrompt,
@@ -1142,12 +1143,16 @@ router.post('/explain-receipt', requireCustomerOrStaffAiAuth, async (req, res) =
   }
 
   try {
+    const isCustomerViewer = identity.role === 'customer' || identity.role === 'global_customer';
+    let viewerCustomerName = null;
     let breakdown = null;
     if (receiptId) {
       const receipt = await loadAuthorizedReceipt({ receiptId, identity, auth: req.auth });
       if (!receipt) {
         return res.status(403).json({ ok: false, error: 'Receipt not found or access denied' });
       }
+      viewerCustomerName =
+        (lang === 'ta' && receipt.tamil_name ? receipt.tamil_name : receipt.full_name) || null;
       breakdown = {
         kind: 'receipt',
         receiptNumber: receipt.receipt_number,
@@ -1167,6 +1172,8 @@ router.post('/explain-receipt', requireCustomerOrStaffAiAuth, async (req, res) =
       if (!loan) {
         return res.status(403).json({ ok: false, error: 'Loan not found or access denied' });
       }
+      viewerCustomerName =
+        (lang === 'ta' && loan.tamil_name ? loan.tamil_name : loan.full_name) || null;
       breakdown = {
         kind: 'loan_summary',
         loanNumber: loan.loan_number,
@@ -1184,16 +1191,29 @@ router.post('/explain-receipt', requireCustomerOrStaffAiAuth, async (req, res) =
       };
     }
 
+    const perspectiveRule = isCustomerViewer
+      ? (lang === 'ta'
+          ? 'The viewer is the borrower/customer. Address them warmly in second person ("நீங்கள்" / "உங்கள்"). Use "அசல்" for Principal (never "முதலீடு" or "முதல் தொகை").'
+          : 'The viewer is the borrower/customer. Address them warmly in second person ("you" / "your").')
+      : (lang === 'ta'
+          ? `The viewer is a FinancePro staff member (Admin/Manager/Officer/Agent), NOT the borrower. ALWAYS write in third-person lender perspective referring to "${viewerCustomerName || 'வாடிக்கையாளர்'}" / "வாடிக்கையாளர்". NEVER use "நீங்கள்" or "உங்கள்". Use "அசல்" for Principal (never "முதலீடு" or "முதல் தொகை"). Example tone: "இந்தக் கடனில் வாடிக்கையாளர் இன்னும் ₹1,20,000 அசல் மற்றும் ₹19,200 வட்டி செலுத்த வேண்டும்."`
+          : `The viewer is a FinancePro staff member (Admin/Manager/Officer/Agent), NOT the borrower. ALWAYS write in third-person lender perspective referring to "${viewerCustomerName || 'the customer'}" / "the customer". NEVER use second-person ("you" / "your") to describe who owes or paid the loan.`);
+
+    const promptContext = isCustomerViewer
+      ? { viewerRole: 'customer', ...breakdown }
+      : { viewerRole: 'staff', customerName: viewerCustomerName, ...breakdown };
+
     const rawExplanation = await callNemotron({
       systemPrompt: buildSystemPrompt(
-        breakdown,
-        `Explain this ${breakdown.kind === 'receipt' ? 'payment receipt' : 'loan summary'} in warm, plain, jargon-free ${lang === 'ta' ? 'Tamil' : 'English'} (2–3 short sentences, NO **, *, ###, bullets, or | pipes). Give a clear human takeaway on how the payment/balance splits across penalty, interest, and principal using ONLY exact figures from AUTHORIZED_CONTEXT (the exact numbers also appear in cards below).`
+        promptContext,
+        `Explain this ${breakdown.kind === 'receipt' ? 'payment receipt' : 'loan summary'} in clear, plain, jargon-free ${lang === 'ta' ? 'Tamil' : 'English'} (2–3 short sentences, NO **, *, ###, bullets, or | pipes). ${perspectiveRule} Give a clear human takeaway on how the payment/balance splits across penalty, interest, and principal using ONLY exact figures from AUTHORIZED_CONTEXT (the exact numbers also appear in cards below).`
       ),
-      userMessages: [{ role: 'user', content: 'Explain this payment breakdown simply.' }],
+      userMessages: [{ role: 'user', content: isCustomerViewer ? 'Explain this payment breakdown simply.' : 'Summarize this loan/payment breakdown for a lender staff member in third person.' }],
       reasoningEffort: 'low',
       maxTokens: 550,
     });
-    const explanation = cleanPlainText(rawExplanation, { preserveNewlines: true });
+    const cleanedExplanation = cleanPlainText(rawExplanation, { preserveNewlines: true });
+    const explanation = lang === 'ta' ? normalizeTamilLoanTerms(cleanedExplanation) : cleanedExplanation;
 
     await logAiUsage({
       organizationId: identity.organizationId,
@@ -1239,18 +1259,41 @@ router.post('/prepay-coach', requireCustomerOrStaffAiAuth, async (req, res) => {
       return res.status(403).json({ ok: false, error: 'Loan not found or access denied' });
     }
 
+    const isCustomerViewer = identity.role === 'customer' || identity.role === 'global_customer';
+    const viewerCustomerName =
+      (lang === 'ta' && loan.tamil_name ? loan.tamil_name : loan.full_name) || null;
     const simulation = simulatePrepayment({ loan, extraAmount });
+
+    const prepayPerspective = isCustomerViewer
+      ? (lang === 'ta'
+          ? 'The viewer is the borrower/customer. Address them warmly in second person ("நீங்கள்" / "உங்கள்"). Use "அசல்" for Principal (never "முதலீடு" or "முதல் தொகை").'
+          : 'The viewer is the borrower/customer. Address them warmly in second person ("you" / "your").')
+      : (lang === 'ta'
+          ? `The viewer is a FinancePro staff member (Admin/Manager/Officer/Agent), NOT the borrower. ALWAYS write in third-person lender perspective referring to "${viewerCustomerName || 'வாடிக்கையாளர்'}" / "வாடிக்கையாளர்" (e.g., "வாடிக்கையாளர் ${formatIndianRupee(extraAmount)} கூடுதலாகச் செலுத்தினால்..."). NEVER use "நீங்கள்" or "உங்கள்". Use "அசல்" for Principal (never "முதலீடு" or "முதல் தொகை").`
+          : `The viewer is a FinancePro staff member (Admin/Manager/Officer/Agent), NOT the borrower. ALWAYS write in third-person lender perspective referring to "${viewerCustomerName || 'the customer'}" / "the customer" (e.g., "If the customer pays ${formatIndianRupee(extraAmount)} extra..."). NEVER use second-person ("you" / "your").`);
+
+    const prepayContext = isCustomerViewer
+      ? { viewerRole: 'customer', loanNumber: loan.loan_number, simulation }
+      : { viewerRole: 'staff', customerName: viewerCustomerName, loanNumber: loan.loan_number, simulation };
 
     const rawExplanation = await callNemotron({
       systemPrompt: buildSystemPrompt(
-        { loanNumber: loan.loan_number, simulation },
-        `Explain the impact of this extra payment in warm, friendly, plain-text ${lang === 'ta' ? 'Tamil' : 'English'} (2–3 short sentences, NO **, *, ###, bullets, or | pipes). Quote ONLY exact numbers from AUTHORIZED_CONTEXT (monthsSaved, interestSaved, newPrincipalAfterPrepay).`
+        prepayContext,
+        `Explain the impact of this extra payment in clear, plain-text ${lang === 'ta' ? 'Tamil' : 'English'} (2–3 short sentences, NO **, *, ###, bullets, or | pipes). ${prepayPerspective} Quote ONLY exact numbers from AUTHORIZED_CONTEXT (monthsSaved, interestSaved, newPrincipalAfterPrepay).`
       ),
-      userMessages: [{ role: 'user', content: `Explain what happens if I pay ${formatIndianRupee(extraAmount)} extra.` }],
+      userMessages: [
+        {
+          role: 'user',
+          content: isCustomerViewer
+            ? `Explain what happens if I pay ${formatIndianRupee(extraAmount)} extra.`
+            : `Explain what happens if the customer pays ${formatIndianRupee(extraAmount)} extra.`,
+        },
+      ],
       reasoningEffort: 'low',
       maxTokens: 500,
     });
-    const explanation = cleanPlainText(rawExplanation, { preserveNewlines: true });
+    const cleanedExplanation = cleanPlainText(rawExplanation, { preserveNewlines: true });
+    const explanation = lang === 'ta' ? normalizeTamilLoanTerms(cleanedExplanation) : cleanedExplanation;
 
     await logAiUsage({
       organizationId: identity.organizationId,

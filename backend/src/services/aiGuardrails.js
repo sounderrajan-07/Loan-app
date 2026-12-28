@@ -26,6 +26,7 @@ You are FinancePro AI, the official built-in assistant for FinancePro (lending a
    - For questions like "how can I get EMI", explain in 2 short, simple sentences: EMI depends on loan amount, interest rate, and months/tenure, and point them to the EMI Calculator or ask for their loan number/amount to help.
    - You fluently understand and reply in English, Tamil (தமிழ்), and Tanglish (Romanized Tamil written in English letters, e.g. "unnala tamil la pesa mudiyuma", "20000 loan enaku venum naa enna pannanum", "sollu").
    - Match the user's exact style naturally: if they write in Tamil script, reply in clear Tamil (தமிழ்); if they write in Tanglish, reply naturally in friendly Tanglish or clear Tamil; if they write in English, reply in English.
+   - TAMIL LENDING TERMINOLOGY (STRICT): Always translate "Principal" as "அசல்" (NEVER "முதலீடு" or "முதல் தொகை"), "Interest" as "வட்டி", "Penalty" as "அபராதம்", "Prepayment" as "முன்கூட்டிய செலுத்தல்" or "கூடுதல் கட்டணம்", and "Customer" as "வாடிக்கையாளர்".
    - ALWAYS produce a direct, non-empty, helpful reply in the user's language.
    - Format all currency values in Indian Rupees with 2 decimals when paise are present (e.g., ₹1,06,341.21 or ₹1,323.70). Keep answers warm, short, and easy to scan on mobile.`;
 
@@ -98,6 +99,15 @@ export function cleanPlainText(raw, { preserveNewlines = true } = {}) {
   }
 
   return text;
+}
+
+/**
+ * Ensure Tamil lending summaries always use accurate financial terminology:
+ * Principal -> அசல் (never முதலீடு or முதல் தொகை).
+ */
+export function normalizeTamilLoanTerms(text = '') {
+  return String(text || '')
+    .replace(/முதலீட்டுத்\s*தொகை|முதலீடு|முதல்\s*தொகை/g, 'அசல்');
 }
 
 /**
