@@ -29,6 +29,7 @@ import {
   Search,
   MapPin,
   X,
+  ArrowLeft,
   Building2,
   Clock,
   Send,
@@ -1016,9 +1017,9 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
               type="button"
               className="sidebar-collapse-btn"
               onClick={() => setSidebarOpen(false)}
-              aria-label={trText(lang, 'ui.close')}
+              aria-label={trText(lang, 'ui.back')}
             >
-              <X size={18} />
+              <ArrowLeft size={18} />
             </button>
           ) : (
             <button
@@ -1961,11 +1962,11 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
       {/* Request Loan Modal */}
       {requestTarget && (
         <FpDialog open={Boolean(requestTarget)} onOpenChange={(open) => { if (!open) setRequestTarget(null); }} className="modal modal-md">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_request_modal_title')}</h2>
-            <button type="button" className="btn-icon" onClick={() => setRequestTarget(null)} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={() => setRequestTarget(null)} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_request_modal_title')}</h2>
           </div>
           <p className="text-sm muted tamil-text" style={{ marginBottom: 14 }}>{requestTarget.display_name}</p>
           {reqError && <div className="alert alert-danger" role="alert" style={{ marginBottom: 12 }}>{reqError}</div>}
@@ -2019,11 +2020,11 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
       {/* Confirm Money Received Modal */}
       {confirmTarget && (
         <FpDialog open={Boolean(confirmTarget)} onOpenChange={(open) => { if (!open) setConfirmTarget(null); }} className="modal modal-sm">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_confirm_modal_title')}</h2>
-            <button type="button" className="btn-icon" onClick={() => setConfirmTarget(null)} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={() => setConfirmTarget(null)} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_confirm_modal_title')}</h2>
           </div>
           <p className="text-sm tamil-text" style={{ marginBottom: 16 }}>
             {trFormat(lang, 'ui.borrower_confirm_modal_desc', {
@@ -2045,11 +2046,11 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
       {/* Proof Photo Preview Modal */}
       {proofPreviewUrl && (
         <FpDialog open={Boolean(proofPreviewUrl)} onOpenChange={(open) => { if (!open) closeProofPreview(); }} className="modal modal-md">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_proof_preview_title')}</h2>
-            <button type="button" className="btn-icon" onClick={closeProofPreview} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={closeProofPreview} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_proof_preview_title')}</h2>
           </div>
           <div style={{ textAlign: 'center' }}>
             <img src={proofPreviewUrl} alt={trText(lang, 'ui.borrower_proof_preview_title')} style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: 12 }} />
@@ -2478,10 +2479,11 @@ export default function CustomerPortalView({
                           </div>
                           <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
                         </div>
-                        <div style={{ marginBottom: 8 }}>
+                        <div style={{ marginBottom: 10 }}>
                           <AiAssistBadge
                             label={isTamil(lang) ? 'விளக்கம் / முன்பணம்' : 'Explain / Prepay Coach'}
                             onClick={() => setAiExplainTarget({ loanId: l.id })}
+                            className="fp-ai-badge-btn--full-mobile"
                           />
                         </div>
                         <div className="grid-12">

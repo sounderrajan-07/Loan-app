@@ -66,15 +66,15 @@
   justify-content: center;
   align-self: flex-start;
   flex-shrink: 0;
-  gap: 6px;
-  height: 32px;
+  gap: 7px;
+  height: 34px;
   width: fit-content;
-  padding: 0 12px;
+  padding: 0 13px;
   border-radius: 999px;
-  border: 1px solid var(--ai-border);
-  background-color: var(--ai-surface);
-  color: #0052cc;
-  font-size: 12px;
+  border: 1px solid rgba(191, 219, 254, 0.9);
+  background-color: rgba(239, 246, 255, 0.9);
+  color: #1d4ed8;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
@@ -82,15 +82,28 @@
   white-space: nowrap;
 }
 
+.fp-ai-badge-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
 .dark .fp-ai-badge-btn {
+  background-color: rgba(37, 99, 235, 0.16);
+  border-color: rgba(96, 165, 250, 0.35);
   color: #93c5fd;
-  border-color: #334155;
 }
 
 .fp-ai-badge-btn:hover:not(:disabled) {
-  background-color: #0052cc;
-  color: #ffffff;
-  border-color: #0052cc;
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+.dark .fp-ai-badge-btn:hover:not(:disabled) {
+  background-color: rgba(37, 99, 235, 0.28);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #bfdbfe;
 }
 
 .fp-ai-badge-btn:disabled {
@@ -99,10 +112,53 @@
 }
 
 .fp-ai-badge-btn--icon {
-  padding: 6px;
-  width: 30px;
-  height: 30px;
+  padding: 0;
+  width: 34px;
+  height: 34px;
   justify-content: center;
+}
+
+/* Shared single-row horizontal scrollable AI quick actions (no orphan wrapping) */
+.fp-ai-actions-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.fp-ai-actions-row::-webkit-scrollbar {
+  display: none;
+}
+.fp-ai-actions-row > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .fp-ai-badge-btn:not(.fp-ai-badge-btn--icon) {
+    min-height: 40px;
+    height: auto;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+  .fp-ai-badge-btn--full-mobile {
+    width: 100%;
+    align-self: stretch;
+    justify-content: center;
+  }
+  .fp-ai-action-wrap-mobile {
+    width: 100%;
+    margin-top: 8px;
+  }
+  .fp-ai-actions-row {
+    width: 100%;
+    margin-top: 4px;
+  }
 }
 
 /* Desktop Top Header Compact Icon-Only Circular Trigger Button */
@@ -726,34 +782,45 @@ textarea.fp-ai-input {
 
   .fp-ai-mobile-fab {
     position: fixed;
-    bottom: 84px;
-    right: 16px;
-    width: 48px;
-    height: 48px;
-    padding: 0;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(var(--fp-bottom-nav-height, 61px) + env(safe-area-inset-bottom, 0px) + 14px);
+    width: 52px;
+    height: 52px;
+    padding: 2px;
     border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.85);
-    background-color: #0b448d;
-    color: #ffffff;
+    border: 1.5px solid rgba(226, 232, 240, 0.9);
+    background-color: #ffffff;
+    color: #0f172a;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    box-shadow: 0 8px 20px -4px rgba(0, 82, 204, 0.45), 0 2px 6px rgba(15, 23, 42, 0.2);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
     cursor: pointer;
-    z-index: 55;
+    z-index: 40;
     transition: transform 140ms ease, box-shadow 140ms ease;
+  }
+
+  .dark .fp-ai-mobile-fab {
+    background-color: #0f172a;
+    border-color: #334155;
+  }
+
+  .fp-ai-mobile-fab .fp-ai-icon-img {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    object-fit: cover;
+    transform: scale(1.06);
   }
 
   .fp-ai-mobile-fab:active {
     transform: scale(0.94);
   }
 
-  .fp-ai-mobile-fab--staff {
-    bottom: 148px;
-    right: 18px;
-    width: 44px;
-    height: 44px;
+  /* Stacked cleanly 12px above the 52px primary + FAB when present on route */
+  .fp-ai-mobile-fab--stacked {
+    bottom: calc(var(--fp-bottom-nav-height, 61px) + env(safe-area-inset-bottom, 0px) + 14px + 52px + 12px);
   }
 
   .fp-ai-drawer {

@@ -251,11 +251,11 @@ function PublicHeader({ lang, setLang }) {
       </div>
       <FpSheet open={menuOpen} onOpenChange={closeMenu} title={t('ui.toggle_navigation')} className="fp-nav-sheet">
         <div id="fp-nav-sheet" className="fp-sheet-panel">
-          <div className="fp-sheet-head">
-            <FinanceProLogo variant="full" size={28} />
-            <button type="button" ref={closeButtonRef} className="fp-nav-icon-btn" aria-label={t('ui.close')} onClick={() => closeMenu(false)}>
-              <X size={19} />
+          <div className="fp-sheet-head" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" ref={closeButtonRef} className="fp-nav-icon-btn" aria-label={t('ui.back')} onClick={() => closeMenu(false)}>
+              <ArrowLeft size={18} />
             </button>
+            <FinanceProLogo variant="full" size={28} />
           </div>
           <nav className="fp-sheet-links" aria-label="Mobile">
             {LP_NAV_ITEMS.map((item) => (

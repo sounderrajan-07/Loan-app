@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
-import { Wallet, Plus, Check, X, Inbox, AlertCircle } from './icons';
+import { Wallet, Plus, Check, X, ArrowLeft, Inbox, AlertCircle } from './icons';
 import { apiFetch } from '../api/client';
 import { translations } from '../i18n/translations';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
@@ -435,8 +435,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
       {showModal && (
         <FpDialog open onOpenChange={(open) => { if (!open) { !submitting && setShowModal(false); } }} className="modal modal-sm">
           
-            <div className="modal-header">
-              <h2 className="modal-title">{ct.submitHandover}</h2>
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
               <Button
                 type="button"
                 className="btn btn-secondary btn-sm btn-icon"
@@ -444,8 +443,9 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
                 disabled={submitting}
                 aria-label={t.payments.cancel}
               >
-                <X size={16} />
+                <ArrowLeft size={16} />
               </Button>
+              <h2 className="modal-title">{ct.submitHandover}</h2>
             </div>
             <form onSubmit={handleSubmitHandover}>
               {!isSelfOnly && (

@@ -7807,14 +7807,12 @@ html, body {
   z-index: 5; /* local to the workspace scroller; shell chrome (30/40/46/70) and scrims (80+) stay above */
   display: flex;
   align-items: center;
-  gap: var(--space-2);
   min-width: 0;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--fp-frost-card-shadow);
-  padding: 6px 10px;
-  /* Hug the pills (plus collapsing title slot) — no hollow full-width box. */
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
   width: fit-content;
   max-width: 100%;
   margin-top: 2px;
@@ -8091,6 +8089,105 @@ html, body {
     padding: var(--space-4) var(--space-4) var(--space-3);
     margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) var(--space-4);
   }
+  /* Full-screen Customer Details on mobile: covers underlying Customers navbar completely */
+  .modal.customer-detail-modal {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    z-index: var(--fp-z-overlay);
+    background: var(--bg-card);
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-4));
+  }
+  .modal.customer-detail-modal .sh-centered--bare {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    min-height: 56px;
+    top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--space-4)));
+    margin-top: calc(-1 * (env(safe-area-inset-top, 0px) + var(--space-4)));
+    padding: env(safe-area-inset-top, 0px) var(--space-3) 0;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+  }
+  .modal.customer-detail-modal .sh-centered--bare .sh-centered-title,
+  .modal.customer-detail-modal .sh-centered--bare .sh-icon-btn,
+  .modal.customer-detail-modal .sh-centered--bare .sh-slot-end {
+    margin: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    align-self: center;
+    line-height: 1.25;
+  }
+  .modal.customer-detail-modal .sh-centered--bare .sh-centered-title {
+    text-align: center;
+  }
+}
+
+/* Customer Details loans: desktop table vs mobile compact zero-clipping cards */
+.customer-loans-mobile {
+  display: none;
+}
+@media (max-width: 767px) {
+  .customer-loans-desktop {
+    display: none;
+  }
+  .customer-loans-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .customer-loan-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .customer-loan-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .customer-loan-card-num {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .customer-loan-card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .customer-loan-card-lbl {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+  .customer-loan-card-val {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 768px) {
   .sh-icon-btn { width: 44px; height: 44px; min-width: 44px; }
   .sh-search {
     position: sticky;
@@ -8113,7 +8210,8 @@ html, body {
 .workspace > .loans-view-shell,
 .workspace > .stack.stack-gap-5,
 .portal-shell .workspace.stack-gap-4 { gap: 12px; }
-.sh-centered { min-height: 0; padding-block: 0; align-items: start; }
+.sh-centered { min-height: 56px; padding-block: 0; align-items: center; }
+.sh-centered .sh-centered-title { margin: 0; line-height: 1.25; align-self: center; }
 .sh-centered > .sh-icon-btn,
 .sh-centered > .sh-slot,
 .sh-centered > .sh-slot-end { align-self: center; }
@@ -8725,6 +8823,99 @@ html[lang='ta'] .loan-detail-actions .btn {
   }
   .loan-schedule-table {
     min-width: max-content;
+  }
+}
+
+/* Loan detail AI action pills: single horizontal scrollable row (no orphan wrap) */
+.loan-ai-pills-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.loan-ai-pills-row::-webkit-scrollbar {
+  display: none;
+}
+.loan-ai-pills-row > * {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Loan detail schedule: desktop 6-col table vs mobile compact unclipped rows */
+.loan-schedule-mobile {
+  display: none;
+}
+@media (max-width: 767px) {
+  .loan-schedule-desktop {
+    display: none;
+  }
+  .loan-schedule-mobile {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-card);
+    overflow: hidden;
+  }
+  .loan-schedule-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .loan-schedule-card:last-child {
+    border-bottom: none;
+  }
+  .loan-schedule-card-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .loan-schedule-card-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .loan-schedule-card-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .loan-schedule-card-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    line-height: 1.35;
+  }
+  .loan-schedule-card-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .loan-schedule-card-amt {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
   }
 }
 @media (min-width: 601px) and (max-width: 768px) {

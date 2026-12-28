@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Send, Trash2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Send, Trash2, RotateCcw } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
 
 const AI_ICON_SRC = '/images/financepro-ai-icon.png';
@@ -163,6 +163,7 @@ export default function FinanceProChatbot({
   pageContext = {},
   authToken = null,
   userName = '',
+  hasPrimaryFab = false,
 }) {
   const userInitials = (() => {
     const parts = String(userName || '').trim().split(/\s+/).filter(Boolean);
@@ -287,7 +288,7 @@ export default function FinanceProChatbot({
     return (
       <button
         type="button"
-        className={`fp-ai-mobile-fab ${isStaff ? 'fp-ai-mobile-fab--staff' : ''}`}
+        className={`fp-ai-mobile-fab ${hasPrimaryFab ? 'fp-ai-mobile-fab--stacked' : ''}`.trim()}
         onClick={() => setOpen(true)}
         aria-label={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
         title={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
@@ -306,6 +307,15 @@ export default function FinanceProChatbot({
     <section className="fp-ai-drawer" role="dialog" aria-label="FinancePro Assistant">
       <header className="fp-ai-drawer-head">
         <div className="fp-ai-drawer-title">
+          <button
+            type="button"
+            className="fp-ai-icon-action"
+            onClick={() => setOpen(false)}
+            title={isTa ? 'பின்செல்' : 'Back'}
+            aria-label={isTa ? 'பின்செல்' : 'Back'}
+          >
+            <ArrowLeft size={17} />
+          </button>
           <img
             src={AI_ICON_SRC}
             alt=""
@@ -328,15 +338,6 @@ export default function FinanceProChatbot({
             aria-label={isTa ? 'அரட்டையை அழி' : 'Clear Chat'}
           >
             <Trash2 size={15} />
-          </button>
-          <button
-            type="button"
-            className="fp-ai-icon-action"
-            onClick={() => setOpen(false)}
-            title={isTa ? 'மூடு' : 'Close'}
-            aria-label={isTa ? 'மூடு' : 'Close'}
-          >
-            <X size={17} />
           </button>
         </div>
       </header>

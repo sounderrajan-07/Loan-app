@@ -334,11 +334,12 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
       <Card className="shadow-none col-12 card">
         <div className="row row-gap-2 row-wrap justify-between items-center">
           <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
-          <div className="row row-wrap row-gap-2 items-center">
+          <div className="row row-wrap row-gap-2 items-center fp-ai-action-wrap-mobile">
             <AiAssistBadge
               label={String(lang || '').startsWith('ta') ? 'AI சுருக்கம்' : 'Summarize with AI'}
               loading={aiSummaryLoading}
               onClick={handleAiSummary}
+              className="fp-ai-badge-btn--full-mobile"
             />
             {canExport && (
               <div className="row row-wrap desktop-only row-gap-3">

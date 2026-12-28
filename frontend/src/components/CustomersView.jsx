@@ -6,7 +6,7 @@ import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
-import { UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, X, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
+import { UserPlus, ShieldCheck, ShieldAlert, Phone, MapPin, ArrowLeft, Users, Inbox, Trash2, AlertTriangle, Pencil, UserX, UserCheck, KeyRound, Copy, Check } from './icons';
 import { apiFetch, isAbortError, getTabCache, setTabCache } from '../api/client';
 import { formatINR, translations, trText } from '../i18n/translations';
 import { useDebouncedValue } from '../lib/useDebouncedValue';
@@ -394,7 +394,7 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
               setDetailMenuOpen(false);
             }
           }}
-          className="modal modal-lg"
+          className="modal modal-lg customer-detail-modal"
         >
           
                         <ScreenHeader
@@ -527,10 +527,11 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
                 { value: detail.loans.length, label: trText(lang, 'ui.loans') },
                 { value: formatINR(detail.loans.reduce((sum, l) => sum + Number(l.principal_amount || 0), 0)) },
                 {
-                  value: detail.customer.trust_score === null || detail.customer.trust_score === undefined
-                    ? trText(lang, 'ui.new')
-                    : `${detail.customer.trust_score}/100`,
-                  label: trText(lang, 'ui.trust_2'),
+                  value: `${trText(lang, 'ui.trust_2')} ${
+                    detail.customer.trust_score === null || detail.customer.trust_score === undefined
+                      ? trText(lang, 'ui.new')
+                      : `${detail.customer.trust_score}/100`
+                  }`,
                 },
               ]}
             />
@@ -539,25 +540,66 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
 <h3 className="text-lg" style={{ margin: '12px 0 8px' }}>
               {trText(lang, 'ui.loans')} ({detail.loans.length})
             </h3>
-            <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')} style={{ marginBottom: 18, border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+            {/* Mobile compact loan cards (zero clipping) */}
+            <div className="customer-loans-mobile" style={{ marginBottom: 18 }}>
+              {detail.loans.map((l) => (
+                <div key={l.id} className="customer-loan-card">
+                  <div className="customer-loan-card-head">
+                    <span className="customer-loan-card-num tabular">{l.loan_number}</span>
+                    <span className={`badge badge-dot badge-${l.status}`} style={{ whiteSpace: 'nowrap' }}>
+                      {t.status[l.status] || l.status}
+                    </span>
+                  </div>
+                  <div className="customer-loan-card-grid">
+                    <div>
+                      <span className="customer-loan-card-lbl">{trText(lang, 'ui.principal')}</span>
+                      <span className="customer-loan-card-val tabular">{formatINR(l.principal_amount)}</span>
+                    </div>
+                    <div>
+                      <span className="customer-loan-card-lbl">{trText(lang, 'ui.principal_paid')}</span>
+                      <span className="customer-loan-card-val tabular">{formatINR(l.principal_paid)}</span>
+                    </div>
+                    <div>
+                      <span className="customer-loan-card-lbl">{trText(lang, 'ui.interest_paid')}</span>
+                      <span className="customer-loan-card-val tabular">{formatINR(l.interest_paid)}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop full 5-column loans table */}
+            <div
+              className="table-wrap customer-loans-desktop"
+              tabIndex={0}
+              role="region"
+              aria-label={trText(lang, 'ui.table_scroll_region')}
+              style={{
+                marginBottom: 18,
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius)',
+                overflowX: 'auto',
+                WebkitOverflowScrolling: 'touch',
+              }}
+            >
               <table className="table">
                 <thead>
                   <tr>
-                    <th>{trText(lang, 'ui.loan_number_short')}</th>
-                    <th>{trText(lang, 'ui.principal')}</th>
-                    <th>{trText(lang, 'ui.principal_paid')}</th>
-                    <th>{trText(lang, 'ui.interest_paid')}</th>
-                    <th>{trText(lang, 'ui.status')}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.loan_number_short')}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.principal')}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.principal_paid')}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.interest_paid')}</th>
+                    <th style={{ whiteSpace: 'nowrap' }}>{trText(lang, 'ui.status')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {detail.loans.map((l) => (
                     <tr key={l.id}>
-                      <td className="cell-strong">{l.loan_number}</td>
-                      <td className="num-right">{formatINR(l.principal_amount)}</td>
-                      <td className="num-right">{formatINR(l.principal_paid)}</td>
-                      <td className="num-right">{formatINR(l.interest_paid)}</td>
-                      <td><span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span></td>
+                      <td className="cell-strong whitespace-nowrap" style={{ whiteSpace: 'nowrap' }}>{l.loan_number}</td>
+                      <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(l.principal_amount)}</td>
+                      <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(l.principal_paid)}</td>
+                      <td className="num-right" style={{ whiteSpace: 'nowrap' }}>{formatINR(l.interest_paid)}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}><span className={`badge badge-dot badge-${l.status}`} style={{ whiteSpace: 'nowrap' }}>{t.status[l.status] || l.status}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -646,7 +688,10 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
       {editTarget && (
         <FpDialog open onOpenChange={(open) => { if (!open) { setEditTarget(null); } }} className="modal modal-lg">
           
-            <div className="modal-header">
+            <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)} aria-label={trText(lang, 'ui.back')}>
+                <ArrowLeft size={16} aria-hidden="true" />
+              </Button>
               <div>
                 <h2 className="modal-title tamil-text">
                   {isAgentOnly
@@ -655,9 +700,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
                 </h2>
                 <div className="modal-subtitle">{editTarget.customer_code}</div>
               </div>
-              <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditTarget(null)} aria-label={trText(lang, 'ui.close')}>
-                <X size={16} aria-hidden="true" />
-              </Button>
             </div>
             <form onSubmit={handleSaveEditCustomer}>
               {editError && (
@@ -742,11 +784,11 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
       {/* One-time Borrower Portal Claim Code Modal */}
       {claimCodeInfo && (
         <FpDialog open={Boolean(claimCodeInfo)} onOpenChange={(open) => { if (!open) setClaimCodeInfo(null); }} className="modal modal-sm">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.portal_code_modal_title')}</h2>
-            <button type="button" className="btn-icon" onClick={() => setClaimCodeInfo(null)} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={() => setClaimCodeInfo(null)} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.portal_code_modal_title')}</h2>
           </div>
           <p className="text-sm muted tamil-text" style={{ marginBottom: 14 }}>
             {trText(lang, 'ui.portal_code_modal_sub')}

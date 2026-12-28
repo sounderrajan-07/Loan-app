@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, X, Loader2 } from 'lucide-react';
+import { Sparkles, ArrowLeft, Loader2 } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
 import { formatINR as inr, cleanAiText } from './aiFormat';
 
@@ -83,7 +83,10 @@ export default function ReceiptExplainDrawer({
       }}
     >
       <div className="fp-ai-modal">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 10 }}>
+          <button type="button" className="fp-ai-badge-btn fp-ai-badge-btn--icon" onClick={onClose} aria-label={isTa ? 'பின்செல்' : 'Back'}>
+            <ArrowLeft size={15} />
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={16} style={{ color: 'var(--ai-accent)' }} />
             <strong style={{ fontSize: 15 }}>
@@ -92,9 +95,6 @@ export default function ReceiptExplainDrawer({
                 : (isTa ? 'கடன் விளக்கம் & முன்பணம்' : 'Loan Explainer & Prepay Coach')}
             </strong>
           </div>
-          <button type="button" className="fp-ai-badge-btn fp-ai-badge-btn--icon" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         {loading ? (

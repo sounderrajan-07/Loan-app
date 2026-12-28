@@ -7,6 +7,7 @@ import {
   MapPin,
   Plus,
   X,
+  ArrowLeft,
   Pencil,
   Lock,
   Image as ImageIcon,
@@ -510,15 +511,15 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
       {/* Approve & Record Handover / Edit Proof Modal */}
       {handoverModal && (
         <FpDialog open={Boolean(handoverModal)} onOpenChange={(open) => { if (!open) closeHandoverModal(); }} className="modal modal-md">
-          <div className="modal-header">
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={closeHandoverModal} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
+            </button>
             <h2 className="modal-title tamil-text">
               {handoverModal.mode === 'edit'
                 ? trText(lang, 'ui.loan_requests_edit_proof_title')
                 : trText(lang, 'ui.loan_requests_approve_handover')}
             </h2>
-            <button type="button" className="btn-icon" onClick={closeHandoverModal} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
-            </button>
           </div>
           <p className="text-sm muted" style={{ marginBottom: 12 }}>
             {handoverModal.req.full_name} · {formatINR(handoverModal.req.requested_amount)}
@@ -630,11 +631,11 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
       {/* Reject Modal */}
       {rejectTarget && (
         <FpDialog open={Boolean(rejectTarget)} onOpenChange={(open) => { if (!open) setRejectTarget(null); }} className="modal modal-sm">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.loan_requests_confirm_reject')}</h2>
-            <button type="button" className="btn-icon" onClick={() => setRejectTarget(null)} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={() => setRejectTarget(null)} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.loan_requests_confirm_reject')}</h2>
           </div>
           <p className="text-sm muted" style={{ marginBottom: 12 }}>
             {rejectTarget.full_name} — {formatINR(rejectTarget.requested_amount)}
@@ -667,11 +668,11 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
       {/* View Proof Modal */}
       {proofViewUrl && (
         <FpDialog open={Boolean(proofViewUrl)} onOpenChange={(open) => { if (!open) closeProofView(); }} className="modal modal-md">
-          <div className="modal-header">
-            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_proof_preview_title')}</h2>
-            <button type="button" className="btn-icon" onClick={closeProofView} aria-label={trText(lang, 'ui.close')}>
-              <X size={18} />
+          <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
+            <button type="button" className="btn-icon" onClick={closeProofView} aria-label={trText(lang, 'ui.back')}>
+              <ArrowLeft size={18} />
             </button>
+            <h2 className="modal-title tamil-text">{trText(lang, 'ui.borrower_proof_preview_title')}</h2>
           </div>
           <div style={{ textAlign: 'center' }}>
             <img src={proofViewUrl} alt={trText(lang, 'ui.borrower_proof_preview_title')} style={{ maxWidth: '100%', maxHeight: '65vh', borderRadius: 12 }} />

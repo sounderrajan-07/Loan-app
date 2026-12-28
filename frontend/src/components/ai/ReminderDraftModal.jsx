@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, X, Copy, Check, ExternalLink, Loader2 } from 'lucide-react';
+import { Sparkles, ArrowLeft, Copy, Check, ExternalLink, Loader2 } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
 import { cleanAiText } from './aiFormat';
 
@@ -65,16 +65,16 @@ export default function ReminderDraftModal({ loanId, initialLang = 'en', onClose
       }}
     >
       <div className="fp-ai-modal">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 10 }}>
+          <button type="button" className="fp-ai-badge-btn fp-ai-badge-btn--icon" onClick={onClose} aria-label={isTa ? 'பின்செல்' : 'Back'}>
+            <ArrowLeft size={15} />
+          </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Sparkles size={16} style={{ color: 'var(--ai-accent)' }} />
             <strong style={{ fontSize: 15 }}>
               {isTa ? 'AI நினைவூட்டல் வரைவு' : 'AI Reminder Draft'}
             </strong>
           </div>
-          <button type="button" className="fp-ai-badge-btn fp-ai-badge-btn--icon" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>

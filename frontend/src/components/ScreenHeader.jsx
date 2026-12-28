@@ -135,7 +135,6 @@ export function ScreenHeader({
           {action || null}
         </div>
         <div className="sh-bar" ref={barRef}>
-          <span className="sh-bar-title tamil-text" aria-hidden="true">{title}</span>
           {tabs && (
             <div className="sh-tabs-wrap" ref={tabsRef} onKeyDown={onTabsKeyDown}>
               <SegmentedControl options={tabs.options} value={tabs.value} onChange={tabs.onChange} />

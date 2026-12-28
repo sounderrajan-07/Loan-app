@@ -77,7 +77,7 @@ export default function DailyBriefingCard({ lang = 'en', previewText = '' }) {
 
       {expanded && (
         <div className="fp-ai-accordion-body">
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+          <div className="fp-ai-actions-row" style={{ marginBottom: 10, justifyContent: 'flex-start' }}>
             <button type="button" className="fp-ai-badge-btn" onClick={toggleRoutePlan}>
               <Route size={13} />
               <span>{isTa ? 'வழித்தடத் திட்டம்' : 'Route Plan'}</span>
