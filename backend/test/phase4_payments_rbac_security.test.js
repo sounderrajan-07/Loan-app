@@ -872,6 +872,17 @@ describe('Phase 4 — Payments, RBAC, CORS & Error Hardening', () => {
     });
     assert.equal(prodOptions.allowedOrigins.size, 1);
     assert.ok(prodOptions.allowedOrigins.has('https://app.example.com'));
+
+    // Native Capacitor & Tauri origins are allowed only when explicitly listed; arbitrary custom schemes rejected
+    const nativeOrigins = buildAllowedOrigins({
+      NODE_ENV: 'production',
+      CORS_ORIGINS: 'https://localhost, http://tauri.localhost, tauri://localhost, tauri://evil.example, *',
+    });
+    assert.ok(nativeOrigins.includes('https://localhost'));
+    assert.ok(nativeOrigins.includes('http://tauri.localhost'));
+    assert.ok(nativeOrigins.includes('tauri://localhost'));
+    assert.ok(!nativeOrigins.includes('tauri://evil.example'));
+    assert.ok(!nativeOrigins.includes('*'));
   });
 
   it('Error handling: malformed JSON, unknown routes and server errors return clean JSON without leaking internals', async () => {
