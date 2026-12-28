@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Eye, EyeOff, ShieldCheck, MessageSquare, FileText, User, Lock, ArrowRight, ArrowLeft } from './icons';
-import { apiFetch, setToken, fetchWithTimeout } from '../api/client';
+import { apiFetch, setToken, fetchWithTimeout, buildApiUrl } from '../api/client';
 import { ThemeToggle } from '../context/ThemeContext';
 import { trText, isTamil } from '../i18n/translations';
 import { COMPANY, companyValue } from '../config/company';
@@ -113,7 +113,7 @@ export default function AuthScreen({
       if (loginMode === 'customer') {
         if (customerSubMode === 'register') {
           const digits = normalizeDigits(regPhone);
-          const res = await fetchWithTimeout('/api/borrower-auth/register', {
+          const res = await fetchWithTimeout(buildApiUrl('/borrower-auth/register'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -142,7 +142,7 @@ export default function AuthScreen({
         const isEmail = raw.includes('@');
         const digits = isEmail ? '' : normalizeDigits(raw);
 
-        const borrowerRes = await fetchWithTimeout('/api/borrower-auth/login', {
+        const borrowerRes = await fetchWithTimeout(buildApiUrl('/borrower-auth/login'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

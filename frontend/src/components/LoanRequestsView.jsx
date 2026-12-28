@@ -13,7 +13,7 @@ import {
   FileDown,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { apiFetch, fetchWithTimeout, getToken, getActiveManagedOrg, isAbortError } from '../api/client';
+import { apiFetch, fetchWithTimeout, buildApiUrl, getToken, getActiveManagedOrg, isAbortError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { FpDialog } from './ui/fp-dialog';
 import { Card } from './ui/card';
@@ -155,7 +155,7 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(managedOrg?.id ? { 'X-Organization-Id': String(managedOrg.id) } : {}),
     };
-    const res = await fetchWithTimeout(`/api${url}`, {
+    const res = await fetchWithTimeout(buildApiUrl(url), {
       method,
       headers,
       body: formData,
@@ -257,7 +257,7 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(managedOrg?.id ? { 'X-Organization-Id': String(managedOrg.id) } : {}),
       };
-      const res = await fetchWithTimeout(`/api/staff/loan-requests/${requestId}/proof`, { headers });
+      const res = await fetchWithTimeout(buildApiUrl(`/staff/loan-requests/${requestId}/proof`), { headers });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         throw new Error(d?.error || 'Could not load proof photo');

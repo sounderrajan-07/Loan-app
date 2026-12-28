@@ -1,4 +1,4 @@
-import { getToken, getActiveManagedOrg } from '../api/client';
+import { getToken, getActiveManagedOrg, buildApiUrl } from '../api/client';
 
 function getCustomerPortalToken() {
   try {
@@ -31,7 +31,7 @@ async function aiRequest(path, { method = 'GET', body = null, token = null, time
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(`/api/ai${path}`, {
+    const res = await fetch(buildApiUrl(`/ai${path}`), {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,

@@ -1,6 +1,8 @@
 import { trText, isTamil } from '../i18n/translations.js';
+import { API_BASE_URL, buildApiUrl } from './config.js';
 
-const API_BASE = '/api';
+export { API_BASE_URL, buildApiUrl };
+const API_BASE = API_BASE_URL;
 export const DEFAULT_TIMEOUT_MS = 20000;
 export const EXPORT_TIMEOUT_MS = 60000;
 
