@@ -164,9 +164,15 @@ export default function FinanceProChatbot({
   authToken = null,
   userName = '',
 }) {
-  const userInitial = (() => {
-    const trimmed = String(userName || '').trim();
-    if (trimmed) return trimmed.charAt(0).toUpperCase();
+  const userInitials = (() => {
+    const parts = String(userName || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length > 0) {
+      return parts
+        .slice(0, 2)
+        .map((p) => p.charAt(0))
+        .join('')
+        .toUpperCase();
+    }
     if (role === 'customer') return 'C';
     if (role === 'owner') return 'O';
     if (role === 'staff') return 'S';
@@ -353,7 +359,7 @@ export default function FinanceProChatbot({
               return (
                 <div key={idx} className="fp-ai-msg-row fp-ai-msg-row--user">
                   <div className="fp-ai-msg fp-ai-msg--user tamil-text">{m.content}</div>
-                  <span className="fp-ai-user-avatar" aria-hidden="true">{userInitial}</span>
+                  <span className="fp-ai-user-avatar" aria-hidden="true">{userInitials}</span>
                 </div>
               );
             }

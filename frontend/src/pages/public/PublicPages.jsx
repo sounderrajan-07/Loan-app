@@ -558,10 +558,10 @@ const PRODUCT_CARDS = [
 ];
 
 const AI_ROLES = [
-  { id: 'customer', label: 'ui.lp_ai_role_customer', q: 'ui.lp_ai_q_customer', a: 'ui.lp_ai_a_customer', initials: 'C', chips: { en: ['View Receipt', 'Full Schedule'], ta: ['ரசீது பார்க்க', 'முழு அட்டவணை'] } },
-  { id: 'officer', label: 'ui.lp_ai_role_officer', q: 'ui.lp_ai_q_officer', a: 'ui.lp_ai_a_officer', initials: 'O', chips: { en: ['Overdue Queue', 'Draft Reminder'], ta: ['நிலுவைப் பட்டியல்', 'நினைவூட்டல்'] } },
-  { id: 'manager', label: 'ui.lp_ai_role_manager', q: 'ui.lp_ai_q_manager', a: 'ui.lp_ai_a_manager', initials: 'M', chips: { en: ['Branch Report', 'Approvals'], ta: ['கிளை அறிக்கை', 'ஒப்புதல்கள்'] } },
-  { id: 'admin', label: 'ui.lp_ai_role_admin', q: 'ui.lp_ai_q_admin', a: 'ui.lp_ai_a_admin', initials: 'A', chips: { en: ['Audit Logs', 'Collection Pulse'], ta: ['தணிக்கைப் பதிவு', 'வசூல் நிலவரம்'] } },
+  { id: 'customer', label: 'ui.lp_ai_role_customer', q: 'ui.lp_ai_q_customer', a: 'ui.lp_ai_a_customer', initials: 'CU', chips: { en: ['View Receipt', 'Full Schedule'], ta: ['ரசீது பார்க்க', 'முழு அட்டவணை'] } },
+  { id: 'officer', label: 'ui.lp_ai_role_officer', q: 'ui.lp_ai_q_officer', a: 'ui.lp_ai_a_officer', initials: 'LO', chips: { en: ['Overdue Queue', 'Draft Reminder'], ta: ['நிலுவைப் பட்டியல்', 'நினைவூட்டல்'] } },
+  { id: 'manager', label: 'ui.lp_ai_role_manager', q: 'ui.lp_ai_q_manager', a: 'ui.lp_ai_a_manager', initials: 'BM', chips: { en: ['Branch Report', 'Approvals'], ta: ['கிளை அறிக்கை', 'ஒப்புதல்கள்'] } },
+  { id: 'admin', label: 'ui.lp_ai_role_admin', q: 'ui.lp_ai_q_admin', a: 'ui.lp_ai_a_admin', initials: 'AD', chips: { en: ['Audit Logs', 'Collection Pulse'], ta: ['தணிக்கைப் பதிவு', 'வசூல் நிலவரம்'] } },
 ];
 
 const FAQ_ITEMS = [
