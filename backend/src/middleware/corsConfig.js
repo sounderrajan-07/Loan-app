@@ -6,7 +6,7 @@ export const CORS_ALLOWED_HEADERS = [
   'X-Organization-Id',
 ];
 
-const ORIGIN_RE = /^https?:\/\/[^/\s]+$/i;
+const ORIGIN_RE = /^(?:https?:\/\/[^/\s]+|tauri:\/\/localhost)$/i;
 
 /**
  * Build the approved-origin list from explicit environment configuration.

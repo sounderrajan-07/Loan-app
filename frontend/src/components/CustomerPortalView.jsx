@@ -38,7 +38,7 @@ import {
   TrendingUp,
 } from './icons';
 import { ThemeToggle } from '../context/ThemeContext';
-import { fetchWithTimeout, isAbortError } from '../api/client';
+import { fetchWithTimeout, buildApiUrl, isAbortError } from '../api/client';
 import { translations, formatINR, formatLoanType, formatPaymentMode, trText, trFormat, isTamil } from '../i18n/translations';
 import { navigate } from '../lib/router';
 import { calculatePublicEmi } from '../lib/emi';
@@ -480,7 +480,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   const borrowerFetch = useCallback(
     async (path, options = {}) => {
       const authToken = borrowerSession?.token || localStorage.getItem('fp_borrower_token');
-      const res = await fetchWithTimeout(`/api${path}`, {
+      const res = await fetchWithTimeout(buildApiUrl(path), {
         ...options,
         headers: {
           ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
@@ -764,7 +764,7 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
     setProofBusyId(requestId);
     try {
       const authToken = borrowerSession?.token || localStorage.getItem('fp_borrower_token');
-      const res = await fetchWithTimeout(`/api/borrower-portal/loan-requests/${requestId}/proof`, {
+      const res = await fetchWithTimeout(buildApiUrl(`/borrower-portal/loan-requests/${requestId}/proof`), {
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
       });
       if (!res.ok) {
@@ -2162,7 +2162,7 @@ export default function CustomerPortalView({
     setLoading(true);
     setError('');
     try {
-      const res = await fetchWithTimeout('/api/portal/me', {
+      const res = await fetchWithTimeout(buildApiUrl('/portal/me'), {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -2207,7 +2207,7 @@ export default function CustomerPortalView({
     }
     setSavingPw(true);
     try {
-      const res = await fetchWithTimeout('/api/customer-auth/change-password', {
+      const res = await fetchWithTimeout(buildApiUrl('/customer-auth/change-password'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
