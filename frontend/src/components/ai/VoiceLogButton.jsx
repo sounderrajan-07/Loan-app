@@ -71,7 +71,7 @@ export default function VoiceLogButton({ lang = 'en', onParsed }) {
   }
 
   return (
-    <div style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
+    <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 6, flexShrink: 0 }}>
       <button
         type="button"
         className="fp-ai-badge-btn"
@@ -92,7 +92,7 @@ export default function VoiceLogButton({ lang = 'en', onParsed }) {
             : (isTa ? 'குரல் பதிவு' : 'Voice Log')}
         </span>
       </button>
-      {status && <span aria-live="polite" style={{ fontSize: 11, color: 'var(--ai-muted)', maxWidth: 260 }}>{status}</span>}
+      {status && <span aria-live="polite" style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--ai-muted)', maxWidth: 260, marginTop: 2 }}>{status}</span>}
     </div>
   );
 }

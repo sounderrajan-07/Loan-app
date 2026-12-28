@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
@@ -7,8 +8,11 @@ import multer from 'multer';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const PRIVATE_UPLOADS_DIR = path.resolve(__dirname, '../../private_uploads');
-fs.mkdirSync(PRIVATE_UPLOADS_DIR, { recursive: true });
+export const PRIVATE_UPLOADS_DIR =
+  process.env.PRIVATE_UPLOADS_DIR ||
+  (process.env.VERCEL
+    ? path.join(os.tmpdir(), 'financepro_private_uploads')
+    : path.resolve(__dirname, '../../private_uploads'));
 
 export const MAX_PROOF_BYTES = 2 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);

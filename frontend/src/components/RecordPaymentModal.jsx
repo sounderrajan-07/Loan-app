@@ -229,7 +229,7 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
 
         {!receipt ? (
           <form onSubmit={handleSubmit}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10, marginBottom: 14 }}>
               <OcrUploadButton
                 docType="receipt"
                 lang={lang}

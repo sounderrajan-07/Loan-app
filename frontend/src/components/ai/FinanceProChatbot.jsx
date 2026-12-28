@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, X, Send, Trash2, RotateCcw } from 'lucide-react';
-import FinanceProLogo from '../FinanceProLogo';
+import { X, Send, Trash2, RotateCcw } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
+
+const AI_ICON_SRC = '/images/financepro-ai-icon.png';
 
 const AI_TOGGLE_EVENT = 'fp-ai-toggle';
 const AI_STATE_EVENT = 'fp-ai-state';
@@ -31,9 +32,12 @@ export function AiHeaderButton({ lang = 'en', className = '' }) {
       title="FinancePro AI"
       aria-expanded={active}
     >
-      <span className="fp-ai-header-btn-icon" aria-hidden="true">
-        <Sparkles size={16} strokeWidth={2} />
-      </span>
+      <img
+        src={AI_ICON_SRC}
+        alt=""
+        aria-hidden="true"
+        className="fp-ai-icon-img"
+      />
     </button>
   );
 }
@@ -158,7 +162,16 @@ export default function FinanceProChatbot({
   lang = 'en',
   pageContext = {},
   authToken = null,
+  userName = '',
 }) {
+  const userInitial = (() => {
+    const trimmed = String(userName || '').trim();
+    if (trimmed) return trimmed.charAt(0).toUpperCase();
+    if (role === 'customer') return 'C';
+    if (role === 'owner') return 'O';
+    if (role === 'staff') return 'S';
+    return 'U';
+  })();
   const isTa = String(lang || '').toLowerCase().startsWith('ta');
   const isStaff = role === 'staff' || role === 'owner';
   const [open, setOpen] = useState(false);
@@ -273,7 +286,12 @@ export default function FinanceProChatbot({
         aria-label={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
         title={isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
       >
-        <Sparkles size={isStaff ? 19 : 21} strokeWidth={2} />
+        <img
+          src={AI_ICON_SRC}
+          alt=""
+          aria-hidden="true"
+          className="fp-ai-icon-img"
+        />
       </button>
     );
   }
@@ -282,7 +300,12 @@ export default function FinanceProChatbot({
     <section className="fp-ai-drawer" role="dialog" aria-label="FinancePro Assistant">
       <header className="fp-ai-drawer-head">
         <div className="fp-ai-drawer-title">
-          <FinanceProLogo variant="badge" size={32} />
+          <img
+            src={AI_ICON_SRC}
+            alt=""
+            aria-hidden="true"
+            className="fp-ai-drawer-avatar"
+          />
           <div>
             <div className="fp-ai-head-name">
               {isTa ? 'FinancePro உதவியாளர்' : 'FinancePro Assistant'}
@@ -330,6 +353,7 @@ export default function FinanceProChatbot({
               return (
                 <div key={idx} className="fp-ai-msg-row fp-ai-msg-row--user">
                   <div className="fp-ai-msg fp-ai-msg--user tamil-text">{m.content}</div>
+                  <span className="fp-ai-user-avatar" aria-hidden="true">{userInitial}</span>
                 </div>
               );
             }

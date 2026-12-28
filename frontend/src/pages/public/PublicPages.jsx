@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence, MotionConfig, useScroll, useTransform, useSpring } from 'motion/react';
 import { FpSheet } from '../../components/ui/fp-sheet';
 import { trText, isTamil, formatINR } from '../../i18n/translations';
 import { ThemeToggle } from '../../context/ThemeContext';
@@ -6,53 +7,187 @@ import { COMPANY, companyValue } from '../../config/company';
 import { FEATURES } from '../../config/features';
 import { LEGAL_DOCS } from '../../content/legal';
 import { calculatePublicEmi } from '../../lib/emi';
-import { navigate } from '../../lib/router';
-import { CalendarCheck, Check, ChevronDown, Info, MessageCircle, UserRound } from 'lucide-react';
-import { ShieldCheck, Calculator as CalculatorIcon, Users, Wallet, MessageSquare, FileText, Eye, Briefcase, IndianRupee, ArrowRight, Menu, X } from '../../components/icons';
+import { navigate, currentPath } from '../../lib/router';
+import {
+  ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, Info, Menu, X,
+} from 'lucide-react';
+import {
+  DuotoneBarChart as BarChart3,
+  DuotoneBriefcase as Briefcase,
+  DuotoneCalculator as Calculator,
+  DuotoneCalendarCheck as CalendarCheck,
+  DuotoneCalendarClock as CalendarClock,
+  DuotoneCheck as Check,
+  DuotoneFileText as FileText,
+  DuotoneLandmark as Landmark,
+  DuotoneLanguages as Languages,
+  DuotoneMapPin as MapPin,
+  DuotoneMessage as MessageCircle,
+  DuotoneReceipt as Receipt,
+  DuotoneRoute as Route,
+  DuotoneShieldCheck as ShieldCheck,
+  DuotoneTrendingUp as TrendingUp,
+  DuotoneUserCheck as UserCheck,
+  DuotoneUserRound as UserRound,
+  DuotoneUsers as Users,
+  DuotoneWallet as Wallet,
+} from '../../components/LandingIcons';
+import { Calculator as CalculatorIcon } from '../../components/icons';
 import FinanceProLogo from '../../components/FinanceProLogo';
 import AiEmiAdvisorBox from '../../components/ai/AiEmiAdvisorBox';
 import SupportTriageCard from '../../components/ai/SupportTriageCard';
-import { AiHeaderButton } from '../../components/ai/FinanceProChatbot';
+import { AiHeaderButton, toggleAiChatbot } from '../../components/ai/FinanceProChatbot';
 
-function LandingIcon({ name, size = 20 }) {
-  const common = { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-  const paths = {
-    people: <><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="10" cy="7" r="4" /><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></>,
-    wallet: <><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18M16 14h.01" /><path d="M6 5V3h11" /></>,
-    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /><path d="m9 12 2 2 4-4" /></>,
-    briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
-    message: <><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z" /></>,
-    document: <><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" /><path d="M14 2v6h6M8 13h8M8 17h8" /></>,
-    calculator: <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M8 6h8M8 11h2m4 0h2m-8 4h2m4 0h2m-8 4h2m4 0h2" /></>,
-    rupee: <><path d="M6 5h12M6 9h12M8 5c5 0 5 7 0 7H6l9 8" /></>,
-    chart: <><path d="M3 3v18h18" /><path d="m7 14 4-4 3 3 6-7" /><path d="M16 6h4v4" /></>,
-    person: <><circle cx="12" cy="8" r="4" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>,
-    offices: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01" /></>,
-    org: <><rect x="9" y="3" width="6" height="5" rx="1" /><rect x="2.5" y="16" width="6" height="5" rx="1" /><rect x="15.5" y="16" width="6" height="5" rx="1" /><path d="M12 8v4M5.5 16v-4h13v4" /></>,
-    arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
-  };
-  return <svg {...common}>{paths[name] || paths.document}</svg>;
+/* ---------------------------------------------------------------------------
+   Shared public landing helpers
+--------------------------------------------------------------------------- */
+const LP_NAV_ITEMS = [
+  { key: 'ui.landing_nav_modes', section: 'modes', route: null },
+  { key: 'ui.landing_nav_capabilities', section: 'capabilities', route: null },
+  { key: 'ui.landing_nav_pricing', section: 'configurations', route: null },
+  { key: 'ui.footer_calculator', section: 'emi', route: '/calculator' },
+  { key: 'ui.products_title', section: 'products', route: '/loans' },
+  { key: 'ui.footer_faq', section: 'faq', route: '/faq' },
+  { key: 'ui.footer_contact', section: 'contact', route: '/contact' },
+];
+
+function tf(lang, key, vars = {}) {
+  let text = trText(lang, key);
+  Object.keys(vars).forEach((name) => {
+    text = text.replace(`{${name}}`, String(vars[name]));
+  });
+  return text;
 }
 
+function prefersReducedMotion() {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const nav = document.querySelector('.fp-nav');
+  const offset = (nav?.offsetHeight || 64) + 14;
+  const top = el.getBoundingClientRect().top + window.scrollY - offset;
+  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+let pendingHomeScroll = null;
+
+function goToNavItem(item, event) {
+  if (event) event.preventDefault();
+  const onHome = currentPath() === '/';
+  if (onHome) {
+    scrollToSection(item.section);
+    return;
+  }
+  if (item.route) {
+    navigate(item.route);
+    return;
+  }
+  pendingHomeScroll = item.section;
+  try {
+    window.sessionStorage.setItem('fp_lp_scroll_target', item.section);
+  } catch {
+    // ignore storage errors
+  }
+  navigate('/');
+}
+
+function AiMark({ size = 18, className = '' }) {
+  return (
+    <img
+      src="/images/financepro-ai-icon.png"
+      width={size}
+      height={size}
+      className={`fp-ai-mark${className ? ` ${className}` : ''}`}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+    />
+  );
+}
+
+function NavAiButton({ lang }) {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    const onState = (e) => setActive(Boolean(e?.detail?.open));
+    window.addEventListener('fp-ai-state', onState);
+    return () => window.removeEventListener('fp-ai-state', onState);
+  }, []);
+  return (
+    <button
+      type="button"
+      className={`fp-nav-icon-btn fp-nav-ai${active ? ' is-active' : ''}`}
+      onClick={toggleAiChatbot}
+      aria-label={isTamil(lang) ? 'FinancePro AI திற' : 'Open FinancePro AI'}
+      title="FinancePro AI"
+      aria-expanded={active}
+    >
+      <AiMark size={36} />
+    </button>
+  );
+}
+
+function LangSwitch({ lang, setLang, variant = 'compact' }) {
+  const t = (key) => trText(lang, key);
+  const ta = isTamil(lang);
+  if (variant === 'sheet') {
+    return (
+      <div className="fp-lang-sheet" role="group" aria-label={t('ui.language_label')}>
+        <button type="button" className={!ta ? 'is-active' : ''} aria-pressed={!ta} aria-label={t('ui.lang_english_label')} onClick={() => setLang('en')}>English</button>
+        <button type="button" className={ta ? 'is-active' : ''} aria-pressed={ta} aria-label={t('ui.lang_tamil_label')} onClick={() => setLang('ta')}>தமிழ்</button>
+      </div>
+    );
+  }
+  return (
+    <div className="fp-nav-lang" role="group" aria-label={t('ui.language_label')}>
+      <button type="button" className={!ta ? 'is-active' : ''} aria-pressed={!ta} aria-label={t('ui.lang_english_label')} onClick={() => setLang('en')}>EN</button>
+      <span className="fp-nav-lang-sep" aria-hidden="true">|</span>
+      <button type="button" className={ta ? 'is-active' : ''} aria-pressed={ta} aria-label={t('ui.lang_tamil_label')} onClick={() => setLang('ta')}>தமிழ்</button>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------------
+   Public header (3-zone sticky glass nav)
+--------------------------------------------------------------------------- */
 function PublicHeader({ lang, setLang }) {
   const t = (key) => trText(lang, key);
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
+  const pendingScrollRef = useRef(null);
 
-  // Move focus inside the sheet on open (Vaul does not auto-focus when the
-  // drawer is controlled without a Trigger); the primitive traps Tab there.
+  useEffect(() => {
+    if (menuOpen) return undefined;
+    const target = pendingScrollRef.current;
+    if (!target) return undefined;
+    pendingScrollRef.current = null;
+    let attempts = 0;
+    let timer = 0;
+    const tryScroll = () => {
+      attempts += 1;
+      // Vaul keeps the body scroll-locked until the drawer finishes closing.
+      if (document.querySelector('[data-vaul-drawer]') && attempts < 25) {
+        timer = window.setTimeout(tryScroll, 100);
+        return;
+      }
+      scrollToSection(target);
+    };
+    timer = window.setTimeout(tryScroll, 260);
+    return () => window.clearTimeout(timer);
+  }, [menuOpen]);
+
   useEffect(() => {
     if (!menuOpen) return undefined;
     const timer = window.setTimeout(() => closeButtonRef.current?.focus(), 60);
     return () => window.clearTimeout(timer);
   }, [menuOpen]);
 
-  // Border + shadow only once the page has scrolled past 8px (no layout shift:
-  // the 1px border box is reserved from the start, only its colour changes).
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
+    const onScroll = () => setScrolled(window.scrollY > 10);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -60,80 +195,101 @@ function PublicHeader({ lang, setLang }) {
 
   const closeMenu = (open) => {
     setMenuOpen(open);
-    if (!open) {
-      // Return focus to the menu button after the sheet closes.
-      window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+    if (!open) window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+  };
+
+  const handleHome = (e) => {
+    e.preventDefault();
+    if (currentPath() === '/') window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+    else navigate('/');
+  };
+
+  const onNavClick = (item) => (e) => {
+    e.preventDefault();
+    if (currentPath() === '/') {
+      pendingScrollRef.current = item.section;
+      setMenuOpen(false);
+      return;
     }
+    setMenuOpen(false);
+    goToNavItem(item, e);
   };
 
   return (
-    <header className={`public-header${isTamil(lang) ? ' public-header--tamil' : ''}${scrolled ? ' is-scrolled' : ''}`}>
-      <a className="public-brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }} aria-label="FinancePro">
-        <FinanceProLogo variant="full" size={32} />
-      </a>
-      <nav className="public-nav" aria-label="Primary">
-        <a href="#landing-modes">{t('ui.landing_nav_modes')}</a>
-        <a href="#landing-capabilities">{t('ui.landing_nav_capabilities')}</a>
-        <a href="#landing-pricing">{t('ui.landing_nav_pricing')}</a>
-        <a href="/calculator" onClick={(e) => { e.preventDefault(); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
-        <a href="/loans" onClick={(e) => { e.preventDefault(); navigate('/loans'); }}>{t('ui.products_title')}</a>
-        <a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
-        <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
-      </nav>
-      <div className="public-header-controls">
-        <div className="fp-pill-rail fp-pill-rail--sm lang-toggle public-lang-toggle" role="group" aria-label={t('ui.language_label')}>
-          <button type="button" className={`fp-pill-rail-item lang-btn ${!isTamil(lang) ? 'active' : ''}`} aria-pressed={!isTamil(lang)} aria-label={t('ui.lang_english_label')} onClick={() => setLang('en')}>EN</button>
-          <button type="button" className={`fp-pill-rail-item lang-btn ${isTamil(lang) ? 'active' : ''}`} aria-pressed={isTamil(lang)} aria-label={t('ui.lang_tamil_label')} onClick={() => setLang('ta')}><span className="public-lang-short" aria-hidden="true">த</span><span className="public-lang-full" aria-hidden="true">தமிழ்</span></button>
+    <header className={`fp-nav${scrolled ? ' is-scrolled' : ''}${isTamil(lang) ? ' is-tamil' : ''}`}>
+      <div className="fp-nav-inner">
+        <a className="fp-nav-brand" href="/" onClick={handleHome} aria-label="FinancePro">
+          <FinanceProLogo variant="full" size={30} />
+        </a>
+        <nav className="fp-nav-links" aria-label="Primary">
+          {LP_NAV_ITEMS.map((item) => (
+            <a key={item.section} className="fp-nav-link" href={`#${item.section}`} onClick={(e) => goToNavItem(item, e)}>
+              {t(item.key)}
+            </a>
+          ))}
+        </nav>
+        <div className="fp-nav-controls">
+          <NavAiButton lang={lang} />
+          <LangSwitch lang={lang} setLang={setLang} />
+          <ThemeToggle lang={lang} className="fp-nav-theme" />
+          <button type="button" className="fp-nav-cta" onClick={() => navigate('/customer/login')}>
+            {t('ui.get_started')}
+          </button>
+          <button
+            type="button"
+            ref={menuButtonRef}
+            className="fp-nav-icon-btn fp-nav-menu"
+            aria-label={t('ui.open_menu')}
+            aria-expanded={menuOpen}
+            aria-haspopup="dialog"
+            aria-controls="fp-nav-sheet"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <Menu size={19} />
+          </button>
         </div>
-        <AiHeaderButton lang={lang} />
-        <ThemeToggle lang={lang} className="public-theme-toggle" />
-        <button
-          type="button"
-          className="btn btn-primary public-get-started"
-          onClick={() => navigate('/customer/login')}
-        >
-          {t('ui.get_started')}
-        </button>
-        <button
-          type="button"
-          ref={menuButtonRef}
-          className="public-menu-btn"
-          aria-label={t('ui.open_menu')}
-          aria-expanded={menuOpen}
-          aria-haspopup="dialog"
-          aria-controls="public-mobile-menu"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <Menu size={20} />
-        </button>
       </div>
-      {/* Mobile menu: existing shadcn Sheet (Vaul) primitive — Esc, outside
-          click, focus handling and body scroll lock come from the primitive. */}
-      <FpSheet
-        open={menuOpen}
-        onOpenChange={closeMenu}
-        title={t('ui.toggle_navigation')}
-        className="public-mobile-sheet"
-      >
-        <div id="public-mobile-menu" className="public-mobile-menu-panel">
-          <div className="public-mobile-drawer-head">
+      <FpSheet open={menuOpen} onOpenChange={closeMenu} title={t('ui.toggle_navigation')} className="fp-nav-sheet">
+        <div id="fp-nav-sheet" className="fp-sheet-panel">
+          <div className="fp-sheet-head">
             <FinanceProLogo variant="full" size={28} />
-            <button type="button" ref={closeButtonRef} className="public-menu-close" aria-label={t('ui.close')} onClick={() => closeMenu(false)}>
-              <X size={20} />
+            <button type="button" ref={closeButtonRef} className="fp-nav-icon-btn" aria-label={t('ui.close')} onClick={() => closeMenu(false)}>
+              <X size={19} />
             </button>
           </div>
-          <nav className="public-mobile-menu" aria-label="Mobile">
-            <a href="#landing-modes" onClick={() => closeMenu(false)}>{t('ui.landing_nav_modes')}</a>
-            <a href="#landing-capabilities" onClick={() => closeMenu(false)}>{t('ui.landing_nav_capabilities')}</a>
-            <a href="#landing-pricing" onClick={() => closeMenu(false)}>{t('ui.landing_nav_pricing')}</a>
-            <a href="/calculator" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a>
-            <a href="/loans" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/loans'); }}>{t('ui.products_title')}</a>
-            <a href="/faq" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/faq'); }}>{t('ui.footer_faq')}</a>
-            <a href="/contact" onClick={(e) => { e.preventDefault(); closeMenu(false); navigate('/contact'); }}>{t('ui.footer_contact')}</a>
+          <nav className="fp-sheet-links" aria-label="Mobile">
+            {LP_NAV_ITEMS.map((item) => (
+              <a key={item.section} href={`#${item.section}`} onClick={onNavClick(item)}>
+                <span>{t(item.key)}</span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </a>
+            ))}
+            <button
+              type="button"
+              className="fp-sheet-ai-link"
+              onClick={() => {
+                closeMenu(false);
+                window.setTimeout(() => toggleAiChatbot(), 120);
+              }}
+            >
+              <span className="fp-sheet-ai-label">
+                <AiMark size={20} />
+                <span>FinancePro AI</span>
+              </span>
+              <ChevronRight size={17} aria-hidden="true" />
+            </button>
           </nav>
-          <div className="public-mobile-menu-actions">
-            <button type="button" className="btn btn-primary" onClick={() => { closeMenu(false); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</button>
-            <button type="button" className="btn btn-secondary" onClick={() => { closeMenu(false); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</button>
+          <div className="fp-sheet-tools">
+            <LangSwitch lang={lang} setLang={setLang} variant="sheet" />
+            <ThemeToggle lang={lang} className="fp-nav-theme" />
+          </div>
+          <div className="fp-sheet-actions">
+            <button type="button" className="fp-btn fp-btn-primary" onClick={() => { closeMenu(false); navigate('/customer/login'); }}>
+              {t('ui.get_started')}
+            </button>
+            <button type="button" className="fp-btn fp-btn-outline" onClick={() => { closeMenu(false); navigate('/staff/login'); }}>
+              {t('ui.home_staff_login_cta')}
+            </button>
           </div>
         </div>
       </FpSheet>
@@ -141,25 +297,51 @@ function PublicHeader({ lang, setLang }) {
   );
 }
 
+/* ---------------------------------------------------------------------------
+   Public footer (shared across public routes)
+--------------------------------------------------------------------------- */
 function PublicFooter({ lang }) {
   const t = (key) => trText(lang, key);
   const legalName = companyValue('legalName');
   const registration = companyValue('registration');
+  const go = (path) => (e) => { e.preventDefault(); navigate(path); };
   return (
-    <footer className="public-footer public-footer-rich">
-      <div className="public-wrap">
-        <div className="public-footer-grid">
-          <div className="public-footer-about">
-            <FinanceProLogo variant="full" size={32} />
+    <footer className="fp-footer">
+      <div className="fp-footer-inner">
+        <div className="fp-footer-top">
+          <div className="fp-footer-brand">
+            <div className="fp-footer-logo">
+              <FinanceProLogo variant="badge" size={34} />
+              <span className="fp-footer-wordmark">Finance<span>Pro</span></span>
+            </div>
             <p className="tamil-text">{t('ui.solutions_sub')}</p>
-            {legalName && legalName !== 'FinancePro' && <div className="public-footer-company">{legalName}</div>}
-            {registration && <div className="text-sm text-muted">{registration}</div>}
+            {legalName && legalName !== 'FinancePro' && <div className="fp-footer-legal">{legalName}</div>}
+            {registration && <div className="fp-footer-legal">{registration}</div>}
           </div>
-          <nav aria-label={t('ui.footer_product')}><h3>{t('ui.footer_product')}</h3><a href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>{t('ui.back_home')}</a><a href="/loans" onClick={(e) => { e.preventDefault(); navigate('/loans'); }}>{t('ui.products_title')}</a><a href="/calculator" onClick={(e) => { e.preventDefault(); navigate('/calculator'); }}>{t('ui.footer_calculator')}</a><a href="/faq" onClick={(e) => { e.preventDefault(); navigate('/faq'); }}>{t('ui.footer_faq')}</a></nav>
-          <nav aria-label={t('ui.footer_account')}><h3>{t('ui.footer_account')}</h3><a href="/customer/login" onClick={(e) => { e.preventDefault(); navigate('/customer/login'); }}>{t('ui.home_customer_login_cta')}</a><a href="/staff/login" onClick={(e) => { e.preventDefault(); navigate('/staff/login'); }}>{t('ui.home_staff_login_cta')}</a><a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{t('ui.footer_contact')}</a></nav>
-          <nav aria-label={t('ui.footer_legal')}><h3>{t('ui.footer_legal')}</h3><a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('ui.footer_privacy')}</a><a href="/terms" onClick={(e) => { e.preventDefault(); navigate('/terms'); }}>{t('ui.footer_terms')}</a><a href="/grievance" onClick={(e) => { e.preventDefault(); navigate('/grievance'); }}>{t('ui.footer_grievance')}</a></nav>
+          <nav aria-label={t('ui.footer_product')}>
+            <h3>{t('ui.footer_product')}</h3>
+            <a href="/" onClick={go('/')}>{t('ui.back_home')}</a>
+            <a href="/loans" onClick={go('/loans')}>{t('ui.products_title')}</a>
+            <a href="/calculator" onClick={go('/calculator')}>{t('ui.footer_calculator')}</a>
+            <a href="/faq" onClick={go('/faq')}>{t('ui.footer_faq')}</a>
+          </nav>
+          <nav aria-label={t('ui.footer_account')}>
+            <h3>{t('ui.footer_account')}</h3>
+            <a href="/customer/login" onClick={go('/customer/login')}>{t('ui.home_customer_login_cta')}</a>
+            <a href="/staff/login" onClick={go('/staff/login')}>{t('ui.home_staff_login_cta')}</a>
+            <a href="/contact" onClick={go('/contact')}>{t('ui.footer_contact')}</a>
+          </nav>
+          <nav aria-label={t('ui.footer_legal')}>
+            <h3>{t('ui.footer_legal')}</h3>
+            <a href="/privacy" onClick={go('/privacy')}>{t('ui.footer_privacy')}</a>
+            <a href="/terms" onClick={go('/terms')}>{t('ui.footer_terms')}</a>
+            <a href="/grievance" onClick={go('/grievance')}>{t('ui.footer_grievance')}</a>
+          </nav>
         </div>
-        <div className="public-footer-base"><span>{t('ui.powered_by_atriowings_technologies')}</span><span>© {new Date().getFullYear()} {legalName || 'FinancePro'}. {t('ui.all_rights_reserved')}</span></div>
+        <div className="fp-footer-base">
+          <span>© {new Date().getFullYear()} {legalName || 'FinancePro'}. {t('ui.all_rights_reserved')}</span>
+          <span>{t('ui.powered_by_atriowings_technologies')}</span>
+        </div>
       </div>
     </footer>
   );
@@ -177,207 +359,1339 @@ export function PublicLayout({ lang, setLang, children }) {
   );
 }
 
+
+/* ---------------------------------------------------------------------------
+   Landing motion helpers
+--------------------------------------------------------------------------- */
+function useScrollReveal(rootClass) {
+  useEffect(() => {
+    const root = document.querySelector(`.${rootClass}`);
+    if (!root) return undefined;
+    const els = Array.from(root.querySelectorAll('[data-reveal]'));
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      els.forEach((el) => el.classList.add('is-in'));
+      return undefined;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [rootClass]);
+}
+
+function LpCounter({ value, suffix = '', label, format = null }) {
+  const ref = useRef(null);
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    if (prefersReducedMotion() || typeof IntersectionObserver === 'undefined') {
+      setDisplay(value);
+      return undefined;
+    }
+    let raf = 0;
+    let started = false;
+    const run = () => {
+      started = true;
+      const start = performance.now();
+      const duration = 1100;
+      const tick = (now) => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setDisplay(Math.round(value * eased));
+        if (progress < 1) raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting && !started) {
+          run();
+          io.disconnect();
+        }
+      });
+    }, { threshold: 0.35 });
+    io.observe(el);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [value]);
+  return (
+    <div className={`fp-counter${label ? '' : ' fp-counter--bare'}`} ref={ref}>
+      <span className="fp-counter-value tabular-nums">{format ? format(display) : `${display}${suffix}`}</span>
+      {label ? <span className="fp-counter-label tamil-text">{label}</span> : null}
+    </div>
+  );
+}
+
+function AnimatedINR({ value }) {
+  const num = Number(value) || 0;
+  const spring = useSpring(num, { stiffness: 140, damping: 24, mass: 0.6 });
+  const [display, setDisplay] = useState(() => Math.round(num));
+
+  useEffect(() => {
+    spring.set(num);
+  }, [num, spring]);
+
+  useEffect(() => {
+    const unsub = spring.on('change', (latest) => {
+      setDisplay(Math.round(latest));
+    });
+    return () => unsub();
+  }, [spring]);
+
+  return <>{formatINR(display)}</>;
+}
+
+function handleTiltMove(event) {
+  if (prefersReducedMotion() || window.matchMedia?.('(pointer: coarse)').matches) return;
+  const el = event.currentTarget;
+  const box = el.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const x = (event.clientX - box.left) / box.width;
+  const y = (event.clientY - box.top) / box.height;
+  el.style.setProperty('--tilt-y', `${((x - 0.5) * 7).toFixed(2)}deg`);
+  el.style.setProperty('--tilt-x', `${((0.5 - y) * 7).toFixed(2)}deg`);
+  el.style.setProperty('--glare-x', `${(x * 100).toFixed(1)}%`);
+  el.style.setProperty('--glare-y', `${(y * 100).toFixed(1)}%`);
+}
+
+function handleTiltLeave(event) {
+  const el = event.currentTarget;
+  el.style.setProperty('--tilt-y', '0deg');
+  el.style.setProperty('--tilt-x', '0deg');
+}
+
+/* ---------------------------------------------------------------------------
+   Public landing page
+--------------------------------------------------------------------------- */
+const MODE_TABS = [
+  { id: 'lending', key: 'ui.lp_modes_tab_lending' },
+  { id: 'collections', key: 'ui.lp_modes_tab_collections' },
+];
+
+const MODE_CONTENT = {
+  lending: [
+    { icon: UserCheck, title: 'ui.lp_lend_1_title', desc: 'ui.lp_lend_1_desc' },
+    { icon: CalendarClock, title: 'ui.lp_lend_2_title', desc: 'ui.lp_lend_2_desc' },
+    { icon: ShieldCheck, title: 'ui.lp_lend_3_title', desc: 'ui.lp_lend_3_desc' },
+    { icon: FileText, title: 'ui.lp_lend_4_title', desc: 'ui.lp_lend_4_desc' },
+  ],
+  collections: [
+    { icon: Route, title: 'ui.lp_collect_1_title', desc: 'ui.lp_collect_1_desc' },
+    { icon: Receipt, title: 'ui.lp_collect_2_title', desc: 'ui.lp_collect_2_desc' },
+    { icon: CalendarCheck, title: 'ui.lp_collect_3_title', desc: 'ui.lp_collect_3_desc' },
+    { icon: TrendingUp, title: 'ui.lp_collect_4_title', desc: 'ui.lp_collect_4_desc' },
+  ],
+};
+
+const LENDER_PLANS = [
+  {
+    id: 'solo',
+    icon: UserRound,
+    title: 'ui.mode_solo_title',
+    desc: 'ui.plan_solo_desc',
+    modules: '8 modules',
+    modulesTa: '8 தொகுதிகள்',
+    bullets: ['ui.plan_customer_loan', 'ui.plan_schedule_receipt', 'ui.plan_essential_reports'],
+    cta: 'get_started',
+    route: '/customer/login',
+    popular: false,
+  },
+  {
+    id: 'small',
+    icon: Users,
+    title: 'ui.mode_small_title',
+    desc: 'ui.plan_small_desc',
+    modules: '9 modules',
+    modulesTa: '9 தொகுதிகள்',
+    bullets: ['ui.plan_everything_solo', 'ui.plan_staff_assignments', 'ui.plan_daily_collections'],
+    cta: 'get_started',
+    route: '/customer/login',
+    popular: false,
+  },
+  {
+    id: 'medium',
+    icon: Landmark,
+    title: 'ui.mode_medium_title',
+    desc: 'ui.plan_medium_desc',
+    modules: '10 modules',
+    modulesTa: '10 தொகுதிகள்',
+    bullets: ['ui.plan_everything_small', 'ui.plan_branch_team', 'ui.plan_approval_reporting'],
+    cta: 'get_started',
+    route: '/customer/login',
+    popular: true,
+  },
+  {
+    id: 'enterprise',
+    icon: ShieldCheck,
+    title: 'ui.mode_enterprise_title',
+    desc: 'ui.plan_enterprise_desc',
+    modules: 'All + Governance',
+    modulesTa: 'அனைத்தும் + நிர்வாகம்',
+    bullets: ['ui.plan_everything_medium', 'ui.plan_org_hierarchy', 'ui.plan_governance'],
+    cta: 'contact_sales',
+    route: '/contact',
+    popular: false,
+  },
+];
+
+const EMI_TENURE_CHIPS = [12, 24, 36, 60];
+
+const ROLE_TABS = [
+  { key: 'ui.lp_role_superadmin_name', desc: 'ui.lp_role_superadmin_desc', bullets: ['ui.lp_role_superadmin_b1', 'ui.lp_role_superadmin_b2', 'ui.lp_role_superadmin_b3'], flow: 'ui.lp_role_superadmin_flow', icon: ShieldCheck },
+  { key: 'ui.lp_role_admin_name', desc: 'ui.lp_role_admin_desc', bullets: ['ui.lp_role_admin_b1', 'ui.lp_role_admin_b2', 'ui.lp_role_admin_b3'], flow: 'ui.lp_role_admin_flow', icon: Landmark },
+  { key: 'ui.lp_role_manager_name', desc: 'ui.lp_role_manager_desc', bullets: ['ui.lp_role_manager_b1', 'ui.lp_role_manager_b2', 'ui.lp_role_manager_b3'], flow: 'ui.lp_role_manager_flow', icon: BarChart3 },
+  { key: 'ui.lp_role_officer_name', desc: 'ui.lp_role_officer_desc', bullets: ['ui.lp_role_officer_b1', 'ui.lp_role_officer_b2', 'ui.lp_role_officer_b3'], flow: 'ui.lp_role_officer_flow', icon: UserCheck },
+  { key: 'ui.lp_role_agent_name', desc: 'ui.lp_role_agent_desc', bullets: ['ui.lp_role_agent_b1', 'ui.lp_role_agent_b2', 'ui.lp_role_agent_b3'], flow: 'ui.lp_role_agent_flow', icon: MapPin },
+  { key: 'ui.lp_role_customer_name', desc: 'ui.lp_role_customer_desc', bullets: ['ui.lp_role_customer_b1', 'ui.lp_role_customer_b2', 'ui.lp_role_customer_b3'], flow: 'ui.lp_role_customer_flow', icon: UserRound },
+];
+
+const PRODUCT_CARDS = [
+  { id: 'personal', icon: UserRound, accent: 'light', title: 'ui.products_cat_personal_title', desc: 'ui.products_cat_personal_desc', points: ['ui.products_cat_personal_p1', 'ui.products_cat_personal_p2'] },
+  { id: 'business', icon: Briefcase, accent: 'dark', title: 'ui.products_cat_business_title', desc: 'ui.products_cat_business_desc', points: ['ui.products_cat_business_p1', 'ui.products_cat_business_p2'] },
+  { id: 'collection', icon: CalendarCheck, accent: 'lilac', title: 'ui.products_cat_collection_title', desc: 'ui.products_cat_collection_desc', points: ['ui.products_cat_collection_p1', 'ui.products_cat_collection_p2'] },
+];
+
+const AI_ROLES = [
+  { id: 'customer', label: 'ui.lp_ai_role_customer', q: 'ui.lp_ai_q_customer', a: 'ui.lp_ai_a_customer', initials: 'C', chips: { en: ['View Receipt', 'Full Schedule'], ta: ['ரசீது பார்க்க', 'முழு அட்டவணை'] } },
+  { id: 'officer', label: 'ui.lp_ai_role_officer', q: 'ui.lp_ai_q_officer', a: 'ui.lp_ai_a_officer', initials: 'O', chips: { en: ['Overdue Queue', 'Draft Reminder'], ta: ['நிலுவைப் பட்டியல்', 'நினைவூட்டல்'] } },
+  { id: 'manager', label: 'ui.lp_ai_role_manager', q: 'ui.lp_ai_q_manager', a: 'ui.lp_ai_a_manager', initials: 'M', chips: { en: ['Branch Report', 'Approvals'], ta: ['கிளை அறிக்கை', 'ஒப்புதல்கள்'] } },
+  { id: 'admin', label: 'ui.lp_ai_role_admin', q: 'ui.lp_ai_q_admin', a: 'ui.lp_ai_a_admin', initials: 'A', chips: { en: ['Audit Logs', 'Collection Pulse'], ta: ['தணிக்கைப் பதிவு', 'வசூல் நிலவரம்'] } },
+];
+
+const FAQ_ITEMS = [
+  ['ui.faq_q1', 'ui.faq_a1'],
+  ['ui.faq_q2', 'ui.faq_a2'],
+  ['ui.faq_q3', 'ui.faq_a3'],
+  ['ui.faq_q4', 'ui.faq_a4'],
+  ['ui.faq_q5', 'ui.faq_a5'],
+  ['ui.faq_q6', 'ui.faq_a6'],
+];
+
 export function HomePage({ lang }) {
   const t = (key) => trText(lang, key);
-  const [activeMode, setActiveMode] = useState(0);
-  const [activeShowcase, setActiveShowcase] = useState(0);
-  const [activePhoto, setActivePhoto] = useState(0);
-  const [photoPaused, setPhotoPaused] = useState(false);
-  const modes = [
-    { n: '01', icon: 'person', title: 'ui.mode_solo_title', text: 'ui.mode_solo_desc', photo: 'solo-lender.webp', tags: ['ui.mode_tag_customers', 'ui.mode_tag_loans', 'ui.mode_tag_reports'] },
-    { n: '02', icon: 'team', title: 'ui.mode_small_title', text: 'ui.mode_small_desc', photo: 'small-business-team.webp', tags: ['ui.mode_tag_assignments', 'ui.mode_tag_collections', 'ui.mode_tag_approvals'] },
-    { n: '03', icon: 'offices', title: 'ui.mode_medium_title', text: 'ui.mode_medium_desc', photo: 'medium-business-office.webp', tags: ['ui.mode_tag_branches', 'ui.mode_tag_teams', 'ui.mode_tag_reporting'] },
-    { n: '04', icon: 'org', title: 'ui.mode_enterprise_title', text: 'ui.mode_enterprise_desc', photo: 'enterprise-office.webp', tags: ['ui.mode_tag_hierarchy', 'ui.mode_tag_permissions', 'ui.mode_tag_audit'] },
-  ];
-  const capabilities = [
-    { title: 'ui.feature_lifecycle_title', description: 'ui.feature_lifecycle_desc', photo: 'workspace-loan-review.webp', icon: <LandingIcon name="wallet" size={20} /> },
-    { title: 'ui.cap_payments_title', description: 'ui.cap_payments_desc', photo: 'workspace-receipt-payment.webp', icon: <LandingIcon name="rupee" size={20} /> },
-    { title: 'ui.feature_kyc_title', description: 'ui.feature_kyc_desc', photo: 'workspace-customer-onboarding.webp', icon: <LandingIcon name="shield" size={20} /> },
-    { title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc', photo: 'field-collection.webp', icon: <LandingIcon name="people" size={20} /> },
-    { title: 'ui.feature_role_title', description: 'ui.feature_role_desc', photo: 'workspace-team-operations.webp', icon: <LandingIcon name="briefcase" size={20} /> },
-    { title: 'ui.feature_bilingual_title', description: 'ui.feature_bilingual_desc', icon: <LandingIcon name="message" size={20} /> },
-  ];
-  const platformAreas = [
-    { title: 'ui.customers', description: 'ui.feature_kyc_desc', icon: <LandingIcon name="people" size={18} /> },
-    { title: 'ui.loans', description: 'ui.feature_lifecycle_desc', icon: <LandingIcon name="wallet" size={18} /> },
-    { title: 'ui.payments', description: 'ui.cap_payments_desc', icon: <LandingIcon name="rupee" size={18} /> },
-    { title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc', icon: <LandingIcon name="document" size={18} /> },
-  ];
-  const landingPhotos = [
-    { src: 'customer-consultation.webp', title: 'ui.customers', description: 'ui.feature_kyc_desc', shape: 'lead' },
-    { src: 'field-collection.webp', title: 'ui.cap_collections_title', description: 'ui.cap_collections_desc' },
-    { src: 'branch-team.webp', title: 'ui.feature_role_title', description: 'ui.feature_role_desc' },
-    { src: 'loan-agreement.webp', title: 'ui.loans', description: 'ui.feature_lifecycle_desc' },
-    { src: 'small-business.webp', title: 'ui.mode_small_title', description: 'ui.mode_small_desc' },
-    { src: 'gold-loan.webp', title: 'ui.products_title', description: 'ui.cap_payments_desc' },
-    { src: 'customer-support.webp', title: 'ui.customers', description: 'ui.feature_lifecycle_desc' },
-    { src: 'mobile-security.webp', title: 'ui.feature_kyc_title', description: 'ui.feature_kyc_desc' },
-    { src: 'financial-growth.webp', title: 'ui.landing_savings_growth', description: 'ui.landing_savings_growth_desc' },
-  ];
-  const plans = [
-    { title: 'ui.mode_solo_title', text: 'ui.plan_solo_desc', features: ['ui.plan_customer_loan', 'ui.plan_schedule_receipt', 'ui.plan_essential_reports'] },
-    { title: 'ui.mode_small_title', text: 'ui.plan_small_desc', features: ['ui.plan_everything_solo', 'ui.plan_staff_assignments', 'ui.plan_daily_collections'] },
-    { title: 'ui.mode_medium_title', text: 'ui.plan_medium_desc', features: ['ui.plan_everything_small', 'ui.plan_branch_team', 'ui.plan_approval_reporting'] },
-    { title: 'ui.mode_enterprise_title', text: 'ui.plan_enterprise_desc', features: ['ui.plan_everything_medium', 'ui.plan_org_hierarchy', 'ui.plan_governance'] },
-  ];
-  const journeySteps = [
-    { n: '01', icon: <LandingIcon name="people" size={19} />, label: t('ui.customers') },
-    { n: '02', icon: <LandingIcon name="wallet" size={19} />, label: t('ui.loans') },
-    { n: '03', icon: <LandingIcon name="rupee" size={19} />, label: t('ui.payments') },
-    { n: '04', icon: <LandingIcon name="chart" size={19} />, label: t('ui.landing_digital_reports') },
-  ];
-  const sizeIcons = { '01': <LandingIcon name="people" size={19} />, '02': <LandingIcon name="briefcase" size={19} />, '03': <LandingIcon name="wallet" size={19} />, '04': <LandingIcon name="shield" size={19} /> };
-  const activeModeData = modes[activeMode];
-  const showcaseItems = capabilities.slice(0, 5);
+  const ta = isTamil(lang);
+  useScrollReveal('fp-lp');
+
+  const [mode, setMode] = useState('lending');
+  const [roleIdx, setRoleIdx] = useState(0);
+  const [aiRole, setAiRole] = useState(0);
+  const [openFaq, setOpenFaq] = useState(0);
+  const [emiAmount, setEmiAmount] = useState(300000);
+  const [emiRate, setEmiRate] = useState(12);
+  const [emiTenure, setEmiTenure] = useState(24);
+  const [emiMethod, setEmiMethod] = useState('reducing');
+  const modeTabRefs = useRef([]);
+  const roleTabRefs = useRef([]);
+  const heroRef = useRef(null);
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroShotY = useTransform(heroProgress, [0, 1], [0, -18]);
+  const heroPhoneY = useTransform(heroProgress, [0, 1], [0, -46]);
+
+  // After navigating home from another public route, finish the section scroll.
   useEffect(() => {
-    if (photoPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const timer = window.setInterval(() => setActivePhoto((current) => (current + 1) % landingPhotos.length), 4200);
-    return () => window.clearInterval(timer);
-  }, [photoPaused, activePhoto, landingPhotos.length]);
+    let target = pendingHomeScroll;
+    try {
+      const stored = window.sessionStorage.getItem('fp_lp_scroll_target');
+      if (stored) target = stored;
+      window.sessionStorage.removeItem('fp_lp_scroll_target');
+    } catch {
+      // ignore storage errors
+    }
+    if (!target) return undefined;
+    pendingHomeScroll = target;
+    const timer = window.setTimeout(() => {
+      pendingHomeScroll = null;
+      scrollToSection(target);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const emiResult = useMemo(() => {
+    const p = Number(emiAmount);
+    const r = Number(emiRate);
+    const n = Math.round(Number(emiTenure));
+    if (!Number.isFinite(p) || p <= 0 || !Number.isFinite(r) || r < 0 || !Number.isFinite(n) || n <= 0) {
+      return { emi_amount: 0, total_interest: 0, total_payable: 0 };
+    }
+    try {
+      return calculatePublicEmi({
+        principal: p,
+        interestRate: r,
+        ratePeriod: 'annual',
+        interestMethod: emiMethod,
+        tenureMonths: n,
+      });
+    } catch {
+      return { emi_amount: 0, total_interest: 0, total_payable: 0 };
+    }
+  }, [emiAmount, emiRate, emiTenure, emiMethod]);
+
+  const splitTotal = emiResult.total_payable || 0;
+  const principalShare = splitTotal > 0 ? Math.min(100, Math.max(0, (Number(emiAmount || 0) / splitTotal) * 100)) : 0;
+  const interestShare = splitTotal > 0 ? Math.max(0, 100 - principalShare) : 0;
+  const donutR = 54;
+  const donutC = 2 * Math.PI * donutR;
+  const principalLen = (principalShare / 100) * donutC;
+  const interestLen = (interestShare / 100) * donutC;
+
+  const goLogin = () => navigate('/customer/login');
+  const goStaff = () => navigate('/staff/login');
+
+  const modeIndex = MODE_TABS.findIndex((m) => m.id === mode);
+  const modeFeatures = MODE_CONTENT[mode];
+  const activeRole = ROLE_TABS[roleIdx];
+  const ActiveRoleIcon = activeRole.icon;
+  const roleFlowSteps = t(activeRole.flow).split('→').map((s) => s.trim()).filter(Boolean);
+  const activeAi = AI_ROLES[aiRole];
+
+  const handleModeKey = (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const next = (modeIndex + (event.key === 'ArrowRight' ? 1 : MODE_TABS.length - 1)) % MODE_TABS.length;
+    setMode(MODE_TABS[next].id);
+    modeTabRefs.current[next]?.focus();
+  };
+
+  const handleRoleKey = (event) => {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    const next = (roleIdx + (event.key === 'ArrowRight' ? 1 : ROLE_TABS.length - 1)) % ROLE_TABS.length;
+    setRoleIdx(next);
+    roleTabRefs.current[next]?.focus();
+  };
+
+  const counterItems = [
+    { value: 6, suffix: '', label: 'ui.lp_counter_roles' },
+    { value: 2, suffix: '', label: 'ui.lp_counter_langs' },
+    { value: 100, suffix: '%', label: 'ui.lp_counter_digital' },
+    { value: 1, suffix: '', label: 'ui.lp_counter_ledger' },
+  ];
+
+  const contactPhone = companyValue('phone');
+  const contactEmail = companyValue('email');
+  const contactAddress = companyValue('address');
+
   return (
-    <div className="public-home">
-      <section className="public-landing-hero">
-        <div className="public-wrap public-landing-hero-grid">
-          <div className="public-landing-copy">
-            <p className="public-eyebrow">{t('ui.solutions_sub')}</p>
-            <h1 className="tamil-text public-hero-title">{t('ui.home_hero_title')}</h1>
-            <p className="tamil-text public-hero-sub">{t('ui.home_hero_sub')}</p>
-            <div className="public-hero-actions">
-              <button type="button" className="btn btn-primary" onClick={() => navigate('/customer/login')}><LandingIcon name="people" size={16} /> {t('ui.home_customer_login_cta')}</button>
-              <button type="button" className="btn btn-hero-outline" onClick={() => navigate('/staff/login')}><LandingIcon name="briefcase" size={16} /> {t('ui.home_staff_login_cta')} <LandingIcon name="arrow" size={16} /></button>
+    <MotionConfig reducedMotion="user">
+    <div className={`fp-lp${ta ? ' fp-lp--ta' : ''}`}>
+      {/* ============================ HERO ============================ */}
+      <section className="fp-hero" id="top" ref={heroRef} aria-labelledby="fp-hero-title">
+        <div className="fp-hero-bg" aria-hidden="true">
+          <span className="fp-hero-orb fp-hero-orb-a" />
+          <span className="fp-hero-orb fp-hero-orb-b" />
+          <span className="fp-hero-grid-tex" />
+        </div>
+        <div className="fp-container fp-hero-grid">
+          <div className="fp-hero-copy">
+            <h1 id="fp-hero-title" className="fp-hero-title">
+              <span className="fp-hero-title-sans">{t('ui.lp_hero_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_hero_title_em')}</span>
+            </h1>
+            <p className="fp-hero-sub tamil-text">{t('ui.lp_hero_sub')}</p>
+            <div className="fp-hero-actions">
+              <motion.button
+                type="button"
+                className="fp-btn fp-btn-light fp-btn-sheen"
+                whileTap={{ scale: 0.97 }}
+                onClick={goLogin}
+              >
+                {t('ui.get_started')}<ArrowRight size={16} aria-hidden="true" />
+              </motion.button>
+              <motion.a
+                href="#emi"
+                className="fp-btn fp-btn-ghost-light"
+                whileTap={{ scale: 0.97 }}
+                onClick={(e) => { e.preventDefault(); scrollToSection('emi'); }}
+              >
+                <Calculator size={16} aria-hidden="true" />{t('ui.footer_calculator')}
+              </motion.a>
             </div>
-            <div className="public-hero-secondary">
-              <span className="hero-scope-note tamil-text">{t('ui.hero_scope_line')}</span>
-              <button type="button" onClick={() => navigate('/calculator')}><LandingIcon name="calculator" size={16} /> {t('ui.home_calculator_cta')}</button>
+            <div className="fp-hero-meta">
+              <a className="fp-hero-textlink" href="/staff/login" onClick={(e) => { e.preventDefault(); goStaff(); }}>
+                {t('ui.lp_hero_staff_link')}<ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+              <span className="fp-hero-meta-sep" aria-hidden="true" />
+              <ul className="fp-hero-chips">
+                <li>{t('ui.lp_hero_chip_1')}</li>
+                <li>{t('ui.lp_hero_chip_2')}</li>
+                <li>{t('ui.lp_hero_chip_3')}</li>
+              </ul>
             </div>
           </div>
-          <div className="public-landing-visual" aria-label={t('ui.feature_lifecycle_title')} onPointerMove={(event) => {
-            if (!window.matchMedia('(pointer:fine)').matches) return;
-            const box = event.currentTarget.getBoundingClientRect();
-            event.currentTarget.style.setProperty('--hero-tilt-x', `${(((event.clientX - box.left) / box.width) - .5) * 8}deg`);
-            event.currentTarget.style.setProperty('--hero-tilt-y', `${(((event.clientY - box.top) / box.height) - .5) * -6}deg`);
-          }} onPointerLeave={(event) => {
-            event.currentTarget.style.setProperty('--hero-tilt-x', '0deg');
-            event.currentTarget.style.setProperty('--hero-tilt-y', '0deg');
-          }}>
-            <div className="landing-credit-stack">
-              <div className="landing-credit-card landing-credit-card--back"><span className="landing-card-orbit" /></div>
-              <div className="landing-credit-card landing-credit-card--front">
-                <div className="landing-credit-top"><FinanceProLogo size={32} /><span className="landing-contactless" aria-label="Contactless"><span /><span /><span /></span></div>
-                <div className="landing-chip" aria-hidden="true"><i /><i /><i /><i /></div>
-                <div className="landing-credit-label">{t('ui.landing_card_platform')}</div>
-                <div className="landing-credit-bottom"><span>{t('ui.landing_card_context')}</span><LandingIcon name="rupee" size={24} /></div>
+
+          <div className="fp-hero-visual">
+            <div className="fp-hero-visual-ring" aria-hidden="true" />
+            <motion.figure className="fp-hero-shot" style={{ y: heroShotY }}>
+              <div className="fp-hero-shot-bar" aria-hidden="true">
+                <div className="fp-hero-shot-dots"><span /><span /><span /></div>
+                <em>app.financepro.in/dashboard</em>
+              </div>
+              <div className="fp-hero-shot-media">
+                <div className="fp-hero-shot-stage">
+                  <img
+                    src="/images/app/dashboard.webp"
+                    alt={t('ui.lp_hero_dash_label')}
+                    width="1600"
+                    height="1000"
+                    decoding="async"
+                  />
+                  <div className="fp-hero-week-overlay" aria-hidden="true">
+                    <span className="fp-hw-gridline" style={{ bottom: '33%' }} />
+                    <span className="fp-hw-gridline" style={{ bottom: '66%' }} />
+                    <span className="fp-hw-gridline" style={{ bottom: '99%' }} />
+                    {[
+                      { day: 'Tue', h: 42, v: 'Tue · ₹28,400', collected: true },
+                      { day: 'Wed', h: 58, v: 'Wed · ₹36,100', collected: true },
+                      { day: 'Thu', h: 48, v: 'Thu · ₹31,800', collected: true },
+                      { day: 'Fri', h: 78, v: 'Fri · ₹48,200', collected: true, peak: true },
+                      { day: 'Sat', h: 64, v: 'Sat · ₹41,500', collected: true },
+                      { day: 'Sun', h: 52, v: 'Sun · ₹34k est.', collected: false },
+                      { day: 'Mon', h: 84, v: 'Mon · ₹52k est.', collected: false },
+                    ].map((bar, idx) => (
+                      <span
+                        key={bar.day}
+                        className={`fp-hw-col${bar.collected ? ' is-solid' : ' is-forecast'}${bar.peak ? ' is-peak' : ''}`}
+                        data-tip={bar.v}
+                        style={{ '--h': `${bar.h}%`, '--dl': `${0.16 + idx * 0.055}s` }}
+                      >
+                        <i />
+                      </span>
+                    ))}
+                  </div>
+                  <div className="fp-hero-donut-overlay" aria-hidden="true">
+                    <svg viewBox="0 0 120 120" className="fp-hd-svg">
+                      <defs>
+                        <linearGradient id="fpHdActive" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#10B981" />
+                          <stop offset="100%" stopColor="#059669" />
+                        </linearGradient>
+                        <linearGradient id="fpHdOverdue" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#F87171" />
+                          <stop offset="100%" stopColor="#DC2626" />
+                        </linearGradient>
+                        <linearGradient id="fpHdClosed" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#94A3B8" />
+                          <stop offset="100%" stopColor="#475569" />
+                        </linearGradient>
+                      </defs>
+                      <circle cx="60" cy="60" r="46" className="fp-hd-track" />
+                      {/* circumference = 2 * pi * 46 = 289.03; cap = 4.75 each end -> subtract ~13 per arc for clean rounded gaps */}
+                      <circle cx="60" cy="60" r="46" stroke="url(#fpHdActive)" strokeDasharray="172 289.03" strokeDashoffset="-6.5" className="fp-hd-seg" />
+                      <circle cx="60" cy="60" r="46" stroke="url(#fpHdOverdue)" strokeDasharray="70.8 289.03" strokeDashoffset="-191.5" className="fp-hd-seg" />
+                      <circle cx="60" cy="60" r="46" stroke="url(#fpHdClosed)" strokeDasharray="7.5 289.03" strokeDashoffset="-275.3" className="fp-hd-seg" />
+                    </svg>
+                    <div className="fp-hd-center">
+                      <strong>14</strong>
+                      <span>Total Loans</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.figure>
+            <motion.figure className="fp-hero-phone" style={{ y: heroPhoneY }}>
+              <img
+                src="/images/app/mobile-dashboard.webp"
+                alt={t('ui.lp_hero_mobile_label')}
+                width="780"
+                height="1688"
+                loading="lazy"
+                decoding="async"
+              />
+            </motion.figure>
+          </div>
+        </div>
+      </section>
+
+
+      {/* ============================ MODES ============================ */}
+      <section className="fp-section fp-modes" id="modes" aria-labelledby="fp-modes-title">
+        <div className="fp-container">
+          <div className="fp-sec-head fp-sec-head--split" data-reveal="up">
+            <div>
+              <p className="fp-eyebrow">{t('ui.lp_modes_eyebrow')}</p>
+              <h2 id="fp-modes-title" className="fp-h2">
+                <span className="fp-h2-sans">{t('ui.lp_modes_title_1')}</span>
+                <span className="fp-serif-line">{t('ui.lp_modes_title_em')}</span>
+              </h2>
+            </div>
+            <p className="fp-sec-lead tamil-text">{t('ui.lp_modes_sub')}</p>
+          </div>
+
+          <div className="fp-mode-toggle-wrap" data-reveal="up">
+            <div className="fp-mode-toggle" role="tablist" aria-label={t('ui.lp_modes_toggle_label')} onKeyDown={handleModeKey}>
+              <span className="fp-mode-thumb" style={{ transform: `translateX(${modeIndex * 100}%)` }} aria-hidden="true" />
+              {MODE_TABS.map((tab, idx) => (
+                <button
+                  key={tab.id}
+                  id={`fp-mode-tab-${tab.id}`}
+                  ref={(el) => { modeTabRefs.current[idx] = el; }}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.id}
+                  aria-controls="fp-mode-panel"
+                  tabIndex={mode === tab.id ? 0 : -1}
+                  className={mode === tab.id ? 'is-active' : ''}
+                  onClick={() => setMode(tab.id)}
+                >
+                  {tab.id === 'lending' ? <Wallet size={16} aria-hidden="true" /> : <Receipt size={16} aria-hidden="true" />}
+                  {t(tab.key)}
+                </button>
+              ))}
+            </div>
+            <p className="fp-mode-note tamil-text">{t('ui.lp_modes_note')}</p>
+          </div>
+
+          <div className="fp-mode-stage" id="fp-mode-panel" role="tabpanel" aria-labelledby={`fp-mode-tab-${mode}`} key={mode}>
+            <div className="fp-mode-preview">
+              <div className="fp-preview-media">
+                <figure className="fp-preview-shot">
+                  <img
+                    src={mode === 'lending' ? '/images/app/loans.webp' : '/images/app/cashbook.webp'}
+                    alt={mode === 'lending'
+                      ? `${t('ui.lp_modes_tab_lending')} — ${t('ui.lp_hero_dash_label')}`
+                      : `${t('ui.lp_modes_tab_collections')} — ${t('ui.lp_hero_dash_label')}`}
+                    width="1600"
+                    height="1000"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+                <figure className="fp-preview-phone">
+                  <img
+                    src={mode === 'lending' ? '/images/app/mobile-loans.webp' : '/images/app/mobile-cashbook.webp'}
+                    alt={mode === 'lending'
+                      ? `${t('ui.lp_modes_tab_lending')} — ${t('ui.lp_hero_mobile_label')}`
+                      : `${t('ui.lp_modes_tab_collections')} — ${t('ui.lp_hero_mobile_label')}`}
+                    width="780"
+                    height="1688"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
+              </div>
+            </div>
+
+            <div className="fp-mode-list">
+              {modeFeatures.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <article className="fp-mode-item" key={item.title} style={{ '--d': `${idx * 70}ms` }}>
+                    <span className="fp-mode-item-num tabular-nums">0{idx + 1}</span>
+                    <span className="fp-mode-item-ic"><Icon size={18} aria-hidden="true" /></span>
+                    <div>
+                      <h3 className="tamil-text">{t(item.title)}</h3>
+                      <p className="tamil-text">{t(item.desc)}</p>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ========================= CAPABILITIES ========================= */}
+      <section className="fp-section fp-caps" id="capabilities" aria-labelledby="fp-caps-title">
+        <div className="fp-container">
+          <div className="fp-sec-head fp-sec-head--center" data-reveal="up">
+            <p className="fp-eyebrow">{t('ui.lp_cap_eyebrow')}</p>
+            <h2 id="fp-caps-title" className="fp-h2 fp-h2--center">
+              <span className="fp-h2-sans">{t('ui.lp_cap_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_cap_title_em')}</span>
+            </h2>
+            <p className="fp-sec-lead fp-sec-lead--center tamil-text">{t('ui.lp_cap_sub')}</p>
+          </div>
+
+          <div className="fp-bento">
+            <article className="fp-bento-card fp-bento-upi" data-reveal="up" onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bento-head">
+                <span className="fp-bento-ic"><Wallet size={20} aria-hidden="true" /></span>
+                <span className="fp-bento-tag">UPI</span>
+              </div>
+              <h3 className="tamil-text">{t('ui.lp_cap_upi_title')}</h3>
+              <p className="tamil-text">{t('ui.lp_cap_upi_desc')}</p>
+              <div className="fp-upi-mock" aria-hidden="true">
+                <div className="fp-upi-modes">
+                  <span><Wallet size={13} />UPI<Check size={12} emerald /></span>
+                  <span><Receipt size={13} />{ta ? 'ரொக்கம்' : 'Cash'}<Check size={12} emerald /></span>
+                  <span><Landmark size={13} />{ta ? 'வங்கி' : 'Bank Transfer'}<Check size={12} emerald /></span>
+                </div>
+                <div className="fp-upi-pay fp-upi-pay--muted">
+                  <span className="fp-upi-check fp-upi-check--sm"><Check size={13} /></span>
+                  <div>
+                    <strong>{ta ? 'வங்கிப் பரிமாற்றம்' : 'Bank transfer received'}</strong>
+                    <small>{ta ? 'ரசீது #FP-2047 · சரிபார்க்கப்பட்டது' : 'Receipt #FP-2047 · Verified'}</small>
+                  </div>
+                  <b className="tabular-nums">₹8,400</b>
+                </div>
+                <div className="fp-upi-pay">
+                  <span className="fp-upi-check"><Check size={15} /></span>
+                  <div>
+                    <div className="fp-upi-title-row">
+                      <strong>{t('ui.lp_cap_upi_live')}</strong>
+                      <span className="fp-upi-match">{ta ? 'EMI #4 பொருந்தியது' : 'EMI #4 matched'}</span>
+                    </div>
+                    <small>{t('ui.lp_cap_upi_live_sub')}</small>
+                  </div>
+                  <b className="tabular-nums">{t('ui.lp_cap_upi_amount')}</b>
+                </div>
+              </div>
+            </article>
+
+            <article className="fp-bento-card fp-bento-receipts" data-reveal="up" style={{ '--d': '80ms' }} onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bento-head">
+                <span className="fp-bento-ic"><Receipt size={20} aria-hidden="true" /></span>
+                <span className="fp-bento-tag">PDF</span>
+              </div>
+              <h3 className="tamil-text">{t('ui.lp_cap_receipts_title')}</h3>
+              <p className="tamil-text">{t('ui.lp_cap_receipts_desc')}</p>
+              <div className="fp-receipt-mock" aria-hidden="true">
+                <div className="fp-receipt-top">
+                  <span className="tabular-nums">{t('ui.lp_cap_receipt_no')}</span>
+                  <span className="fp-receipt-paid">{t('ui.lp_cap_receipt_paid')}</span>
+                </div>
+                <div className="fp-receipt-details">
+                  <div><span>{ta ? 'கடன் வாங்குபவர்' : 'Borrower'}</span><strong>{ta ? 'செல்வி முத்துக்குமார்' : 'Selvi Muthukumar'}</strong></div>
+                  <div><span>{ta ? 'கட்டண முறை' : 'Payment mode'}</span><strong>UPI</strong></div>
+                  <div><span>{ta ? 'செலுத்திய தேதி' : 'Paid on'}</span><strong className="tabular-nums">28 Dec 2026</strong></div>
+                </div>
+                <div className="fp-receipt-total"><span>{t('ui.calc_emi')}</span><b className="tabular-nums">₹12,500</b></div>
+                <div className="fp-receipt-actions">
+                  <span className="fp-receipt-btn fp-receipt-btn--primary">
+                    <FileText size={13} />{ta ? 'PDF பதிவிறக்கு' : 'Download PDF'}
+                  </span>
+                  <span className="fp-receipt-btn">
+                    <Receipt size={13} />{ta ? 'நகல் பார்க்க' : 'View Copy'}
+                  </span>
+                </div>
+              </div>
+            </article>
+
+            <article className="fp-bento-card fp-bento-track" data-reveal="up" style={{ '--d': '120ms' }} onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bento-head">
+                <span className="fp-bento-ic"><TrendingUp size={20} aria-hidden="true" /></span>
+                <span className="fp-bento-tag fp-bento-tag--green">{t('ui.lp_cap_tracking_delta')}</span>
+              </div>
+              <h3 className="tamil-text">{t('ui.lp_cap_tracking_title')}</h3>
+              <p className="tamil-text">{t('ui.lp_cap_tracking_desc')}</p>
+              <div className="fp-track-metric">
+                <span>{t('ui.lp_cap_tracking_metric')}</span>
+                <span className="fp-track-value tabular-nums"><LpCounter value={486200} format={(n) => `₹${Math.round(n).toLocaleString('en-IN')}`} label="" /></span>
+              </div>
+              <div className="fp-track-bars" aria-hidden="true">
+                {[
+                  { h: 38, v: '₹42k' },
+                  { h: 52, v: '₹58k' },
+                  { h: 44, v: '₹49k' },
+                  { h: 66, v: '₹74k' },
+                  { h: 58, v: '₹65k' },
+                  { h: 82, v: '₹92k' },
+                  { h: 94, v: '₹1.06L' },
+                ].map((bar, i) => (
+                  <i key={i} data-tip={bar.v} style={{ '--h': `${bar.h}%`, '--dl': `${i * 60}ms` }} />
+                ))}
+              </div>
+            </article>
+
+            <article className="fp-bento-card fp-bento-analytics" data-reveal="up" style={{ '--d': '180ms' }} onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bento-head">
+                <span className="fp-bento-ic"><BarChart3 size={20} aria-hidden="true" /></span>
+                <span className="fp-bento-tag">{t('ui.landing_digital_reports')}</span>
+              </div>
+              <h3 className="tamil-text">{t('ui.lp_cap_analytics_title')}</h3>
+              <p className="tamil-text">{t('ui.lp_cap_analytics_desc')}</p>
+              <div className="fp-analytics-mock" aria-hidden="true">
+                <div className="fp-analytics-bars">
+                  {[
+                    { h: 40, v: '₹1.8L' },
+                    { h: 68, v: '₹3.1L' },
+                    { h: 52, v: '₹2.4L' },
+                    { h: 78, v: '₹3.6L' },
+                    { h: 96, v: '₹4.4L' },
+                  ].map((bar, i) => (
+                    <i key={i} data-tip={bar.v} style={{ '--h': `${bar.h}%`, '--dl': `${i * 70}ms` }} />
+                  ))}
+                </div>
+                <div className="fp-analytics-legend"><span><i className="is-blue" />{t('ui.lp_emi_principal')}</span><span><i className="is-violet" />{t('ui.calc_total_interest')}</span></div>
+              </div>
+            </article>
+
+            <article className="fp-bento-card fp-bento-roles" data-reveal="up" style={{ '--d': '240ms' }} onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bento-head">
+                <span className="fp-bento-ic"><ShieldCheck size={20} aria-hidden="true" /></span>
+                <span className="fp-bento-tag">{ta ? '6 பங்குகள்' : '6 ROLES'}</span>
+              </div>
+              <h3 className="tamil-text">{t('ui.lp_cap_roles_title')}</h3>
+              <p className="tamil-text">{t('ui.lp_cap_roles_desc')}</p>
+              <div className="fp-role-chips" aria-hidden="true">
+                {ROLE_TABS.map((role, idx) => (
+                  <span key={role.key} style={{ '--i': idx }}>{t(role.key)}</span>
+                ))}
+              </div>
+            </article>
+
+            <article className="fp-bento-card fp-bento-bilingual" data-reveal="up" style={{ '--d': '300ms' }} onPointerMove={handleTiltMove} onPointerLeave={handleTiltLeave}>
+              <span className="fp-bento-glare" aria-hidden="true" />
+              <div className="fp-bilingual-copy">
+                <div className="fp-bento-head">
+                  <span className="fp-bento-ic"><Languages size={20} aria-hidden="true" /></span>
+                </div>
+                <h3 className="tamil-text">{t('ui.lp_cap_bilingual_title')}</h3>
+                <p className="tamil-text">{t('ui.lp_cap_bilingual_desc')}</p>
+              </div>
+              <div className="fp-bilingual-mock" aria-hidden="true">
+                <div className="fp-lang-card">
+                  <span className="fp-lang-flag">EN</span>
+                  <div><strong>English</strong><small>English &amp; Tamil</small></div>
+                  <Check size={16} emerald className="fp-lang-ok" />
+                </div>
+                <div className="fp-lang-card">
+                  <span className="fp-lang-flag fp-lang-flag--ta">த</span>
+                  <div><strong>தமிழ்</strong><small>இந்திய ரூபாய் · ₹</small></div>
+                  <Check size={16} emerald className="fp-lang-ok" />
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div className="fp-counters" data-reveal="up">
+            {counterItems.map((item) => (
+              <LpCounter key={item.label} value={item.value} suffix={item.suffix} label={t(item.label)} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ========================= CONFIGURATIONS ========================= */}
+      <section className="fp-section fp-roles" id="configurations" aria-labelledby="fp-roles-title">
+        <div className="fp-container">
+          <div className="fp-sec-head fp-sec-head--center" data-reveal="up">
+            <p className="fp-eyebrow">{t('ui.lp_config_eyebrow')}</p>
+            <h2 id="fp-roles-title" className="fp-h2 fp-h2--center">
+              <span className="fp-h2-sans">{t('ui.lp_config_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_config_title_em')}</span>
+            </h2>
+            <p className="fp-sec-lead fp-sec-lead--center tamil-text">{t('ui.lp_config_sub')}</p>
+          </div>
+
+          <div className="fp-role-tabs" role="tablist" aria-label={t('ui.lp_config_role_label')} onKeyDown={handleRoleKey} data-reveal="up">
+            {ROLE_TABS.map((role, idx) => {
+              const Icon = role.icon;
+              return (
+                <button
+                  key={role.key}
+                  ref={(el) => { roleTabRefs.current[idx] = el; }}
+                  id={`fp-role-tab-${idx}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={roleIdx === idx}
+                  aria-controls="fp-role-panel"
+                  tabIndex={roleIdx === idx ? 0 : -1}
+                  className={`fp-role-tab${roleIdx === idx ? ' is-active' : ''}`}
+                  onClick={() => setRoleIdx(idx)}
+                >
+                  <span className="fp-role-tab-ic"><Icon size={17} aria-hidden="true" /></span>
+                  <span className="fp-role-tab-name tamil-text">{t(role.key)}</span>
+                  <span className="fp-role-tab-num tabular-nums">0{idx + 1}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="fp-role-panel" id="fp-role-panel" role="tabpanel" aria-labelledby={`fp-role-tab-${roleIdx}`} key={roleIdx}>
+            <div className="fp-role-info">
+              <span className="fp-role-kicker tabular-nums">{tf(lang, 'ui.lp_config_step_of', { n: roleIdx + 1 })}</span>
+              <div className="fp-role-title-row">
+                <span className="fp-role-icon"><ActiveRoleIcon size={24} aria-hidden="true" /></span>
+                <h3 className="fp-role-name tamil-text">{t(activeRole.key)}</h3>
+              </div>
+              <p className="fp-role-desc tamil-text">{t(activeRole.desc)}</p>
+              <div className="fp-role-owns-label tamil-text">{t('ui.lp_config_owns')}</div>
+              <ul className="fp-role-bullets">
+                {activeRole.bullets.map((b) => (
+                  <li key={b} className="tamil-text">
+                    <span className="fp-check"><Check size={14} aria-hidden="true" /></span>
+                    {t(b)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="fp-role-visual">
+              <span className="fp-role-visual-label tamil-text">{t('ui.lp_config_flow')}</span>
+              <div className="fp-role-flow">
+                {roleFlowSteps.map((step, idx) => (
+                  <React.Fragment key={`${step}-${idx}`}>
+                    <div className="fp-role-flow-step">
+                      <span className="fp-role-flow-num tabular-nums">{idx + 1}</span>
+                      <span className="tamil-text">{step}</span>
+                    </div>
+                    {idx < roleFlowSteps.length - 1 && <ChevronDown size={16} className="fp-role-flow-arrow" aria-hidden="true" />}
+                  </React.Fragment>
+                ))}
+              </div>
+              <div className="fp-role-rail" aria-hidden="true">
+                {ROLE_TABS.map((r, idx) => (
+                  <div key={r.key} className={`fp-role-rail-item${idx === roleIdx ? ' is-active' : ''}${idx < roleIdx ? ' is-done' : ''}`}>
+                    <span className="fp-role-rail-dot">{idx < roleIdx ? <Check size={11} /> : idx + 1}</span>
+                    <span className="fp-role-rail-line" />
+                  </div>
+                ))}
+              </div>
+              <div className="fp-role-rail-labels tamil-text" aria-hidden="true">
+                <span>{t(ROLE_TABS[0].key)}</span>
+                <span>{t(ROLE_TABS[ROLE_TABS.length - 1].key)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="fp-plans-wrap" id="plans" data-reveal="up">
+            <div className="fp-plans-head">
+              <p className="fp-eyebrow">{t('ui.landing_configuration')}</p>
+              <h3 className="fp-plans-title tamil-text">{t('ui.landing_pricing_title')}</h3>
+              <p className="fp-plans-sub tamil-text">{t('ui.landing_pricing_desc')}</p>
+            </div>
+            <div className="fp-plans-grid">
+              {LENDER_PLANS.map((plan, idx) => {
+                const Icon = plan.icon;
+                return (
+                  <article
+                    key={plan.id}
+                    className={`fp-plan-card${plan.popular ? ' is-popular' : ''}`}
+                    data-reveal="up"
+                    style={{ '--d': `${idx * 65}ms` }}
+                    onPointerMove={handleTiltMove}
+                    onPointerLeave={handleTiltLeave}
+                  >
+                    <span className="fp-plan-glare" aria-hidden="true" />
+                    {plan.popular && (
+                      <span className="fp-plan-badge">{ta ? 'பிரபலம்' : 'Popular'}</span>
+                    )}
+                    <div className="fp-plan-top">
+                      <span className="fp-plan-ic"><Icon size={19} aria-hidden="true" /></span>
+                      <span className="fp-plan-meta tabular-nums">{ta ? plan.modulesTa : plan.modules}</span>
+                    </div>
+                    <h4 className="fp-plan-name tamil-text">{t(plan.title)}</h4>
+                    <p className="fp-plan-desc tamil-text">{t(plan.desc)}</p>
+                    <ul className="fp-plan-bullets">
+                      {plan.bullets.map((b) => (
+                        <li key={b} className="tamil-text">
+                          <span className="fp-check"><Check size={13} aria-hidden="true" /></span>
+                          <span>{t(b)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      className={`fp-btn fp-plan-cta ${plan.popular ? 'fp-btn-primary fp-btn-sheen' : 'fp-btn-outline'}`}
+                      onClick={() => navigate(plan.route)}
+                    >
+                      {plan.cta === 'contact_sales'
+                        ? (ta ? 'விற்பனையைத் தொடர்பு கொள்ள' : 'Contact Sales')
+                        : t('ui.get_started')}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </motion.button>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      {/* ========================= EMI CALCULATOR ========================= */}
+      <section className="fp-section fp-emi" id="emi" aria-labelledby="fp-emi-title">
+        <div className="fp-emi-bg" aria-hidden="true"><span className="fp-emi-orb fp-emi-orb-a" /><span className="fp-emi-orb fp-emi-orb-b" /></div>
+        <div className="fp-container">
+          <div className="fp-sec-head fp-sec-head--center" data-reveal="up">
+            <p className="fp-eyebrow">{t('ui.lp_emi_eyebrow')}</p>
+            <h2 id="fp-emi-title" className="fp-h2 fp-h2--center">
+              <span className="fp-h2-sans">{t('ui.lp_emi_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_emi_title_em')}</span>
+            </h2>
+            <p className="fp-sec-lead fp-sec-lead--center tamil-text">{t('ui.lp_emi_sub')}</p>
+          </div>
+
+          <div className="fp-emi-shell" data-reveal="up">
+            <div className="fp-emi-controls">
+              <div className="fp-slider-group">
+                <div className="fp-slider-head">
+                  <label htmlFor="fp-emi-amount">{t('ui.lp_emi_amount_label')}</label>
+                  <label className="fp-emi-pill" aria-label={t('ui.lp_emi_amount_label')}>
+                    <span className="fp-emi-pill-affix">₹</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={emiAmount}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setEmiAmount('');
+                          return;
+                        }
+                        const val = Number(raw);
+                        if (Number.isFinite(val) && val >= 0) setEmiAmount(val);
+                      }}
+                      className="fp-emi-pill-input tabular-nums"
+                    />
+                  </label>
+                </div>
+                <input
+                  id="fp-emi-amount"
+                  className="fp-slider"
+                  type="range"
+                  min="25000"
+                  max="2500000"
+                  step="5000"
+                  value={Math.min(2500000, Math.max(25000, Number(emiAmount) || 0))}
+                  onChange={(e) => setEmiAmount(Number(e.target.value))}
+                  style={{ '--pct': `${((Math.min(2500000, Math.max(25000, Number(emiAmount) || 0)) - 25000) / (2500000 - 25000)) * 100}%` }}
+                  aria-valuetext={formatINR(Number(emiAmount) || 0)}
+                />
+              </div>
+
+              <div className="fp-slider-group">
+                <div className="fp-slider-head">
+                  <label htmlFor="fp-emi-rate">{t('ui.lp_emi_rate_label')}</label>
+                  <label className="fp-emi-pill" aria-label={t('ui.lp_emi_rate_label')}>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={emiRate}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setEmiRate('');
+                          return;
+                        }
+                        const val = Number(raw);
+                        if (Number.isFinite(val) && val >= 0) setEmiRate(val);
+                      }}
+                      className="fp-emi-pill-input fp-emi-pill-input--sm tabular-nums"
+                    />
+                    <span className="fp-emi-pill-affix">%</span>
+                  </label>
+                </div>
+                <input
+                  id="fp-emi-rate"
+                  className="fp-slider"
+                  type="range"
+                  min="5"
+                  max="30"
+                  step="0.25"
+                  value={Math.min(30, Math.max(5, Number(emiRate) || 0))}
+                  onChange={(e) => setEmiRate(Number(e.target.value))}
+                  style={{ '--pct': `${((Math.min(30, Math.max(5, Number(emiRate) || 0)) - 5) / 25) * 100}%` }}
+                  aria-valuetext={`${Number(emiRate) || 0}%`}
+                />
+              </div>
+
+              <div className="fp-slider-group">
+                <div className="fp-slider-head">
+                  <label htmlFor="fp-emi-tenure">{t('ui.lp_emi_tenure_label')}</label>
+                  <label className="fp-emi-pill" aria-label={t('ui.lp_emi_tenure_label')}>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={emiTenure}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw === '') {
+                          setEmiTenure('');
+                          return;
+                        }
+                        const val = Number(raw);
+                        if (Number.isFinite(val) && val >= 0) setEmiTenure(Math.round(val));
+                      }}
+                      className="fp-emi-pill-input fp-emi-pill-input--sm tabular-nums"
+                    />
+                    <span className="fp-emi-pill-affix">{ta ? 'மாதம்' : 'mo'}</span>
+                  </label>
+                </div>
+                <input
+                  id="fp-emi-tenure"
+                  className="fp-slider"
+                  type="range"
+                  min="3"
+                  max="120"
+                  step="1"
+                  value={Math.min(120, Math.max(3, Number(emiTenure) || 0))}
+                  onChange={(e) => setEmiTenure(Number(e.target.value))}
+                  style={{ '--pct': `${((Math.min(120, Math.max(3, Number(emiTenure) || 0)) - 3) / 117) * 100}%` }}
+                  aria-valuetext={tf(lang, 'ui.lp_emi_tenure_display', { n: Number(emiTenure) || 0 })}
+                />
+                <div className="fp-tenure-chips" role="group" aria-label={ta ? 'விரைவு தவணைக் காலம்' : 'Quick tenure'}>
+                  {EMI_TENURE_CHIPS.map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      className={`fp-tenure-chip tabular-nums${emiTenure === m ? ' is-active' : ''}`}
+                      onClick={() => setEmiTenure(m)}
+                    >
+                      {m}{ta ? ' மா' : 'm'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="fp-slider-group">
+                <span className="fp-slider-label">{t('ui.lp_emi_method_label')}</span>
+                <div className="fp-method-toggle" role="group" aria-label={t('ui.lp_emi_method_label')}>
+                  <button
+                    type="button"
+                    className={emiMethod === 'reducing' ? 'is-active' : ''}
+                    aria-pressed={emiMethod === 'reducing'}
+                    onClick={() => setEmiMethod('reducing')}
+                  >
+                    {emiMethod === 'reducing' && (
+                      <motion.span
+                        layoutId="fp-emi-method-pill"
+                        className="fp-method-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      />
+                    )}
+                    <span className="fp-method-label">{t('ui.calc_method_reducing')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={emiMethod === 'flat' ? 'is-active' : ''}
+                    aria-pressed={emiMethod === 'flat'}
+                    onClick={() => setEmiMethod('flat')}
+                  >
+                    {emiMethod === 'flat' && (
+                      <motion.span
+                        layoutId="fp-emi-method-pill"
+                        className="fp-method-pill"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      />
+                    )}
+                    <span className="fp-method-label">{t('ui.calc_method_flat')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="fp-emi-result">
+              <div className="fp-emi-main">
+                <span className="fp-emi-main-label">{t('ui.calc_emi')}</span>
+                <strong className="fp-emi-main-value tabular-nums"><AnimatedINR value={emiResult.emi_amount} /></strong>
+                <span className="fp-emi-main-sub tamil-text">{tf(lang, 'ui.lp_emi_tenure_display', { n: emiTenure })}</span>
+              </div>
+              <div className="fp-emi-breakdown">
+                <div className="fp-donut-wrap">
+                  <svg viewBox="0 0 140 140" className="fp-donut" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="fpDonutPrincipal" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#3B82F6" />
+                        <stop offset="100%" stopColor="#0052CC" />
+                      </linearGradient>
+                      <linearGradient id="fpDonutInterest" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#818CF8" />
+                        <stop offset="100%" stopColor="#4F46E5" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="70" cy="70" r={donutR} className="fp-donut-track" />
+                    <circle
+                      cx="70"
+                      cy="70"
+                      r={donutR}
+                      className="fp-donut-principal"
+                      stroke="url(#fpDonutPrincipal)"
+                      strokeDasharray={`${Math.max(0, principalLen - (interestShare > 0 ? 19 : 0))} ${donutC}`}
+                      strokeDashoffset={interestShare > 0 ? -9.5 : 0}
+                    />
+                    <circle
+                      cx="70"
+                      cy="70"
+                      r={donutR}
+                      className="fp-donut-interest"
+                      stroke="url(#fpDonutInterest)"
+                      strokeDasharray={`${Math.max(0, interestLen - (principalShare > 0 && interestShare > 0 ? 19 : 0))} ${donutC}`}
+                      strokeDashoffset={-(principalLen + 9.5)}
+                    />
+                  </svg>
+                  <div className="fp-donut-center">
+                    <span>{t('ui.lp_emi_total_payable')}</span>
+                    <b className="tabular-nums">{formatINR(emiResult.total_payable)}</b>
+                  </div>
+                </div>
+                <ul className="fp-emi-legend">
+                  <li>
+                    <span className="fp-legend-dot is-blue" aria-hidden="true" />
+                    <div><span className="tamil-text">{t('ui.lp_emi_principal')}</span><b className="tabular-nums">{formatINR(emiAmount)}</b></div>
+                    <em className="tabular-nums">{Math.round(principalShare)}%</em>
+                  </li>
+                  <li>
+                    <span className="fp-legend-dot is-violet" aria-hidden="true" />
+                    <div><span className="tamil-text">{t('ui.calc_total_interest')}</span><b className="tabular-nums">{formatINR(emiResult.total_interest)}</b></div>
+                    <em className="tabular-nums">{Math.round(interestShare)}%</em>
+                  </li>
+                  <li className="fp-emi-legend-total">
+                    <span className="fp-legend-dot is-ink" aria-hidden="true" />
+                    <div><span className="tamil-text">{t('ui.lp_emi_total_payable')}</span><b className="tabular-nums">{formatINR(emiResult.total_payable)}</b></div>
+                  </li>
+                </ul>
+              </div>
+              <div className="fp-emi-foot">
+                <p className="tamil-text">{t('ui.calc_note_indicative')}</p>
+                <button type="button" className="fp-link-btn" onClick={() => navigate('/calculator')}>
+                  {t('ui.lp_emi_full')}<ArrowRight size={15} aria-hidden="true" />
+                </button>
               </div>
             </div>
           </div>
         </div>
       </section>
-      <div className="public-landing-ribbons" aria-hidden="true">
-        <div className="public-landing-ribbon"><div className="landing-ribbon-track">{[0, 1, 2, 3].map((copy) => <span key={copy}>{t('ui.customers')} <i>✦</i> <b>{t('ui.loans')}</b> <i>✦</i> {t('ui.payments')} <i>✦</i> <b>{t('ui.landing_digital_reports')}</b></span>)}</div></div>
-        <div className="public-landing-ribbon public-landing-ribbon--reverse"><div className="landing-ribbon-track">{[0, 1, 2, 3].map((copy) => <span key={copy}><b>{t('ui.feature_bilingual_title')}</b> <i>✦</i> <b>INR · ₹</b> <i>✦</i> {t('ui.home_calculator_cta')}</span>)}</div></div>
-      </div>
-      <section className="public-wrap public-landing-section landing-service-section" aria-labelledby="landing-service-title">
-        <div className="landing-service-copy"><p className="public-eyebrow">{t('ui.landing_section_01')}</p><h2 id="landing-service-title" className="tamil-text">{t('ui.landing_service_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_service_desc')}</p><button type="button" className="landing-text-link" onClick={() => document.getElementById('landing-modes')?.scrollIntoView({ behavior: 'smooth' })}>{t('ui.landing_modes_cta')} <LandingIcon name="arrow" size={16} /></button></div>
-        <div className="landing-platform-grid">{platformAreas.map((area, index) => <article key={area.title} className={`landing-platform-card${index === 1 ? ' landing-platform-card--featured' : ''}`}><span className="landing-platform-icon">{area.icon}</span><h3 className="tamil-text">{t(area.title)}</h3><p className="tamil-text text-muted">{t(area.description)}</p></article>)}</div>
-      </section>
-      <section className="public-landing-photo-story" aria-labelledby="landing-photo-title">
-        <div className="public-wrap">
-          <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_photos_kicker')}</p><h2 id="landing-photo-title" className="tamil-text">{t('ui.landing_photos_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_photos_desc')}</p></div>
-          <div className="landing-photo-carousel" role="region" aria-roledescription="carousel" aria-label={t('ui.landing_photos_title')} onMouseEnter={() => setPhotoPaused(true)} onMouseLeave={() => setPhotoPaused(false)} onFocus={() => setPhotoPaused(true)} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setPhotoPaused(false); }} onKeyDown={(event) => {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-            event.preventDefault();
-            setActivePhoto((current) => (current + (event.key === 'ArrowRight' ? 1 : landingPhotos.length - 1)) % landingPhotos.length);
-          }}>
-            <div className="landing-photo-stage" aria-live="off">
-              {landingPhotos.map((photo, index) => {
-                const offset = ((index - activePhoto + landingPhotos.length + Math.floor(landingPhotos.length / 2)) % landingPhotos.length) - Math.floor(landingPhotos.length / 2);
-                const distance = Math.abs(offset);
-                return <button type="button" className={`landing-photo-card${offset === 0 ? ' is-active' : ''}`} key={photo.src} aria-label={`${t(photo.title)}: ${t(photo.description)}`} aria-pressed={offset === 0} tabIndex={offset === 0 ? 0 : -1} style={{ '--photo-x': `${offset * 14}vw`, '--photo-z': `${offset === 0 ? 110 : -distance * 72}px`, '--photo-yaw': `${offset === 0 ? 0 : -Math.sign(offset) * Math.min(distance * 7, 26)}deg`, '--photo-scale': offset === 0 ? 1 : Math.max(.76, 1 - distance * .055), zIndex: 20 - distance, opacity: distance > 3 ? .08 : 1 }} onClick={() => setActivePhoto(index)}>
-                  <img src={`/images/landing/${photo.src}`} alt={t(photo.title)} loading={distance < 2 ? 'eager' : 'lazy'} decoding="async" />
-                  <span className="landing-photo-caption"><strong className="tamil-text">{t(photo.title)}</strong><span className="tamil-text">{t(photo.description)}</span></span>
-                </button>;
-              })}
+
+      {/* ========================= LOAN PRODUCTS ========================= */}
+      <section className="fp-section fp-products" id="products" aria-labelledby="fp-products-title">
+        <div className="fp-container">
+          <div className="fp-sec-head fp-sec-head--split" data-reveal="up">
+            <div>
+              <p className="fp-eyebrow">{t('ui.lp_products_eyebrow')}</p>
+              <h2 id="fp-products-title" className="fp-h2">
+                <span className="fp-h2-sans">{t('ui.lp_products_title_1')}</span>
+                <span className="fp-serif-line">{t('ui.lp_products_title_em')}</span>
+              </h2>
             </div>
-            <div className="landing-photo-controls">
-              <button type="button" aria-label={t('ui.landing_showcase_previous')} onClick={() => setActivePhoto((activePhoto + landingPhotos.length - 1) % landingPhotos.length)}><LandingIcon name="arrow" size={18} /></button>
-              <span aria-live="polite">{String(activePhoto + 1).padStart(2, '0')} <i>/</i> {String(landingPhotos.length).padStart(2, '0')}</span>
-              <button type="button" aria-label={t('ui.landing_showcase_next')} onClick={() => setActivePhoto((activePhoto + 1) % landingPhotos.length)}><LandingIcon name="arrow" size={18} /></button>
+            <div className="fp-products-head-side">
+              <p className="fp-sec-lead tamil-text">{t('ui.lp_products_sub')}</p>
+              <button type="button" className="fp-link-btn" onClick={() => navigate('/loans')}>
+                {t('ui.lp_products_all')}<ArrowRight size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="fp-product-grid">
+            {PRODUCT_CARDS.map((product, idx) => {
+              const Icon = product.icon;
+              return (
+                <article
+                  key={product.id}
+                  className={`fp-product-card fp-product-card--${product.accent}`}
+                  data-reveal="up"
+                  style={{ '--d': `${idx * 90}ms` }}
+                >
+                  <div className="fp-product-top">
+                    <span className="fp-product-ic"><Icon size={22} aria-hidden="true" /></span>
+                    <span className="fp-product-art" aria-hidden="true"><i /><i /><i /><i /></span>
+                  </div>
+                  <h3 className="fp-product-title tamil-text">{t(product.title)}</h3>
+                  <p className="fp-product-desc tamil-text">{t(product.desc)}</p>
+                  <ul className="fp-product-points">
+                    {product.points.map((pt) => (
+                      <li key={pt} className="tamil-text">
+                        <span className="fp-check"><Check size={14} aria-hidden="true" /></span>{t(pt)}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="fp-product-foot">
+                    <button type="button" className={`fp-btn ${product.accent === 'dark' ? 'fp-btn-light' : 'fp-btn-primary'}`} onClick={() => scrollToSection('emi')}>
+                      {t('ui.lp_products_calculate')}<ArrowRight size={15} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="fp-product-more" onClick={() => navigate('/loans')} aria-label={t('ui.lp_products_all')}>
+                      <ArrowUpRight size={18} aria-hidden="true" />
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <p className="fp-products-note tamil-text" data-reveal="up">
+            <Info size={15} aria-hidden="true" />{t('ui.lp_products_disclaimer')}
+          </p>
+        </div>
+      </section>
+
+      {/* ========================= AI ASSISTANT SPOTLIGHT ========================= */}
+      <section className="fp-ai-spot" aria-labelledby="fp-ai-title">
+        <div className="fp-ai-bg" aria-hidden="true"><span className="fp-ai-orb fp-ai-orb-a" /><span className="fp-ai-orb fp-ai-orb-b" /></div>
+        <div className="fp-container fp-ai-grid">
+          <div className="fp-ai-copy" data-reveal="up">
+            <p className="fp-eyebrow fp-eyebrow--light"><AiMark size={19} />{t('ui.lp_ai_eyebrow')}</p>
+            <h2 id="fp-ai-title" className="fp-h2 fp-h2--light">
+              <span className="fp-h2-sans">{t('ui.lp_ai_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_ai_title_em')}</span>
+            </h2>
+            <p className="fp-ai-sub tamil-text">{t('ui.lp_ai_sub')}</p>
+            <div className="fp-ai-roles" role="tablist" aria-label={t('ui.lp_ai_preview_label')}>
+              {AI_ROLES.map((role, idx) => (
+                <button
+                  key={role.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={aiRole === idx}
+                  aria-controls="fp-ai-preview"
+                  tabIndex={aiRole === idx ? 0 : -1}
+                  className={aiRole === idx ? 'is-active' : ''}
+                  onClick={() => setAiRole(idx)}
+                >
+                  {t(role.label)}
+                </button>
+              ))}
+            </div>
+            <div className="fp-ai-actions">
+              <motion.button
+                type="button"
+                className="fp-btn fp-btn-light fp-ai-launch-btn fp-btn-sheen"
+                whileTap={{ scale: 0.97 }}
+                onClick={toggleAiChatbot}
+              >
+                <AiMark size={20} /><span>{t('ui.lp_ai_launch')}</span>
+              </motion.button>
+              <span className="fp-ai-note tamil-text">{t('ui.lp_ai_disclaimer')}</span>
+            </div>
+          </div>
+
+          <div className="fp-chat-card" id="fp-ai-preview" role="tabpanel" aria-label={t('ui.lp_ai_preview_label')} data-reveal="up" style={{ '--d': '120ms' }}>
+            <div className="fp-chat-head">
+              <span className="fp-chat-mark"><AiMark size={28} /></span>
+              <div className="fp-chat-id">
+                <strong>{t('ui.lp_ai_assistant')}</strong>
+              </div>
+            </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                className="fp-chat-body"
+                key={activeAi.id}
+                aria-live="polite"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="fp-chat-msg fp-chat-msg--user">
+                  <span className="fp-chat-bubble tamil-text">{t(activeAi.q)}</span>
+                  <span className="fp-chat-avatar" aria-hidden="true">{activeAi.initials}</span>
+                </div>
+                <div className="fp-chat-msg fp-chat-msg--ai">
+                  <span className="fp-chat-ai-avatar" aria-hidden="true"><AiMark size={20} /></span>
+                  <div className="fp-chat-ai-col">
+                    <div className="fp-chat-bubble tamil-text">{t(activeAi.a)}</div>
+                    <div className="fp-chat-chips">
+                      {(ta ? activeAi.chips.ta : activeAi.chips.en).map((chip) => (
+                        <motion.button
+                          key={chip}
+                          type="button"
+                          className="fp-chat-chip tamil-text"
+                          whileTap={{ scale: 0.96 }}
+                          onClick={toggleAiChatbot}
+                        >
+                          {chip}
+                        </motion.button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
+            <div className="fp-chat-input" aria-hidden="true">
+              <span className="tamil-text">{t('ui.lp_ai_placeholder')}</span>
+              <span className="fp-chat-send"><ArrowUp size={15} /></span>
             </div>
           </div>
         </div>
       </section>
-      <section className="public-landing-modes" id="landing-modes" aria-labelledby="landing-modes-title">
-        <div className="public-wrap">
-          <div className="landing-modes-intro"><div><p className="public-eyebrow">{t('ui.landing_section_02')}</p><h2 id="landing-modes-title" className="tamil-text">{t('ui.landing_modes_title')}</h2></div><p className="tamil-text landing-dark-copy">{t('ui.landing_modes_desc')}</p></div>
-          <div className="landing-mode-tabs" role="tablist" aria-label={t('ui.landing_nav_modes')} onKeyDown={(event) => {
-            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-            event.preventDefault();
-            const next = (activeMode + (event.key === 'ArrowRight' ? 1 : modes.length - 1)) % modes.length;
-            setActiveMode(next);
-            event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
-          }}>
-            {modes.map((mode, index) => <button key={mode.n} type="button" role="tab" id={`landing-mode-tab-${index}`} aria-selected={activeMode === index} aria-controls="landing-mode-panel" tabIndex={activeMode === index ? 0 : -1} className={activeMode === index ? 'is-active' : ''} onClick={() => setActiveMode(index)}><LandingIcon name={mode.icon} size={19} /><span className="landing-mode-tab-number">{mode.n}</span><span className="landing-mode-tab-title">{t(mode.title)}</span></button>)}
-          </div>
-          <div className="landing-mode-stage" onPointerMove={(event) => {
-            if (!window.matchMedia('(pointer:fine)').matches) return;
-            const box = event.currentTarget.getBoundingClientRect();
-            const x = (event.clientX - box.left) / box.width - .5;
-            const y = (event.clientY - box.top) / box.height - .5;
-            event.currentTarget.style.setProperty('--stage-x', `${(x * 4).toFixed(2)}deg`);
-            event.currentTarget.style.setProperty('--stage-y', `${(y * -3).toFixed(2)}deg`);
-          }} onPointerLeave={(event) => {
-            event.currentTarget.style.setProperty('--stage-x', '0deg');
-            event.currentTarget.style.setProperty('--stage-y', '0deg');
-          }}>
-            <div className="landing-mode-stage-copy" id="landing-mode-panel" role="tabpanel" aria-labelledby={`landing-mode-tab-${activeMode}`} key={activeMode}>
-              <span className="landing-stage-number">{activeModeData.n}</span>
-              <h3 className="tamil-text">{t(activeModeData.title)}</h3>
-              <p className="tamil-text">{t(activeModeData.text)}</p>
-              <div className="landing-mode-tags">{activeModeData.tags.map((tag) => <span key={tag}>{t(tag)}</span>)}</div>
-            </div>
-            <div className={`landing-mode-preview landing-mode-preview-${activeMode}`} aria-hidden="true">
-              <img className="landing-mode-photo" src={`/images/landing/${activeModeData.photo}`} alt="" />
-              <div className="landing-preview-float landing-preview-float-a"><span>{sizeIcons[activeModeData.n]}</span>{t(activeModeData.tags[0])}</div>
-              <div className="landing-preview-float landing-preview-float-b"><span>{sizeIcons[activeModeData.n]}</span>{t(activeModeData.tags[1])}</div>
+
+      {/* ========================= FAQ ========================= */}
+      <section className="fp-section fp-faq" id="faq" aria-labelledby="fp-faq-title">
+        <div className="fp-container fp-faq-grid">
+          <div className="fp-faq-intro" data-reveal="up">
+            <p className="fp-eyebrow">{t('ui.lp_faq_eyebrow')}</p>
+            <h2 id="fp-faq-title" className="fp-h2">
+              <span className="fp-h2-sans">{t('ui.lp_faq_title_1')}</span>
+              <span className="fp-serif-line">{t('ui.lp_faq_title_em')}</span>
+            </h2>
+            <div className="fp-faq-actions">
+              <button type="button" className="fp-link-btn" onClick={() => navigate('/faq')}>
+                {t('ui.lp_faq_more')}<ArrowRight size={15} aria-hidden="true" />
+              </button>
+              <button type="button" className="fp-link-btn" onClick={() => navigate('/contact')}>
+                {t('ui.lp_faq_contact')}<ArrowUpRight size={15} aria-hidden="true" />
+              </button>
             </div>
           </div>
-        </div>
-      </section>
-      <section className="public-wrap public-landing-section" aria-labelledby="landing-capabilities">
-        <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_section_03')}</p><h2 id="landing-capabilities" className="tamil-text">{t('ui.landing_capabilities_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_capabilities_desc')}</p></div>
-        <div className="landing-capability-grid">{capabilities.map((item) => <article className="landing-capability-card" key={item.title}><span className="landing-capability-icon">{item.icon}</span><h3 className="tamil-text">{t(item.title)}</h3><p className="tamil-text text-muted">{t(item.description)}</p></article>)}</div>
-      </section>
-      <section className="public-landing-showcase" aria-labelledby="landing-showcase-title">
-        <div className="public-wrap">
-          <div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_showcase_kicker')}</p><h2 id="landing-showcase-title" className="tamil-text">{t('ui.landing_showcase_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_showcase_desc')}</p></div>
-          <div className="landing-showcase" aria-roledescription="carousel">
-            <div className={`landing-showcase-visual landing-showcase-visual-${activeShowcase}`} aria-hidden="true"><img key={activeShowcase} className="landing-showcase-photo" src={`/images/landing/${showcaseItems[activeShowcase].photo}`} alt="" loading="eager" decoding="async" /></div>
-            <div className="landing-showcase-copy" aria-live="polite" aria-atomic="true"><span className="landing-showcase-count">{String(activeShowcase + 1).padStart(2, '0')} / {String(showcaseItems.length).padStart(2, '0')}</span><div className="landing-showcase-icon">{showcaseItems[activeShowcase].icon}</div><h3 className="tamil-text">{t(showcaseItems[activeShowcase].title)}</h3><p className="tamil-text text-muted">{t(showcaseItems[activeShowcase].description)}</p><div className="landing-showcase-controls"><button type="button" aria-label={t('ui.landing_showcase_previous')} onClick={() => setActiveShowcase((activeShowcase + showcaseItems.length - 1) % showcaseItems.length)}><LandingIcon name="arrow" size={18} /></button><button type="button" aria-label={t('ui.landing_showcase_next')} onClick={() => setActiveShowcase((activeShowcase + 1) % showcaseItems.length)}><LandingIcon name="arrow" size={18} /></button><div className="landing-showcase-dots" role="tablist" aria-label={t('ui.landing_showcase_title')}>{showcaseItems.map((item, index) => <button key={item.title} type="button" role="tab" aria-selected={activeShowcase === index} aria-label={`${index + 1} / ${showcaseItems.length}`} onClick={() => setActiveShowcase(index)} />)}</div></div></div>
+          <div className="fp-faq-list" data-reveal="up" style={{ '--d': '100ms' }}>
+            {FAQ_ITEMS.map(([q, a], idx) => {
+              const isOpen = openFaq === idx;
+              const panelId = `fp-faq-panel-${idx}`;
+              const triggerId = `fp-faq-trigger-${idx}`;
+              return (
+                <div key={triggerId} className={`fp-faq-item${isOpen ? ' is-open' : ''}`}>
+                  <button
+                    id={triggerId}
+                    type="button"
+                    className="fp-faq-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  >
+                    <span className="fp-faq-q tamil-text">{t(q)}</span>
+                    <span className="fp-faq-icon" aria-hidden="true"><ChevronDown size={18} /></span>
+                  </button>
+                  <div id={panelId} role="region" aria-labelledby={triggerId} className="fp-faq-panel" aria-hidden={!isOpen}>
+                    <div className="fp-faq-panel-inner">
+                      <p className="fp-faq-a tamil-text">{t(a)}</p>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
-      <section className="public-landing-journey" aria-labelledby="landing-journey-title">
-        <div className="public-wrap landing-journey-inner">
-          <div><p className="public-eyebrow">{t('ui.landing_section_04')}</p><h2 id="landing-journey-title" className="tamil-text">{t('ui.landing_journey_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_journey_desc')}</p></div>
-          <div className="landing-journey-grid">{journeySteps.map((step) => <article key={step.n} className="landing-journey-card"><span className="landing-journey-num">{step.n}</span><span className="landing-journey-ic">{step.icon}</span><h3 className="tamil-text">{step.label}</h3></article>)}</div>
+
+      {/* ========================= CONTACT / CLOSING CTA ========================= */}
+      <section className="fp-cta" id="contact" aria-labelledby="fp-cta-title">
+        <div className="fp-cta-bg" aria-hidden="true"><span className="fp-cta-orb fp-cta-orb-a" /><span className="fp-cta-orb fp-cta-orb-b" /></div>
+        <div className="fp-container fp-cta-inner" data-reveal="up">
+          <p className="fp-eyebrow fp-eyebrow--light">{t('ui.lp_contact_eyebrow')}</p>
+          <h2 id="fp-cta-title" className="fp-cta-title">
+            <span className="fp-serif-line">{t('ui.lp_contact_title_1')}</span>
+            <span className="fp-cta-title-sans">{t('ui.lp_contact_title_em')}</span>
+          </h2>
+          <p className="fp-cta-sub tamil-text">{t('ui.lp_contact_sub')}</p>
+          <div className="fp-cta-actions">
+            <button type="button" className="fp-btn fp-btn-light" onClick={() => navigate('/contact')}>
+              <MessageCircle size={16} aria-hidden="true" />{t('ui.lp_contact_call')}
+            </button>
+            <button type="button" className="fp-btn fp-btn-ghost-light" onClick={goLogin}>
+              {t('ui.get_started')}<ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+          {(contactPhone || contactEmail || contactAddress) && (
+            <ul className="fp-cta-facts">
+              {contactPhone && <li><a href={COMPANY.phoneHref || undefined}>{contactPhone}</a></li>}
+              {contactEmail && <li><a href={`mailto:${contactEmail}`}>{contactEmail}</a></li>}
+              {contactAddress && <li>{contactAddress}</li>}
+            </ul>
+          )}
         </div>
-      </section>
-      <section className="public-landing-trust" aria-labelledby="landing-trust-title"><div className="public-wrap landing-trust-inner"><div><p className="public-eyebrow">{t('ui.landing_section_05')}</p><h2 id="landing-trust-title" className="tamil-text">{t('ui.landing_trust_title')}</h2><ul className="landing-trust-list">{['ui.landing_trust_1', 'ui.landing_trust_2', 'ui.landing_trust_3', 'ui.landing_trust_4'].map((key) => <li key={key}><LandingIcon name="shield" size={17} />{t(key)}</li>)}</ul></div><aside className="landing-trust-panel"><span className="landing-trust-mark"><LandingIcon name="shield" size={26} /></span><h3 className="tamil-text">{t('ui.landing_trust_panel_title')}</h3><p className="tamil-text">{t('ui.landing_trust_panel_desc')}</p><div><span>{t('ui.feature_role_title')}</span><span>{t('ui.feature_kyc_title')}</span><span>{t('ui.feature_bilingual_title')}</span></div></aside></div></section>
-      <section className="public-wrap public-landing-section landing-pricing" id="landing-pricing" aria-labelledby="landing-pricing-title"><div className="public-section-heading"><p className="public-eyebrow">{t('ui.landing_section_06')}</p><h2 id="landing-pricing-title" className="tamil-text">{t('ui.landing_pricing_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_pricing_desc')}</p></div><div className="landing-plan-grid">{plans.map((plan, index) => <article key={plan.title} className={`landing-plan-card${index === 1 ? ' landing-plan-card--featured' : ''}`}><span className="landing-plan-kicker">{t('ui.landing_configuration')}</span><h3 className="tamil-text">{t(plan.title)}</h3><p className="tamil-text text-muted">{t(plan.text)}</p><ul>{plan.features.map((feature) => <li key={feature}><span>✓</span>{t(feature)}</li>)}</ul><button type="button" className={`btn ${index === 1 ? 'btn-primary' : 'btn-secondary'}`} onClick={() => navigate('/contact')}>{t('ui.footer_contact')} <LandingIcon name="arrow" size={16} /></button></article>)}</div></section>
-      <section className="public-landing-calculator" id="calculator" aria-label={t('ui.calc_title')}>
-        <div className="public-wrap"><p className="public-eyebrow">{t('ui.calc_title')}</p></div>
-        <CalculatorPage lang={lang} />
-      </section>
-      <section className="public-landing-faq" id="faq" aria-label={t('ui.faq_title')}>
-        <FaqPage lang={lang} />
-      </section>
-      <section className="public-wrap public-landing-cta">
-        <div><p className="public-eyebrow">{t('ui.get_started')}</p><h2 className="tamil-text">{t('ui.landing_cta_title')}</h2><p className="tamil-text text-muted">{t('ui.landing_cta_desc')}</p></div>
-        <div className="public-hero-actions"><button type="button" className="btn btn-primary" onClick={() => navigate('/contact')}><LandingIcon name="message" size={16} />{t('ui.footer_contact')}</button><button type="button" className="btn btn-secondary" onClick={() => navigate('/staff/login')}><LandingIcon name="briefcase" size={16} />{t('ui.home_staff_login_cta')}</button></div>
+        <div className="fp-cta-wordmark" aria-hidden="true">FinancePro</div>
       </section>
     </div>
+    </MotionConfig>
   );
 }
+
 
 export function CalculatorPage({ lang }) {
   const t = (key) => trText(lang, key);

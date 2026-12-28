@@ -37,7 +37,7 @@ import {
   Inbox,
   Search as SearchSolidIcon,
 } from './components/icons';
-import { Bell as BellIcon, Search as SearchIcon, ArrowLeft as ArrowLeftIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
+import { Bell as BellIcon, Search as SearchIcon, MoreHorizontal, ChevronLeft as ChevronLeftIcon } from 'lucide-react';
 import { formatBadgeCount, getBottomNavSlots, groupMoreItems } from './lib/mobileNav';
 import { apiFetch } from './api/client';
 import { translations, trText, trFormat, isTamil, BRAND } from './i18n/translations';
@@ -1003,7 +1003,12 @@ export default function App() {
             navigate('/customer/login');
           }}
         />
-        <FinanceProChatbot role="customer" lang={lang} authToken={borrowerSession.token} />
+        <FinanceProChatbot
+          role="customer"
+          lang={lang}
+          authToken={borrowerSession.token}
+          userName={borrowerSession?.borrower?.full_name || borrowerSession?.user?.full_name || ''}
+        />
       </>
     );
   }
@@ -1024,7 +1029,12 @@ export default function App() {
             localStorage.removeItem('financepro_customer_session');
           }}
         />
-        <FinanceProChatbot role="customer" lang={lang} authToken={customerSession.token} />
+        <FinanceProChatbot
+          role="customer"
+          lang={lang}
+          authToken={customerSession.token}
+          userName={customerSession?.customer?.full_name || customerSession?.user?.full_name || ''}
+        />
       </>
     );
   }
@@ -1321,27 +1331,14 @@ export default function App() {
         ) : (
           <>
         <div className="topbar-left">
-          {loanDetailMobile && activeTab === 'loans' ? (
-            <div className="mobile-header-back">
-              <button
-                type="button"
-                aria-label={trText(lang, 'ui.back')}
-                onClick={() => setLoanDetailMobile(false)}
-              >
-                <ArrowLeftIcon size={20} />
-              </button>
-              <span className="mobile-header-back-title tamil-text">{activeNavLabel}</span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="topbar-brand-btn"
-              onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
-              aria-label={trText(lang, 'ui.dashboard')}
-            >
-              <FinanceProLogo variant={topbarScrolled ? 'icon' : 'full'} size={topbarScrolled ? 28 : 32} />
-            </button>
-          )}
+          <button
+            type="button"
+            className="topbar-brand-btn"
+            onClick={() => setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard')}
+            aria-label={trText(lang, 'ui.dashboard')}
+          >
+            <FinanceProLogo variant={topbarScrolled ? 'icon' : 'full'} size={topbarScrolled ? 28 : 32} />
+          </button>
           {effectiveRole !== 'customer' && (
             <GlobalSearch
               lang={lang}
@@ -2257,6 +2254,7 @@ export default function App() {
       <FinanceProChatbot
         role={['business_owner', 'super_admin', 'platform_super_admin'].includes(user?.role) ? 'owner' : 'staff'}
         lang={lang}
+        userName={user?.name || ''}
       />
     </div>
     </>
