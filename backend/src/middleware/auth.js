@@ -155,57 +155,6 @@ export function signToken(user) {
   );
 }
 
-export function signCustomerToken(account) {
-  return jwt.sign(
-    {
-      tokenType: 'customer',
-      accountId: account.id,
-      customerId: account.customer_id,
-      organizationId: account.organization_id,
-      mustChangePassword: Boolean(account.must_change_password),
-    },
-    JWT_SECRET,
-    { algorithm: 'HS256', expiresIn: JWT_EXPIRES_IN }
-  );
-}
-
-export async function requireCustomerAuth(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) {
-    return res.status(401).json({ error: 'Customer authentication required' });
-  }
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
-    if (decoded.tokenType !== 'customer') {
-      return res.status(403).json({ error: 'Only customer portal tokens are permitted here' });
-    }
-    const { rows } = await query(
-      `SELECT id, organization_id, customer_id, login_phone, must_change_password, is_active
-       FROM customer_portal_accounts
-       WHERE id = $1 AND customer_id = $2 AND organization_id = $3`,
-      [decoded.accountId, decoded.customerId, decoded.organizationId]
-    );
-    const account = rows[0];
-    if (!account) {
-      return res.status(401).json({ error: 'Customer portal account not found' });
-    }
-    if (account.is_active === false) {
-      return res.status(403).json({ error: 'Portal access is disabled. Contact your branch.' });
-    }
-    req.customerAuth = {
-      accountId: account.id,
-      customerId: account.customer_id,
-      organizationId: account.organization_id,
-      loginPhone: account.login_phone,
-      mustChangePassword: Boolean(account.must_change_password),
-    };
-    next();
-  } catch {
-    return res.status(403).json({ error: 'Invalid or expired customer token' });
-  }
-}
-
 export function signGlobalCustomerToken(account) {
   return jwt.sign(
     {
@@ -229,7 +178,7 @@ export async function requireGlobalCustomerAuth(req, res, next) {
       return res.status(403).json({ error: 'Only global borrower tokens are permitted here' });
     }
     const { rows } = await query(
-      `SELECT id, full_name, phone, email, city, area, pincode, is_active
+      `SELECT id, full_name, phone, email, city, area, pincode, is_active, must_change_password
        FROM customer_accounts
        WHERE id = $1 AND is_active = true`,
       [decoded.borrowerAccountId]
@@ -242,10 +191,11 @@ export async function requireGlobalCustomerAuth(req, res, next) {
       id: account.id,
       full_name: account.full_name,
       phone: account.phone,
-      email: account.email,
+      email: account.email ?? null,
       city: account.city,
       area: account.area,
       pincode: account.pincode,
+      must_change_password: Boolean(account.must_change_password),
     };
     next();
   } catch {

@@ -9,14 +9,17 @@ import { useReducedMotion as useMotionReducedMotion } from 'motion/react';
  * (plus SVG pathLength for charts) are animated.
  */
 export const DUR = {
-  fast: 0.12,
-  base: 0.17,
-  slow: 0.24,
+  fast: 0.14,
+  base: 0.24,
+  slow: 0.5,
+  chart: 0.75,
+  bar: 0.8,
 };
 
 export const EASE = {
   standard: [0.4, 0, 0.2, 1],
-  out: [0.16, 1, 0.3, 1],
+  out: [0.22, 1, 0.36, 1],
+  calm: [0.22, 1, 0.36, 1],
 };
 
 export const SPRING = {
@@ -29,9 +32,9 @@ export const SPRING = {
 
 export const TWEEN = {
   fast: { duration: DUR.fast, ease: EASE.standard },
-  base: { duration: DUR.base, ease: EASE.standard },
-  out: { duration: DUR.slow, ease: EASE.out },
-  popover: { duration: DUR.fast, ease: EASE.out },
+  base: { duration: DUR.base, ease: EASE.calm },
+  out: { duration: DUR.slow, ease: EASE.calm },
+  popover: { duration: 0.26, ease: EASE.calm },
 };
 
 /** Wrapper around Motion's reduced-motion hook (prefers-reduced-motion). */
@@ -50,13 +53,13 @@ export const staggerContainer = (reduced) => ({
   show: {
     transition: reduced
       ? {}
-      : { staggerChildren: 0.045, delayChildren: 0.02 },
+      : { staggerChildren: 0.08, delayChildren: 0.03 },
   },
 });
 
 export const staggerItem = (reduced) => ({
-  hidden: reduced ? { opacity: 1 } : { opacity: 0, y: 8 },
+  hidden: reduced ? { opacity: 1 } : { opacity: 0, y: 12 },
   show: reduced
     ? { opacity: 1 }
-    : { opacity: 1, y: 0, transition: { ...TWEEN.out } },
+    : { opacity: 1, y: 0, transition: { duration: DUR.slow, ease: EASE.calm } },
 });

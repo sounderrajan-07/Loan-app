@@ -6,7 +6,6 @@ import { buildCorsOptions, CORS_ALLOWED_METHODS, CORS_ALLOWED_HEADERS } from './
 import authRoutes from './routes/auth.js';
 import usersRoutes from './routes/users.js';
 import organizationsRoutes from './routes/organizations.js';
-import customerPortalRoutes from './routes/customerPortal.js';
 import borrowerAuthRoutes from './routes/borrowerAuth.js';
 import marketplaceCustomerRoutes from './routes/marketplaceCustomer.js';
 import lenderDirectoryRoutes from './routes/lenderDirectory.js';
@@ -96,7 +95,6 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api', organizationsRoutes);
-app.use('/api', customerPortalRoutes);
 app.use('/api/borrower-auth', borrowerAuthRoutes);
 app.use('/api/borrower-portal', marketplaceCustomerRoutes);
 app.use('/api/lender-directory', lenderDirectoryRoutes);

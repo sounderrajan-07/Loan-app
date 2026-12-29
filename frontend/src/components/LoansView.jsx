@@ -8,7 +8,7 @@ import {
   MessageSquare,
   FileSpreadsheet,
   Inbox,
-  ArrowLeft,
+  ChevronLeft,
   ChevronDown,
   Lock,
   X,
@@ -27,6 +27,7 @@ import ReminderDraftModal from './ai/ReminderDraftModal';
 import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
 import { aiApi } from '../services/aiApi';
 import { cleanAiText } from './ai/aiFormat';
+import VoiceInputBar from './VoiceInput';
 
 const PAGE_SIZE = 8;
 
@@ -298,7 +299,7 @@ export default function LoansView({
   );
 
   return (
-    <div className="stack stack-gap-4 loans-view-shell">
+    <div className="stack stack-gap-4 loans-view-shell fp-anim-fade-up">
       {/* Adaptive header: large collapsing title + sticky status tabs.
           Search stays in the global topbar (no inline pill here). */}
       <ScreenHeader
@@ -380,7 +381,7 @@ export default function LoansView({
             aria-label={trText(lang, 'ui.back_to_loans')}
             title={trText(lang, 'ui.back_to_loans')}
           >
-            <ArrowLeft size={18} aria-hidden="true" />
+            <ChevronLeft size={24} aria-hidden="true" />
           </Button>
 
           {loading || detailLoading ? (
@@ -615,10 +616,7 @@ export default function LoansView({
               );
               return (
                 <>
-                  <div className="modal-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
-                    <Button type="button" className="btn btn-secondary btn-sm btn-icon" onClick={() => setEditLoanModal(null)} aria-label={trText(lang, 'ui.back')}>
-                      <ArrowLeft size={16} aria-hidden="true" />
-                    </Button>
+                  <div className="modal-header" style={{ justifyContent: 'flex-start' }}>
                     <div>
                       <h2 className="modal-title tamil-text">
                         {isLocked
@@ -696,6 +694,19 @@ export default function LoansView({
                           className="input"
                           value={editLoanForm.notes}
                           onChange={(e) => setEditLoanForm({ ...editLoanForm, notes: e.target.value })}
+                        />
+                        <VoiceInputBar
+                          lang={lang}
+                          mode="confirm"
+                          enableAudioPlayback
+                          compact
+                          className="mt-2"
+                          onConfirm={(text) =>
+                            setEditLoanForm((prev) => ({
+                              ...prev,
+                              notes: prev.notes ? `${prev.notes.trim()} ${text}` : text,
+                            }))
+                          }
                         />
                       </div>
                     </div>

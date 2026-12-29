@@ -128,7 +128,7 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
   const cashPayments = data?.cash_payments || [];
 
   return (
-    <div className="grid-12">
+    <div className="grid-12 fp-anim-fade-up">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.cashbook}</h1>
       </div>
@@ -213,7 +213,6 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
             <Wallet size={16} style={{ color: 'var(--primary)' }} />
             <span className="cell-strong">{ct.handoversTitle}</span>
           </div>
-          <span className="pill-meta">{handovers.length}</span>
         </div>
 
         <div className="table-wrap desktop-only">
@@ -369,7 +368,6 @@ export default function CashbookView({ lang, refreshKey, onDataChanged, openHand
       <Card className="shadow-none col-12 card card-flush">
         <div className="table-toolbar">
           <span className="cell-strong">{ct.cashPaymentsTitle}</span>
-          <span className="pill-meta">{cashPayments.length}</span>
         </div>
 
         <div className="table-wrap desktop-only">

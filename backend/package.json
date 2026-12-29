@@ -12,6 +12,8 @@
     "migrate": "node src/db/migrate.js",
     "db:seed": "node scripts/seed_demo_roles.js",
     "db:seed:fresh": "node scripts/seedFreshData.js",
+    "seed:demo": "node scripts/seedDemo.js",
+    "db:truncate-demo": "node scripts/truncateDemo.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

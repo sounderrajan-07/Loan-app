@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { useReducedMotion } from '@/lib/motion';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 import OcrUploadButton from './ai/OcrUploadButton';
+import VoiceInputBar from './VoiceInput';
 import VoiceLogButton from './ai/VoiceLogButton';
 
 function newUuid() {
@@ -333,6 +334,16 @@ export default function RecordPaymentModal({ preselectedLoanId, onClose, onRecor
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={pt.notesPlaceholder}
+                />
+                <VoiceInputBar
+                  lang={lang}
+                  mode="confirm"
+                  compact
+                  disabled={submitting}
+                  className="mt-2"
+                  onConfirm={(text) =>
+                    setNotes((prev) => (prev ? `${prev.trim()} ${text}` : text))
+                  }
                 />
               </div>
             </div>

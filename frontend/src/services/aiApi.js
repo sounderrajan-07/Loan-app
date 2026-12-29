@@ -2,15 +2,10 @@ import { getToken, getActiveManagedOrg, buildApiUrl } from '../api/client';
 
 function getCustomerPortalToken() {
   try {
-    const raw = localStorage.getItem('financepro_customer_session');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed?.token) return parsed.token;
-    }
+    return localStorage.getItem('fp_borrower_token') || null;
   } catch {
-    // ignore parse error
+    return null;
   }
-  return localStorage.getItem('fp_borrower_token') || null;
 }
 
 function resolveBestToken(explicitToken) {

@@ -162,26 +162,6 @@ async function resolveIdentityFromToken(req) {
       };
     }
 
-    if (decoded.tokenType === 'customer') {
-      const { rows } = await query(
-        `SELECT id, organization_id, customer_id, is_active
-         FROM customer_portal_accounts
-         WHERE id = $1 AND customer_id = $2 AND organization_id = $3`,
-        [decoded.accountId, decoded.customerId, decoded.organizationId]
-      );
-      const acct = rows[0];
-      if (!acct || acct.is_active === false) {
-        return { role: 'public', userId: null, organizationId: null, customerId: null, auth: null };
-      }
-      return {
-        role: 'customer',
-        userId: null,
-        organizationId: acct.organization_id,
-        customerId: acct.customer_id,
-        auth: null,
-      };
-    }
-
     if (decoded.tokenType === 'global_customer') {
       const { rows } = await query(
         `SELECT id, full_name, is_active FROM customer_accounts WHERE id = $1 AND is_active = true`,

@@ -1,8 +1,9 @@
 const DEFAULT_BASE_URL = 'https://integrate.api.nvidia.com/v1';
 const DEFAULT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+const DEFAULT_GEMINI_TEXT_MODEL = 'gemini-3.5-flash-lite';
 const DEFAULT_GEMINI_OCR_MODEL = 'gemini-3.5-flash-lite';
-const RETRYABLE_UPSTREAM_STATUSES = new Set([429, 500, 502, 503, 504]);
+const RETRYABLE_UPSTREAM_STATUSES = new Set([401, 403, 404, 429, 500, 502, 503, 504]);
 const ALLOWED_OCR_PROVIDERS = new Set(['auto', 'nvidia', 'gemini']);
 
 export const ALLOWED_REASONING_EFFORTS = new Set(['none', 'low', 'high']);
@@ -52,6 +53,7 @@ export function getAiConfig() {
     apiKey: process.env.NVIDIA_API_KEY || '',
     ocrProvider: ALLOWED_OCR_PROVIDERS.has(rawProvider) ? rawProvider : 'auto',
     geminiBaseUrl: (process.env.GEMINI_BASE_URL || DEFAULT_GEMINI_BASE_URL).replace(/\/+$/, ''),
+    geminiTextModel: process.env.GEMINI_TEXT_MODEL || process.env.GEMINI_OCR_MODEL || DEFAULT_GEMINI_TEXT_MODEL,
     geminiModel: process.env.GEMINI_OCR_MODEL || DEFAULT_GEMINI_OCR_MODEL,
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     requestTimeoutMs: Number(process.env.AI_REQUEST_TIMEOUT_MS || 30000),
@@ -63,7 +65,128 @@ export function getAiConfig() {
   };
 }
 
-export async function callNemotron({
+function hasImageContent(userMessages = []) {
+  return Array.isArray(userMessages) && userMessages.some(
+    (m) => Array.isArray(m?.content) && m.content.some((part) => part?.type === 'image_url')
+  );
+}
+
+function extractMessageText(content) {
+  if (typeof content === 'string') return content.trim();
+  if (Array.isArray(content)) {
+    return content
+      .filter((p) => p && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('\n')
+      .trim();
+  }
+  return '';
+}
+
+function mapMessagesToGeminiContents(userMessages = []) {
+  const contents = [];
+  for (const msg of Array.isArray(userMessages) ? userMessages : []) {
+    if (!msg) continue;
+    const role = msg.role === 'assistant' || msg.role === 'model' ? 'model' : 'user';
+    const text = extractMessageText(msg.content);
+    if (!text) continue;
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts.push({ text });
+    } else {
+      contents.push({ role, parts: [{ text }] });
+    }
+  }
+  return contents;
+}
+
+function shouldFallbackProvider(err) {
+  if (!err) return false;
+  if (err.code === 'AI_NOT_CONFIGURED' || err.code === 'AI_TIMEOUT') return true;
+  if (err.code === 'AI_UPSTREAM_ERROR') {
+    return RETRYABLE_UPSTREAM_STATUSES.has(Number(err.status));
+  }
+  // Network / fetch TypeError or other upstream failure
+  return err.name === 'TypeError' || !err.code;
+}
+
+async function callGeminiText({
+  systemPrompt,
+  userMessages,
+  maxTokens = 900,
+  jsonMode = false,
+  timeoutMs = null,
+}) {
+  const cfg = getAiConfig();
+  if (!cfg.geminiApiKey) {
+    const err = new Error('GEMINI_API_KEY is not configured');
+    err.code = 'AI_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const contents = mapMessagesToGeminiContents(userMessages);
+  if (!contents.length) return '';
+
+  const effectiveTimeout = Number(timeoutMs || cfg.requestTimeoutMs);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), effectiveTimeout);
+
+  try {
+    const body = {
+      contents,
+      generationConfig: {
+        temperature: jsonMode ? 0.2 : 0.6,
+        maxOutputTokens: Math.max(Number(maxTokens || 900), 1024),
+        ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+      },
+    };
+    if (systemPrompt) {
+      body.systemInstruction = {
+        parts: [{ text: String(systemPrompt) }],
+      };
+    }
+
+    const url = `${cfg.geminiBaseUrl}/models/${encodeURIComponent(cfg.geminiTextModel)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'x-goog-api-key': cfg.geminiApiKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      const err = new Error(`Gemini error ${res.status}: ${errText.slice(0, 200)}`);
+      err.code = 'AI_UPSTREAM_ERROR';
+      err.status = res.status;
+      throw err;
+    }
+
+    const data = await res.json();
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const text = Array.isArray(parts)
+      ? parts
+          .filter((p) => p && !p.thought && typeof p.text === 'string')
+          .map((p) => p.text)
+          .join('')
+      : '';
+    return stripReasoningBlocks(text);
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error('Gemini request timed out');
+      timeoutErr.code = 'AI_TIMEOUT';
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callNvidiaChat({
   systemPrompt,
   userMessages,
   reasoningEffort = 'low',
@@ -151,6 +274,65 @@ export async function callNemotron({
   }
 
   return '';
+}
+
+/**
+ * Primary text/chat entrypoint (signature preserved for all aiRoutes.js callers).
+ * Uses Google Gemini as primary provider and automatically falls back to NVIDIA NIM
+ * if Gemini fails and NVIDIA_API_KEY is configured.
+ */
+export async function callNemotron({
+  systemPrompt,
+  userMessages,
+  reasoningEffort = 'low',
+  maxTokens = 900,
+  jsonMode = false,
+  timeoutMs = null,
+  retryOnEmpty = true,
+}) {
+  // Multimodal image payloads are routed directly to NVIDIA (vision fallback handled in callNemotronVision).
+  if (hasImageContent(userMessages)) {
+    return callNvidiaChat({
+      systemPrompt,
+      userMessages,
+      reasoningEffort,
+      maxTokens,
+      jsonMode,
+      timeoutMs,
+      retryOnEmpty,
+    });
+  }
+
+  const cfg = getAiConfig();
+  try {
+    return await callGeminiText({
+      systemPrompt,
+      userMessages,
+      maxTokens,
+      jsonMode,
+      timeoutMs,
+    });
+  } catch (err) {
+    if (cfg.apiKey && shouldFallbackProvider(err)) {
+      console.warn('[AI TEXT FALLBACK]', {
+        from: 'gemini',
+        to: 'nvidia',
+        model: cfg.model,
+        reasonCode: err?.code || 'AI_ERROR',
+        status: err?.status ?? null,
+      });
+      return callNvidiaChat({
+        systemPrompt,
+        userMessages,
+        reasoningEffort,
+        maxTokens,
+        jsonMode,
+        timeoutMs,
+        retryOnEmpty,
+      });
+    }
+    throw err;
+  }
 }
 
 export async function callGeminiVision({
@@ -274,39 +456,80 @@ export async function callNemotronVision({
     });
   }
 
+  if (cfg.ocrProvider === 'nvidia') {
+    try {
+      return await callNvidiaChat({
+        systemPrompt,
+        reasoningEffort: 'low',
+        maxTokens,
+        jsonMode: true,
+        timeoutMs: cfg.ocrTimeoutMs,
+        userMessages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: instructionText },
+              { type: 'image_url', image_url: { url: dataUrl } },
+            ],
+          },
+        ],
+      });
+    } catch (err) {
+      if (cfg.geminiApiKey && shouldFallbackToGemini(err)) {
+        console.warn('[AI OCR FALLBACK]', {
+          from: 'nvidia',
+          to: 'gemini',
+          model: cfg.geminiModel,
+          reasonCode: err?.code || 'AI_ERROR',
+          status: err?.status ?? null,
+        });
+        return callGeminiVision({
+          systemPrompt,
+          instructionText,
+          imageBase64: rawBase64,
+          mimeType: safeMime,
+          maxTokens,
+          timeoutMs: cfg.ocrTimeoutMs,
+        });
+      }
+      throw err;
+    }
+  }
+
+  // Default 'auto': Gemini Vision primary, NVIDIA NIM Vision fallback
   try {
-    return await callNemotron({
+    return await callGeminiVision({
       systemPrompt,
-      reasoningEffort: 'low',
+      instructionText,
+      imageBase64: rawBase64,
+      mimeType: safeMime,
       maxTokens,
-      jsonMode: true,
       timeoutMs: cfg.ocrTimeoutMs,
-      userMessages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'text', text: instructionText },
-            { type: 'image_url', image_url: { url: dataUrl } },
-          ],
-        },
-      ],
     });
   } catch (err) {
-    if (cfg.ocrProvider === 'auto' && cfg.geminiApiKey && shouldFallbackToGemini(err)) {
+    if (cfg.apiKey && shouldFallbackProvider(err)) {
       console.warn('[AI OCR FALLBACK]', {
-        from: 'nvidia',
-        to: 'gemini',
-        model: cfg.geminiModel,
+        from: 'gemini',
+        to: 'nvidia',
+        model: cfg.model,
         reasonCode: err?.code || 'AI_ERROR',
         status: err?.status ?? null,
       });
-      return callGeminiVision({
+      return callNvidiaChat({
         systemPrompt,
-        instructionText,
-        imageBase64: rawBase64,
-        mimeType: safeMime,
+        reasoningEffort: 'low',
         maxTokens,
+        jsonMode: true,
         timeoutMs: cfg.ocrTimeoutMs,
+        userMessages: [
+          {
+            role: 'user',
+            content: [
+              { type: 'text', text: instructionText },
+              { type: 'image_url', image_url: { url: dataUrl } },
+            ],
+          },
+        ],
       });
     }
     throw err;

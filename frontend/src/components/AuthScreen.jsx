@@ -10,7 +10,6 @@ import RupeeScattering from './RupeeScattering';
 
 export default function AuthScreen({
   onAuthenticated,
-  onCustomerAuthenticated,
   onBorrowerAuthenticated,
   lang,
   setLang,

@@ -11,7 +11,7 @@ import app from '../src/index.js';
 import { initDatabase, seedOrganizationRoles, getDbEngine } from '../src/db/index.js';
 import { rollbackMigration } from '../src/db/migrate.js';
 import { loadAuthContext } from '../src/middleware/authz.js';
-import { signToken, signCustomerToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken } from '../src/middleware/auth.js';
 import { stripReasoningBlocks, parseModelJson, callNemotronVision } from '../src/services/nvidiaAi.js';
 import {
   sanitizeUserText,
@@ -186,8 +186,11 @@ test('Integration: RBAC, cross-customer isolation, owner-only audit, and gracefu
   );
   const custAId = custARes.rows[0].id;
   const acctARes = await pool.query(
-    `INSERT INTO customer_portal_accounts (organization_id, customer_id, login_phone, password_hash, is_active) VALUES ($1, $2, '9876500001', 'hash', TRUE) RETURNING *`,
-    [orgAId, custAId]
+    `INSERT INTO customer_accounts (full_name, phone, password_hash, is_active) VALUES ('Cust A', '9876500001', 'hash', TRUE) RETURNING *`
+  );
+  await pool.query(
+    `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id) VALUES ($1, $2, $3)`,
+    [acctARes.rows[0].id, orgAId, custAId]
   );
 
   const custBRes = await pool.query(
@@ -204,7 +207,7 @@ test('Integration: RBAC, cross-customer isolation, owner-only audit, and gracefu
 
   const staffToken = signToken(staffA);
   const ownerToken = signToken(ownerA);
-  const custAToken = signCustomerToken(acctARes.rows[0]);
+  const custAToken = signGlobalCustomerToken(acctARes.rows[0]);
 
   // Auditor in Org A
   const auditorRes = await pool.query(
@@ -345,22 +348,32 @@ test('Integration: RBAC, cross-customer isolation, owner-only audit, and gracefu
     });
     assert.equal(custBrief.status, 403);
 
-    // 7. Missing NVIDIA_API_KEY degrades gracefully to 503 AI_TEMPORARILY_UNAVAILABLE
-    const unavail = await request(server, {
-      method: 'POST',
-      path: '/api/ai/chat',
-      body: { message: 'How is EMI calculated?', lang: 'en' },
-    });
-    assert.equal(unavail.status, 503);
-    assert.equal(unavail.body.ok, false);
-    assert.equal(unavail.body.code, 'AI_TEMPORARILY_UNAVAILABLE');
+    // 7. Missing AI API keys degrade gracefully to 503 AI_TEMPORARILY_UNAVAILABLE
+    const savedGeminiKey = process.env.GEMINI_API_KEY;
+    const savedNvidiaKey = process.env.NVIDIA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.NVIDIA_API_KEY;
+    let ownerAudit;
+    try {
+      const unavail = await request(server, {
+        method: 'POST',
+        path: '/api/ai/chat',
+        body: { message: 'How is EMI calculated?', lang: 'en' },
+      });
+      assert.equal(unavail.status, 503);
+      assert.equal(unavail.body.ok, false);
+      assert.equal(unavail.body.code, 'AI_TEMPORARILY_UNAVAILABLE');
 
-    // 8. Owner calling /audit-anomalies reaches AI layer (503 when key removed, NOT 403)
-    const ownerAudit = await request(server, {
-      method: 'GET',
-      path: '/api/ai/audit-anomalies?days=7',
-      headers: { Authorization: `Bearer ${ownerToken}` },
-    });
+      // 8. Owner calling /audit-anomalies reaches AI layer (503 when key removed, NOT 403)
+      ownerAudit = await request(server, {
+        method: 'GET',
+        path: '/api/ai/audit-anomalies?days=7',
+        headers: { Authorization: `Bearer ${ownerToken}` },
+      });
+    } finally {
+      if (savedGeminiKey !== undefined) process.env.GEMINI_API_KEY = savedGeminiKey;
+      if (savedNvidiaKey !== undefined) process.env.NVIDIA_API_KEY = savedNvidiaKey;
+    }
     assert.equal(ownerAudit.status, 503);
 
     // 9. Owner B anomalies do NOT include Org A backdated payment
@@ -391,11 +404,21 @@ test('Integration: RBAC, cross-customer isolation, owner-only audit, and gracefu
       body: { message: '   ', lang: 'en' },
     });
     assert.equal(triageBad.status, 400);
-    const triage503 = await request(server, {
-      method: 'POST',
-      path: '/api/ai/support-triage',
-      body: { message: 'My UPI payment UTR12345 is missing', lang: 'en' },
-    });
+    const savedGeminiForTriage = process.env.GEMINI_API_KEY;
+    const savedNvidiaForTriage = process.env.NVIDIA_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.NVIDIA_API_KEY;
+    let triage503;
+    try {
+      triage503 = await request(server, {
+        method: 'POST',
+        path: '/api/ai/support-triage',
+        body: { message: 'My UPI payment UTR12345 is missing', lang: 'en' },
+      });
+    } finally {
+      if (savedGeminiForTriage !== undefined) process.env.GEMINI_API_KEY = savedGeminiForTriage;
+      if (savedNvidiaForTriage !== undefined) process.env.NVIDIA_API_KEY = savedNvidiaForTriage;
+    }
     assert.equal(triage503.status, 503);
     assert.equal(triage503.body.code, 'AI_TEMPORARILY_UNAVAILABLE');
 
@@ -459,7 +482,7 @@ test('Unit: callNemotronVision routes and falls back cleanly to Gemini', async (
     process.env.GEMINI_API_KEY = 'gm-test-key';
     process.env.GEMINI_OCR_MODEL = 'gemini-3.5-flash-lite';
 
-    // 1. auto mode falls back to Gemini on NVIDIA 503 and sends x-goog-api-key + inlineData
+    // 1. auto mode calls Gemini primary directly (sends x-goog-api-key + inlineData)
     process.env.OCR_PROVIDER = 'auto';
     globalThis.fetch = async (url, init) => {
       calls.push({ url: String(url), headers: init?.headers || {}, body: JSON.parse(init?.body || '{}') });
@@ -489,14 +512,26 @@ test('Unit: callNemotronVision routes and falls back cleanly to Gemini', async (
       imageBase64: 'data:image/png;base64,iVBORw0KGgo=',
       mimeType: 'image/png',
     });
+    assert.equal(calls.length, 1);
+    assert.ok(calls[0].url.includes('models/gemini-3.5-flash-lite:generateContent'));
+    assert.equal(calls[0].headers['x-goog-api-key'], 'gm-test-key');
+    assert.ok(!calls[0].url.includes('gm-test-key'));
+    assert.equal(calls[0].body.contents[0].parts[1].inlineData.data, 'iVBORw0KGgo=');
+    assert.equal(calls[0].body.generationConfig.responseMimeType, 'application/json');
+    assert.deepEqual(parseModelJson(resAuto), { amount: 12500, paymentMode: 'UPI', confidence: 'high' });
+
+    // 1b. OCR_PROVIDER=nvidia falls back to Gemini on NVIDIA 503
+    calls.length = 0;
+    process.env.OCR_PROVIDER = 'nvidia';
+    await callNemotronVision({
+      systemPrompt: 'Return JSON only.',
+      instructionText: 'Extract receipt.',
+      imageBase64: 'data:image/png;base64,iVBORw0KGgo=',
+      mimeType: 'image/png',
+    });
     assert.equal(calls.length, 2);
     assert.ok(calls[0].url.includes('integrate.api.nvidia.com'));
     assert.ok(calls[1].url.includes('models/gemini-3.5-flash-lite:generateContent'));
-    assert.equal(calls[1].headers['x-goog-api-key'], 'gm-test-key');
-    assert.ok(!calls[1].url.includes('gm-test-key'));
-    assert.equal(calls[1].body.contents[0].parts[1].inlineData.data, 'iVBORw0KGgo=');
-    assert.equal(calls[1].body.generationConfig.responseMimeType, 'application/json');
-    assert.deepEqual(parseModelJson(resAuto), { amount: 12500, paymentMode: 'UPI', confidence: 'high' });
 
     // 2. OCR_PROVIDER=gemini skips NVIDIA completely
     calls.length = 0;
@@ -510,9 +545,10 @@ test('Unit: callNemotronVision routes and falls back cleanly to Gemini', async (
     assert.equal(calls.length, 1);
     assert.ok(calls[0].url.includes('generativelanguage.googleapis.com'));
 
-    // 3. OCR_PROVIDER=nvidia does NOT fall back on 503
+    // 3. OCR_PROVIDER=nvidia does NOT fall back on 503 when GEMINI_API_KEY is unset
     calls.length = 0;
     process.env.OCR_PROVIDER = 'nvidia';
+    delete process.env.GEMINI_API_KEY;
     await assert.rejects(
       () => callNemotronVision({
         systemPrompt: 'Return JSON only.',
@@ -524,9 +560,10 @@ test('Unit: callNemotronVision routes and falls back cleanly to Gemini', async (
     );
     assert.equal(calls.length, 1);
 
-    // 4. auto mode does NOT fall back on non-retryable 400 from NVIDIA
+    // 4. auto mode (Gemini primary) does NOT fall back on non-retryable 400
     calls.length = 0;
     process.env.OCR_PROVIDER = 'auto';
+    process.env.GEMINI_API_KEY = 'gm-test-key';
     globalThis.fetch = async (url) => {
       calls.push({ url: String(url) });
       return new Response('{"error":"bad request"}', { status: 400 });

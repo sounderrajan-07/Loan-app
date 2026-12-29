@@ -19,13 +19,14 @@ import {
 import { apiFetch } from '../api/client';
 import { formatINR, formatCompactINR, formatPaymentMode, translations, trText, trFormat, isTamil } from '../i18n/translations';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { INR, Money, Skeleton, SkeletonLoadingLabel, EmptyState } from './ui/primitives';
+import { INR, Money, Skeleton, SkeletonLoadingLabel, EmptyState, Stagger, StaggerItem } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { motion } from 'motion/react';
 import { PieChart, MoreHorizontal, ChevronUp, ChevronDown } from 'lucide-react';
 import { DUR, EASE, useReducedMotion } from '../lib/motion';
 import DailyBriefingCard from './ai/DailyBriefingCard';
 import OwnerAuditCard from './ai/OwnerAuditCard';
+import MobileAdminDashboard from './MobileAdminDashboard';
 
 function hourIsBefore(hour, limit) {
   return hour < limit;
@@ -218,9 +219,27 @@ export default function DashboardView({
     { label: t.status.closed, value: kpis.closed_loans, color: 'var(--text-muted)' },
   ].filter((d) => d.value > 0);
   const statusDonutTotal = statusDonut.reduce((sum, d) => sum + (Number(d.value) || 0), 0);
+  const isOwnerForMobile = ['business_owner', 'super_admin', 'platform_super_admin'].includes(roleSlug);
 
   return (
-    <div className="grid-12 kpi-grid">
+    <>
+    <div className="md:hidden">
+      <MobileAdminDashboard
+        data={data}
+        lang={lang}
+        user={user}
+        organization={organization}
+        isOwner={isOwnerForMobile}
+        collectedPct={collectedPct}
+        expectedCollections={expectedCollections}
+        weekBars={weekBars}
+        statusDonut={statusDonut}
+        statusDonutTotal={statusDonutTotal}
+        onNavigate={onNavigate}
+      />
+    </div>
+    <div className="hidden md:block">
+    <Stagger className="grid-12 kpi-grid">
       <div className="col-12 page-header">
         <div style={{ minWidth: 0 }}>
           <h1 className="tamil-text">{greetingText}</h1>
@@ -255,7 +274,7 @@ export default function DashboardView({
       </div>
 
       {/* Row 2: 4 KPI Cards Grid (never pushed down by banners or approval cards) */}
-      <div className="col-3">
+      <StaggerItem className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-hero kpi-clickable"
         role="button"
@@ -276,9 +295,9 @@ export default function DashboardView({
           <span className="whitespace-nowrap">{trText(lang, 'ui.interest_out')} {formatINR(kpis.interest_outstanding)}</span>
         </div>
       </Card>
-      </div>
+      </StaggerItem>
 
-      <div className="col-3">
+      <StaggerItem className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-collected kpi-clickable"
         role="button"
@@ -296,16 +315,22 @@ export default function DashboardView({
           </div>
         </div>
         <div className="kpi-bar-track">
-          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--money-received)' }} />
+          <motion.div
+            className="kpi-bar-fill"
+            style={{ width: `${Math.min(100, collectedPct)}%`, background: 'var(--money-received)', transformOrigin: 'left' }}
+            initial={reducedMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: DUR.bar, ease: EASE.calm }}
+          />
         </div>
         <div className="kpi-foot kpi-meta-stack">
           <span className="delta delta-up"><TrendingUp size={11} /> {collectedPct}% {trText(lang, 'ui.collected')}</span>
           <span>{kpis.closed_loans} {trText(lang, 'ui.closed')} · {kpis.active_loans} {trText(lang, 'ui.active_2')}</span>
         </div>
       </Card>
-      </div>
+      </StaggerItem>
 
-      <div className="col-3">
+      <StaggerItem className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-overdue kpi-clickable"
         role="button"
@@ -323,15 +348,21 @@ export default function DashboardView({
           </div>
         </div>
         <div className="kpi-bar-track">
-          <div className="kpi-bar-fill" style={{ width: `${Math.min(100, overduePct)}%`, background: 'var(--money-overdue)' }} />
+          <motion.div
+            className="kpi-bar-fill"
+            style={{ width: `${Math.min(100, overduePct)}%`, background: 'var(--money-overdue)', transformOrigin: 'left' }}
+            initial={reducedMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: DUR.bar, ease: EASE.calm, delay: 0.08 }}
+          />
         </div>
         <div className="kpi-foot">
           {kpis.overdue_loans} {trText(lang, 'ui.accounts')} · {kpis.overdue_installments} EMIs
         </div>
       </Card>
-      </div>
+      </StaggerItem>
 
-      <div className="col-3">
+      <StaggerItem className="col-3">
       <Card
         className="shadow-none card kpi-card kpi-standard kpi-expected kpi-clickable"
         role="button"
@@ -347,13 +378,19 @@ export default function DashboardView({
           </div>
         </div>
         <div className="kpi-bar-track">
-          <div className="kpi-bar-fill" style={{ width: '100%', background: 'var(--primary)' }} />
+          <motion.div
+            className="kpi-bar-fill"
+            style={{ width: '100%', background: 'var(--primary)', transformOrigin: 'left' }}
+            initial={reducedMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={reducedMotion ? { duration: 0 } : { duration: DUR.bar, ease: EASE.calm, delay: 0.16 }}
+          />
         </div>
         <div className="kpi-foot">
           {upcoming_dues.length} {trText(lang, 'ui.dues')} · {kpis.total_customers} {t.kpis.customers}
         </div>
       </Card>
-      </div>
+      </StaggerItem>
 
       {/* Row 3: Compact Single-Line Status & AI Strip (Below KPIs, Collapsed by Default) */}
       {(() => {
@@ -412,7 +449,7 @@ export default function DashboardView({
                     <span className="fp-ai-accordion-title tamil-text">
                       {trText(lang, 'ui.today_s_collection_route')}
                     </span>
-                    <span className={`fp-status-strip-pill tabular ${upcoming_dues.length > 0 ? 'fp-status-strip-pill--warning' : ''}`}>
+                    <span className="fp-status-strip-pill tabular">
                       {upcoming_dues.length} {trText(lang, 'ui.accounts')}
                     </span>
                   </span>
@@ -565,7 +602,7 @@ export default function DashboardView({
                 {d.isPeak && !d.isFuture && (
                   <span className="week-bar-tip tabular">{formatCompactINR(d.total)}</span>
                 )}
-                <div
+                <motion.div
                   className={d.total > 0 ? 'week-bar week-bar-solid' : d.isFuture ? 'week-bar hatched-bar' : 'week-bar week-bar-baseline'}
                   style={{
                     height: `${Math.max(8, d.heightPct)}%`,
@@ -574,7 +611,11 @@ export default function DashboardView({
                         ? 'linear-gradient(180deg, var(--accent-highlight), var(--primary-hover))'
                         : 'linear-gradient(180deg, var(--accent-highlight), var(--primary))'
                       : undefined,
+                    transformOrigin: 'bottom',
                   }}
+                  initial={reducedMotion ? false : { scaleY: 0.15, opacity: 0.35 }}
+                  animate={{ scaleY: 1, opacity: 1 }}
+                  transition={reducedMotion ? { duration: 0 } : { duration: DUR.chart, ease: EASE.calm, delay: i * 0.045 }}
                 />
               </div>
               <span className={`week-bar-day${d.isToday ? ' week-bar-day-today' : ''}`}>{d.label}</span>
@@ -778,6 +819,8 @@ export default function DashboardView({
           </>
         )}
       </Card>
+    </Stagger>
     </div>
+    </>
   );
 }

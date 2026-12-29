@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Send, Trash2, RotateCcw } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, ChevronLeft, Send, Trash2, RotateCcw } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
+import { useMediaQuery } from '../../lib/useMediaQuery';
+import { useVoiceRecorder, VoiceMicButton } from '../VoiceInput';
 
 const AI_ICON_SRC = '/images/financepro-ai-icon.png';
 
@@ -164,6 +167,7 @@ export default function FinanceProChatbot({
   authToken = null,
   userName = '',
   hasPrimaryFab = false,
+  hideMobileFab = false,
 }) {
   const userInitials = (() => {
     const parts = String(userName || '').trim().split(/\s+/).filter(Boolean);
@@ -181,11 +185,13 @@ export default function FinanceProChatbot({
   })();
   const isTa = String(lang || '').toLowerCase().startsWith('ta');
   const isStaff = role === 'staff' || role === 'owner';
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
   const [lastFailedText, setLastFailedText] = useState(null);
+  const [viewportStyle, setViewportStyle] = useState(null);
   const bodyRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -224,7 +230,65 @@ export default function FinanceProChatbot({
     return undefined;
   }, [open]);
 
+  // Mobile (<768px): lock background scroll and track visualViewport so the
+  // full-screen chat cleanly resizes when the soft keyboard opens.
+  useEffect(() => {
+    if (!open || !isMobile || typeof window === 'undefined') {
+      setViewportStyle(null);
+      return undefined;
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setViewportStyle(null);
+        return;
+      }
+      setViewportStyle({
+        height: `${Math.round(vv.height)}px`,
+        top: `${Math.round(vv.offsetTop)}px`,
+      });
+      if (bodyRef.current) {
+        bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
+      }
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+    window.addEventListener('resize', updateViewport);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      if (vv) {
+        vv.removeEventListener('resize', updateViewport);
+        vv.removeEventListener('scroll', updateViewport);
+      }
+      window.removeEventListener('resize', updateViewport);
+    };
+  }, [open, isMobile]);
+
+  const voice = useVoiceRecorder({
+    lang,
+    mode: 'auto',
+    onTranscript: (text) => {
+      if (text) setInput(text);
+    },
+  });
+
+  function handleClearVoiceAndInput() {
+    voice.clear();
+    setInput('');
+  }
+
   function handleClear() {
+    voice.cancel();
     setMessages([]);
     setLastFailedText(null);
   }
@@ -285,6 +349,9 @@ export default function FinanceProChatbot({
   }
 
   if (!open) {
+    if (hideMobileFab && isMobile) {
+      return null;
+    }
     return (
       <button
         type="button"
@@ -303,9 +370,15 @@ export default function FinanceProChatbot({
     );
   }
 
-  return (
-    <section className="fp-ai-drawer" role="dialog" aria-label="FinancePro Assistant">
-      <header className="fp-ai-drawer-head">
+  const drawer = (
+    <section
+      className="fp-ai-drawer"
+      role="dialog"
+      aria-modal={isMobile ? 'true' : undefined}
+      aria-label="FinancePro Assistant"
+      style={isMobile && viewportStyle ? viewportStyle : undefined}
+    >
+      <header className="fp-ai-drawer-head shrink-0">
         <div className="fp-ai-drawer-title">
           <button
             type="button"
@@ -314,7 +387,7 @@ export default function FinanceProChatbot({
             title={isTa ? 'பின்செல்' : 'Back'}
             aria-label={isTa ? 'பின்செல்' : 'Back'}
           >
-            <ArrowLeft size={17} />
+            {isMobile ? <ChevronLeft size={22} strokeWidth={2} aria-hidden="true" /> : <ArrowLeft size={17} />}
           </button>
           <img
             src={AI_ICON_SRC}
@@ -342,7 +415,7 @@ export default function FinanceProChatbot({
         </div>
       </header>
 
-      <div className="fp-ai-drawer-body" ref={bodyRef}>
+      <div className="fp-ai-drawer-body flex-1 overflow-y-auto min-h-0" ref={bodyRef}>
         {messages.length === 0 ? (
           <div className="fp-ai-msg-row">
             <div className="fp-ai-msg fp-ai-msg--assistant tamil-text">
@@ -404,26 +477,53 @@ export default function FinanceProChatbot({
         )}
       </div>
 
-      <footer className="fp-ai-drawer-foot">
+      <footer className="fp-ai-drawer-foot shrink-0">
+        {voice.notice && (
+          <div className="px-1 text-xs text-amber-700 dark:text-amber-300 tamil-text" aria-live="polite">
+            {voice.notice}
+          </div>
+        )}
         <form
           className="fp-ai-input-row"
           onSubmit={(e) => {
             e.preventDefault();
-            sendMessage();
+            const target = (voice.listening ? voice.consumeTranscript() || input : input).trim();
+            if (!target) return;
+            if (voice.paused) voice.consumeTranscript();
+            setInput(target);
+            sendMessage(target);
           }}
         >
-          <input
-            ref={inputRef}
-            type="text"
-            className="fp-ai-input tamil-text"
-            maxLength={1200}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={
-              isTa ? 'English, தமிழ், Tanglish-இல் கேளுங்கள்...' : 'Ask in English, Tamil, or Tanglish...'
-            }
-            aria-label="Message FinancePro Assistant"
-          />
+          <div className="fp-ai-input-pill">
+            <input
+              ref={inputRef}
+              type="text"
+              className="fp-ai-input tamil-text min-w-0 flex-1"
+              maxLength={1200}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={
+                voice.listening
+                  ? (isTa ? 'கேட்கிறேன்… பேசுங்கள்' : 'Listening… speak now')
+                  : voice.paused
+                    ? (isTa ? 'இடைநிறுத்தப்பட்டது — தொடர மைக்கைத் தட்டவும்' : 'Paused — tap mic to resume or edit')
+                    : isTa
+                      ? 'English, தமிழ், Tanglish-இல் கேளுங்கள்...'
+                      : 'Ask in English, Tamil, or Tanglish...'
+              }
+              aria-label="Message FinancePro Assistant"
+            />
+            <VoiceMicButton
+              voiceState={voice.voiceState}
+              listening={voice.listening}
+              elapsedText={voice.elapsedText}
+              showClear={Boolean(input.trim())}
+              onClear={handleClearVoiceAndInput}
+              disabled={sending}
+              lang={lang}
+              onClick={() => voice.toggle(input)}
+            />
+          </div>
           <button
             type="submit"
             className="fp-ai-send-btn"
@@ -441,4 +541,9 @@ export default function FinanceProChatbot({
       </footer>
     </section>
   );
+
+  if (isMobile && typeof document !== 'undefined') {
+    return createPortal(drawer, document.body);
+  }
+  return drawer;
 }

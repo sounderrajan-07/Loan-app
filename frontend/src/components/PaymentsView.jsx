@@ -237,7 +237,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
     : 0;
 
   return (
-    <div className="grid-12">
+    <div className="grid-12 fp-anim-fade-up">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.payments}</h1>
       </div>
@@ -280,11 +280,6 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
             />
           )}
           <div className="row row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
-            {!loadError && (
-              <span className="pill-meta">
-                {filtered.length} {pt.transactions}
-              </span>
-            )}
             {canCreatePayment && (
               <Button className="btn btn-primary desktop-only" onClick={() => onOpenRecordPayment()}>
                 <Plus size={16} strokeWidth={2} />

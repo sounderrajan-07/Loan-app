@@ -48,6 +48,11 @@ export const PUBLIC_ROUTES = new Set([
   '/faq',
 ]);
 
+export const NOTIFICATION_ROUTES = new Set([
+  '/notifications',
+  '/customer/notifications',
+]);
+
 // Legacy app URLs (pre-router bookmarks). Logged-out visits redirect to
 // the matching login with a path-only return target; logged-in visits
 // open the corresponding app tab.

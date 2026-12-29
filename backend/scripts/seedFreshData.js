@@ -95,12 +95,26 @@ async function createCustomer(pool, data) {
   return customer;
 }
 
-async function createPortalAccount(pool, { organizationId, customerId, phone, passwordHash, provisionedBy }) {
+async function createPortalAccount(pool, { organizationId, customerId, fullName, city = null, phone, passwordHash, mustChangePassword = true }) {
+  const { rows } = await pool.query(
+    `INSERT INTO customer_accounts
+     (full_name, email, phone, password_hash, city, must_change_password, is_active)
+     VALUES ($1, NULL, $2, $3, $4, $5, TRUE)
+     ON CONFLICT (phone) DO UPDATE SET
+       full_name = EXCLUDED.full_name,
+       password_hash = EXCLUDED.password_hash,
+       city = COALESCE(EXCLUDED.city, customer_accounts.city),
+       must_change_password = EXCLUDED.must_change_password,
+       is_active = TRUE,
+       updated_at = CURRENT_TIMESTAMP
+     RETURNING id`,
+    [fullName, phone, passwordHash, city, mustChangePassword]
+  );
   await pool.query(
-    `INSERT INTO customer_portal_accounts
-     (organization_id, customer_id, login_phone, password_hash, must_change_password, is_active, provisioned_by)
-     VALUES ($1, $2, $3, $4, TRUE, TRUE, $5)`,
-    [organizationId, customerId, phone, passwordHash, provisionedBy]
+    `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+     VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    [rows[0].id, organizationId, customerId]
   );
 }
 
@@ -281,7 +295,7 @@ async function run() {
       loan_term_versions,
       loan_collateral,
       loans,
-      customer_portal_accounts,
+      customer_org_links,
       customer_verifications,
       customer_relationships,
       customers,
@@ -448,9 +462,11 @@ async function run() {
       await createPortalAccount(pool, {
         organizationId: kaveri.id,
         customerId: cust.id,
+        fullName: cust.full_name,
+        city: cust.city,
         phone: c.phone,
         passwordHash: portalHash,
-        provisionedBy: kavOwner.id,
+        mustChangePassword: c.phone !== '9840112201',
       });
       portalLogins.push({ org: kaveri.name, name: cust.full_name, phone: c.phone, password: PORTAL_TEMP_PASSWORD });
     }
@@ -542,7 +558,13 @@ async function run() {
     vaiCustomers.push(cust);
     if (c.portal) {
       await createPortalAccount(pool, {
-        organizationId: vaigai.id, customerId: cust.id, phone: c.phone, passwordHash: portalHash, provisionedBy: vaiOwner.id,
+        organizationId: vaigai.id,
+        customerId: cust.id,
+        fullName: cust.full_name,
+        city: cust.city,
+        phone: c.phone,
+        passwordHash: portalHash,
+        mustChangePassword: true,
       });
       portalLogins.push({ org: vaigai.name, name: cust.full_name, phone: c.phone, password: PORTAL_TEMP_PASSWORD });
     }
@@ -648,7 +670,13 @@ async function run() {
     kngCustomers.push(cust);
     if (c.portal) {
       await createPortalAccount(pool, {
-        organizationId: kongu.id, customerId: cust.id, phone: c.phone, passwordHash: portalHash, provisionedBy: kngOwner.id,
+        organizationId: kongu.id,
+        customerId: cust.id,
+        fullName: cust.full_name,
+        city: cust.city,
+        phone: c.phone,
+        passwordHash: portalHash,
+        mustChangePassword: true,
       });
       portalLogins.push({ org: kongu.name, name: cust.full_name, phone: c.phone, password: PORTAL_TEMP_PASSWORD });
     }
@@ -786,7 +814,13 @@ async function run() {
     chlCustomers.push(cust);
     if (c.portal) {
       await createPortalAccount(pool, {
-        organizationId: chola.id, customerId: cust.id, phone: c.phone, passwordHash: portalHash, provisionedBy: chlOwner.id,
+        organizationId: chola.id,
+        customerId: cust.id,
+        fullName: cust.full_name,
+        city: cust.city,
+        phone: c.phone,
+        passwordHash: portalHash,
+        mustChangePassword: true,
       });
       portalLogins.push({ org: chola.name, name: cust.full_name, phone: c.phone, password: PORTAL_TEMP_PASSWORD });
     }
@@ -830,7 +864,8 @@ async function run() {
       (SELECT COUNT(*)::int FROM customers) AS customers,
       (SELECT COUNT(*)::int FROM loans) AS loans,
       (SELECT COUNT(*)::int FROM payments) AS payments,
-      (SELECT COUNT(*)::int FROM customer_portal_accounts) AS portal_accounts
+      (SELECT COUNT(*)::int FROM customer_accounts) AS portal_accounts,
+      (SELECT COUNT(*)::int FROM customer_org_links) AS org_links
   `);
 
   console.log('[Seed] Fresh multi-tenant dataset seeded successfully:', summary.rows[0]);

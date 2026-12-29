@@ -12,7 +12,7 @@ import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
 import { seedDatabase } from './helpers/seedDatabase.js';
 import { runMigrations, rollbackMigration } from '../src/db/migrate.js';
-import { signToken, signCustomerToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken } from '../src/middleware/auth.js';
 import { allocatePayment, recomputeLoanFromPayments, toIsoDate } from '../src/utils/loanMath.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -407,12 +407,16 @@ describe('Phase 3 (Part 1) — Payments, Idempotency, Reversal & Migrations', ()
     // Customer token -> 403
     const custAcc = (
       await pool.query(
-        `INSERT INTO customer_portal_accounts (organization_id, customer_id, login_phone, password_hash)
-         VALUES ($1, $2, '9876543210', 'hash') RETURNING *`,
-        [org.orgId, customer.id]
+        `INSERT INTO customer_accounts (full_name, phone, password_hash, is_active)
+         VALUES ('Test Customer', '9876543210', 'hash', TRUE) RETURNING *`
       )
     ).rows[0];
-    const custToken = signCustomerToken(custAcc);
+    await pool.query(
+      `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [custAcc.id, org.orgId, customer.id]
+    );
+    const custToken = signGlobalCustomerToken(custAcc);
 
     const custPay = await api('/api/payments', {
       method: 'POST',

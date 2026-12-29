@@ -7,7 +7,7 @@ process.env.DB_MODE = 'memory';
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
 import { seedDatabase } from './helpers/seedDatabase.js';
-import { signToken, signCustomerToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken } from '../src/middleware/auth.js';
 
 let server;
 let baseUrl;
@@ -324,12 +324,16 @@ describe('Phase 3 (Part 2) — Agent Cashbook, Handovers & Core Reports', () => 
     // Customer token blocked with 403
     const custAcc = (
       await pool.query(
-        `INSERT INTO customer_portal_accounts (organization_id, customer_id, login_phone, password_hash)
-         VALUES ($1, $2, '9876543211', 'hash') RETURNING *`,
-        [orgA.orgId, custA.id]
+        `INSERT INTO customer_accounts (full_name, phone, password_hash, is_active)
+         VALUES ('Test Customer', '9876543211', 'hash', TRUE) RETURNING *`
       )
     ).rows[0];
-    const custToken = signCustomerToken(custAcc);
+    await pool.query(
+      `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+       VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [custAcc.id, orgA.orgId, custA.id]
+    );
+    const custToken = signGlobalCustomerToken(custAcc);
     const custRep = await api('/api/reports/collections', { token: custToken });
     assert.equal(custRep.status, 403);
   });

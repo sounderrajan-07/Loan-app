@@ -13,9 +13,6 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
               <Building2 size={18} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.platform_identity')}
             </h2>
-            <p className="card-subtitle tamil-text">
-              {trText(lang, 'ui.core_product_and_platform_operator_metadata')}
-            </p>
           </div>
         </div>
         <div className="grid-12" style={{ gap: 14 }}>
@@ -42,9 +39,6 @@ export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'Po
               <ShieldCheck size={18} style={{ color: 'var(--primary)' }} />
               {trText(lang, 'ui.default_tenant_policies')}
             </h2>
-            <p className="card-subtitle tamil-text">
-              {trText(lang, 'ui.baseline_security_password_and_audit_policies_en')}
-            </p>
           </div>
         </div>
         <div className="stack stack-gap-3">

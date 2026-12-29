@@ -141,14 +141,42 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
   }
 
   const pendingCount = promises.filter((p) => p.status === 'pending').length;
+  const ta = isTamil(lang);
+
+  const getPromiseBadgeMeta = (rawStatus) => {
+    const key = String(rawStatus || '').trim().toLowerCase();
+    if (key === 'pending') {
+      return {
+        label: ta ? 'நிலுவையில்' : 'Pending',
+        pill: 'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25',
+        dot: 'bg-amber-500',
+      };
+    }
+    if (key === 'fulfilled' || key === 'paid' || key === 'kept') {
+      return {
+        label: t.status[key] || (ta ? 'நிறைவேற்றப்பட்டது' : 'Fulfilled'),
+        pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25',
+        dot: 'bg-emerald-500',
+      };
+    }
+    if (key === 'broken' || key === 'overdue') {
+      return {
+        label: t.status[key] || (ta ? 'முறிக்கப்பட்டது' : 'Broken'),
+        pill: 'bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/25',
+        dot: 'bg-red-500',
+      };
+    }
+    return {
+      label: t.status[key] || (key ? key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : ''),
+      pill: 'bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#292a2d] dark:text-slate-400 dark:border-[#3c3d41]',
+      dot: 'bg-slate-400',
+    };
+  };
 
   return (
     <div className="grid-12">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.communications}</h1>
-        <div className="page-head-actions">
-          <span className={pendingCount > 0 ? 'fp-header-badge fp-header-badge--warning tabular' : 'fp-header-badge tabular'}>{pendingCount} {trText(lang, 'ui.pending_promises')}</span>
-        </div>
       </div>
 
       {/* Left: Smart Bilingual Reminder Studio */}
@@ -159,7 +187,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             {trText(lang, 'ui.smart_bilingual_reminder_studio')}
           </h3>
           {breakdown && (
-            <Badge className="badge badge-upcoming tabular">
+            <Badge className="badge badge-info tabular">
               {trText(lang, 'ui.due')}: {formatINR(breakdown.totalDue)} (P: {formatINR(breakdown.principalDue)} + I: {formatINR(breakdown.interestDue)})
             </Badge>
           )}
@@ -293,35 +321,47 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             <CalendarClock size={18} style={{ color: 'var(--warning)' }} />
             {trText(lang, 'ui.promise_to_pay_tracker')}
           </h3>
-          <Badge className="badge badge-pending">{pendingCount} {trText(lang, 'ui.pending')}</Badge>
+          {pendingCount > 0 && (
+            <span className={`text-xs font-medium text-amber-700 dark:text-amber-300 tabular-nums whitespace-nowrap ${ta ? 'tamil-text' : ''}`}>
+              {pendingCount} {ta ? 'நிலுவையில்' : 'pending'}
+            </span>
+          )}
         </div>
 
         <div className="stack stack-gap-3" tabIndex={0} role="region" aria-label={trText(lang, 'ui.promise_to_pay_tracker')} style={{ maxHeight: 440, overflowY: 'auto' }}>
           {promises.length === 0 && (
             <EmptyState icon={Inbox} title={trText(lang, 'ui.no_promise_to_pay_commitments_recorded')} />
           )}
-          {promises.map((p) => (
-            <div key={p.id} className={`list-item ${p.status === 'pending' ? 'warning' : ''}`}>
-              <div className="row row-between">
-                <strong className="tamil-text">{isTamil(lang) && p.customer_tamil_name ? p.customer_tamil_name : p.customer_name}</strong>
-                <span className={`badge badge-${p.status}`}>{t.status[p.status] || p.status}</span>
-              </div>
-              <div className="tabular text-sm font-semibold mt-1">
-                {p.loan_number} • {formatINR(p.promised_amount)} • {trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}
-              </div>
-              {p.notes && <div className="muted text-sm mt-1">{p.notes}</div>}
-              {p.status === 'pending' && (
-                <div className="row row-gap-2" style={{ marginTop: 10 }}>
-                  <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'fulfilled')}>
-                    <CheckCircle2 size={14} style={{ color: 'var(--success)' }} /> {trText(lang, 'ui.mark_fulfilled')}
-                  </Button>
-                  <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'broken')}>
-                    <XCircle size={14} style={{ color: 'var(--danger)' }} /> {trText(lang, 'ui.broken')}
-                  </Button>
+          {promises.map((p) => {
+            const badgeMeta = getPromiseBadgeMeta(p.status);
+            return (
+              <div key={p.id} className={`list-item ${p.status === 'pending' ? 'warning' : ''}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <strong className="tamil-text min-w-0 break-words">
+                    {isTamil(lang) && p.customer_tamil_name ? p.customer_tamil_name : p.customer_name}
+                  </strong>
+                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0 ${badgeMeta.pill} ${ta ? 'tamil-text' : ''}`}>
+                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${badgeMeta.dot}`} aria-hidden="true" />
+                    <span>{badgeMeta.label}</span>
+                  </span>
                 </div>
-              )}
-            </div>
-          ))}
+                <div className="tabular text-sm font-semibold mt-1">
+                  {p.loan_number} • {formatINR(p.promised_amount)} • {trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}
+                </div>
+                {p.notes && <div className="muted text-sm mt-1">{p.notes}</div>}
+                {p.status === 'pending' && (
+                  <div className="row row-gap-2" style={{ marginTop: 10 }}>
+                    <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'fulfilled')}>
+                      <CheckCircle2 size={14} style={{ color: 'var(--success)' }} /> {trText(lang, 'ui.mark_fulfilled')}
+                    </Button>
+                    <Button className="btn btn-sm btn-secondary" onClick={() => updatePromiseStatus(p.id, 'broken')}>
+                      <XCircle size={14} style={{ color: 'var(--danger)' }} /> {trText(lang, 'ui.broken')}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
 
@@ -332,7 +372,6 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             <PhoneCall size={18} style={{ color: 'var(--primary)' }} />
             {trText(lang, 'ui.communication_audit_timeline')}
           </h3>
-          <span className="pill-meta">{comms.length} {trText(lang, 'ui.entries')}</span>
         </div>
         <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
           <table className="table">
@@ -356,7 +395,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
                     {cm.customer_tamil_name && <div className="cell-sub tamil-text" title={cm.customer_tamil_name}>{cm.customer_tamil_name}</div>}
                   </td>
                   <td className="font-medium table-nowrap">{cm.loan_number || '—'}</td>
-                  <td className="table-nowrap"><Badge className="badge badge-upcoming">{cm.channel}</Badge></td>
+                  <td className="table-nowrap"><Badge className="badge badge-info">{cm.channel}</Badge></td>
                   <td className="table-nowrap"><Badge className="badge badge-partially_paid">{cm.outcome}</Badge></td>
                   <td className="tamil-text" style={{ maxWidth: 420 }}>{cm.message_text}</td>
                   <td className="muted table-nowrap">{cm.staff_name}</td>
@@ -389,7 +428,7 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
                 )}
                 <div className="row row-gap-2 row-wrap" style={{ marginBottom: 6 }}>
                   <span className="chip tabular">{cm.loan_number || '—'}</span>
-                  <Badge className="badge badge-upcoming">{cm.channel}</Badge>
+                  <Badge className="badge badge-info">{cm.channel}</Badge>
                   <Badge className="badge badge-partially_paid">{cm.outcome}</Badge>
                 </div>
                 <div className="tamil-text text-sm" style={{ overflowWrap: 'anywhere' }}>{cm.message_text}</div>

@@ -9,7 +9,7 @@ process.env.AI_RATE_LIMIT_PER_MIN = '200';
 
 const { default: app } = await import('../src/index.js');
 const { initDatabase, seedOrganizationRoles } = await import('../src/db/index.js');
-const { signToken, signCustomerToken } = await import('../src/middleware/auth.js');
+const { signToken, signGlobalCustomerToken } = await import('../src/middleware/auth.js');
 const { getIstToday } = await import('../src/services/aiContextBuilder.js');
 
 const today = getIstToday();
@@ -45,10 +45,6 @@ await pool.query(`INSERT INTO user_roles (organization_id, user_id, role_id, bra
 const custA = (await pool.query(
   `INSERT INTO customers (organization_id, customer_code, full_name, phone, city) VALUES ($1, 'CA-1', 'Arun Kumar', '9876500001', 'Chennai') RETURNING id`,
   [orgAId]
-)).rows[0];
-const custAAcct = (await pool.query(
-  `INSERT INTO customer_portal_accounts (organization_id, customer_id, login_phone, password_hash, is_active) VALUES ($1, $2, '9876500001', 'h', TRUE) RETURNING *`,
-  [orgAId, custA.id]
 )).rows[0];
 const borAcctA = (await pool.query(
   `INSERT INTO customer_accounts (full_name, email, phone, password_hash) VALUES ('Arun Kumar', $1, '9876500001', 'h') RETURNING id`,
@@ -107,7 +103,7 @@ await pool.query(
 );
 
 const tokens = {
-  customer: signCustomerToken(custAAcct),
+  customer: signGlobalCustomerToken(borAcctA),
   staff: signToken(staffA),
   owner: signToken(ownerA),
 };

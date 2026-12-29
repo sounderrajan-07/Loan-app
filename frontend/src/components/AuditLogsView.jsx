@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
-import { Search, RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './icons';
+import { RefreshCw, AlertTriangle, Inbox, ArrowRight, Shield } from './icons';
+import { Search, X } from 'lucide-react';
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel } from './ui/primitives';
@@ -62,6 +63,7 @@ export default function AuditLogsView({ lang = 'en' }) {
   const [error, setError] = useState(null);
   const [actionFilter, setActionFilter] = useState('');
   const [resourceFilter, setResourceFilter] = useState('all');
+  const filterInputRef = useRef(null);
   const [page, setPage] = useState(1);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -214,10 +216,12 @@ export default function AuditLogsView({ lang = 'en' }) {
       )}
       <Card className="shadow-none card card-flush">
         <div className="table-toolbar audit-filter-bar">
-          <div className="search-input-wrap grow" style={{ maxWidth: 360 }}>
-            <Search size={15} />
+          <div className="flex items-center gap-2.5 h-10 grow min-w-0 w-full md:max-w-[360px] rounded-full pl-3.5 pr-2 bg-white border border-slate-200 shadow-xs hover:border-slate-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:bg-[#292a2d] dark:border-[#3c3d41] dark:hover:border-[#4b4d52] dark:focus-within:border-blue-500 dark:focus-within:ring-blue-500/25 transition-colors">
+            <Search size={16} strokeWidth={1.75} className="h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
             <input
-              className="input"
+              ref={filterInputRef}
+              type="search"
+              className="topbar-search-input flex-1 min-w-0 h-full bg-transparent border-0 shadow-none outline-none ring-0 focus:outline-none focus:ring-0 focus:border-0 px-0 text-sm text-slate-900 placeholder:text-slate-400 dark:text-slate-100 dark:placeholder:text-slate-500"
               aria-label={trText(lang, 'ui.filter_by_action_actor_role_or_reason')}
               placeholder={trText(lang, 'ui.filter_by_action_actor_role_or_reason')}
               value={actionFilter}
@@ -227,6 +231,21 @@ export default function AuditLogsView({ lang = 'en' }) {
                 setVisibleCount(PAGE_SIZE);
               }}
             />
+            {actionFilter && (
+              <button
+                type="button"
+                aria-label={isTamil(lang) ? 'தேடலை அழி' : 'Clear search'}
+                onClick={() => {
+                  setActionFilter('');
+                  setPage(1);
+                  setVisibleCount(PAGE_SIZE);
+                  filterInputRef.current?.focus();
+                }}
+                className="h-7 w-7 rounded-full border-0 bg-transparent inline-flex items-center justify-center shrink-0 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-[#323438] dark:hover:text-slate-200 cursor-pointer transition-colors"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
           </div>
           <select
             className="select"
@@ -246,7 +265,6 @@ export default function AuditLogsView({ lang = 'en' }) {
             ))}
           </select>
           <div className="row row-between row-gap-2 row-wrap" style={{ marginLeft: 'auto' }}>
-            <span className="pill-meta">{filtered.length} {trText(lang, 'ui.entries')}</span>
             <Button className="btn btn-secondary" onClick={fetchLogs} disabled={loading}>
               <RefreshCw size={15} />
               {trText(lang, 'ui.refresh')}

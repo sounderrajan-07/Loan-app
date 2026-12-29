@@ -44,13 +44,16 @@ export default defineConfig({
     preloadFontsPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+      },
       includeAssets: ['pwa-192x192.png', 'pwa-512x512.png'],
       manifest: {
         name: 'FinancePro',
         short_name: 'FinancePro',
         description: 'Lending & Collection Management Portal',
-        theme_color: '#0f172a',
-        background_color: '#ffffff',
+        theme_color: '#F4F6FA',
+        background_color: '#F4F6FA',
         display: 'standalone',
         start_url: '/',
         scope: '/',

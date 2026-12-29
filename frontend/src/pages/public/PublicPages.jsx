@@ -9,7 +9,7 @@ import { LEGAL_DOCS } from '../../content/legal';
 import { calculatePublicEmi } from '../../lib/emi';
 import { navigate, currentPath } from '../../lib/router';
 import {
-  ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, Info, Menu, X,
+  ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronDown, ChevronRight, Info, Menu, X,
 } from 'lucide-react';
 import {
   DuotoneBarChart as BarChart3,
