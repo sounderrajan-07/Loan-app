@@ -22,6 +22,7 @@ import { MapPin, ShieldCheck as LucideShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, isAbortError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { formatINR, trText, trFormat } from '../i18n/translations';
 import ReasonModal from './ReasonModal';
 import { ScreenHeader } from './ScreenHeader';
@@ -65,8 +66,9 @@ const ALL_MODULES = [
 ];
 
 export default function WorkspaceSettingsView({ lang = 'en', section = 'all', onBack }) {
-  const { user, organization, operatingMode, enabledModules, recordScope, approvalLimit, can, isReadOnlyMode, refreshWorkspace } =
+  const { user, organization, operatingMode, recordScope, approvalLimit, can, isReadOnlyMode, refreshWorkspace } =
     useWorkspace();
+  const isSmallMobile = useMediaQuery('(max-width: 767px)');
   const canWrite = !isReadOnlyMode;
 
   const isSuperAdminUser =
@@ -510,7 +512,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
       <ScreenHeader
         variant="centered"
         className="sh-centered--start sh-settings-head"
-        title={trText(lang, section === 'branches' ? 'nav.branches' : 'nav.settings')}
+        title={trText(lang, section === 'branches' ? 'nav.branches' : isSmallMobile ? 'ui.settings_short' : 'nav.settings')}
         onBack={onBack}
         backLabel={trText(lang, 'ui.back')}
       />
@@ -538,7 +540,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
       {/* 1. Active Plan Summary (Read-Only) */}
       {(section === 'all' || section === 'settings') && (
       <div className="card">
-        <div className="row row-between row-wrap row-gap-3" style={{ marginBottom: 12 }}>
+        <div className="row row-between row-wrap row-gap-3" style={{ marginBottom: 10 }}>
           <div>
             <div className="text-xs muted" style={{ textTransform: 'uppercase', letterSpacing: '0.04em' }}>
               {trText(lang, 'ui.active_plan_summary')}
@@ -548,33 +550,23 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
               <span className="pill-meta pill-meta-primary">
                 {modeLabel(lang, operatingMode)}
               </span>
-              <span className="chip">{organization?.currency || 'INR'} (₹)</span>
-              <span className="chip">
-                {enabledModules.length} {trText(lang, 'ui.modules_enabled')}
-              </span>
             </div>
           </div>
           <div className="row row-gap-3 row-wrap text-sm" style={{ gap: '12px 16px' }}>
-            <div>
-              <span className="muted">{trText(lang, 'ui.scope_2')} </span>
-              <strong style={{ textTransform: 'uppercase' }}>{recordScope}</strong>
-            </div>
-            <span className="muted" aria-hidden="true">•</span>
+            {!isSmallMobile && (
+              <>
+                <div>
+                  <span className="muted">{trText(lang, 'ui.scope_2')} </span>
+                  <strong style={{ textTransform: 'uppercase' }}>{recordScope}</strong>
+                </div>
+                <span className="muted" aria-hidden="true">•</span>
+              </>
+            )}
             <div>
               <span className="muted">{trText(lang, 'ui.approval_limit')} </span>
               <strong className="tabular">{formatINR(approvalLimit)}</strong>
             </div>
           </div>
-        </div>
-        <div className="row row-gap-2 row-wrap" style={{ marginBottom: 10 }}>
-          {enabledModules.map((modId) => {
-            const mod = ALL_MODULES.find((m) => m.id === modId);
-            return (
-              <span key={modId} className="chip" style={{ fontSize: 11 }}>
-                {mod ? trText(lang, mod.labelKey) : modId}
-              </span>
-            );
-          })}
         </div>
         <div className="text-xs muted row row-gap-2">
           <Info size={13} />
@@ -781,11 +773,15 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
               </div>
               <div className="col-12 form-group">
                 <span className="form-label tamil-text">{trText(lang, 'ui.dir_loan_types')}</span>
-                <div className="row row-wrap row-gap-3" style={{ marginTop: 4 }}>
+                <div className="grid grid-cols-2 gap-2.5 mt-1 md:flex md:flex-wrap md:gap-4">
                   {DIR_LOAN_TYPES.map((lt) => (
-                    <label key={lt} className="row row-gap-1 text-sm" style={{ cursor: 'pointer' }}>
+                    <label
+                      key={lt}
+                      className="inline-flex items-center gap-2.5 py-2 px-3 rounded-xl border border-slate-200 bg-white text-sm cursor-pointer select-none dark:border-slate-700/80 dark:bg-slate-800/40 md:border-0 md:bg-transparent md:dark:bg-transparent md:p-0 md:gap-2"
+                    >
                       <input
                         type="checkbox"
+                        className="h-4 w-4 shrink-0 accent-blue-600"
                         disabled={!canWrite}
                         checked={dirForm.loan_types.includes(lt)}
                         onChange={() => toggleDirLoanType(lt)}
@@ -852,52 +848,105 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
               </p>
             </div>
           </div>
-          <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{trText(lang, 'ui.role')}</th>
-                  <th>{trText(lang, 'ui.record_scope')}</th>
-                  <th>{trText(lang, 'ui.approval_limit_2')}</th>
-                  {canWrite && <th>{trText(lang, 'ui.action')}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {limitConfigurableRoles.map((r) => (
-                  <tr key={r.id}>
-                    <td className="cell-strong">{r.name}</td>
-                    <td>
-                      <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{r.record_scope}</span>
-                    </td>
-                    <td style={{ maxWidth: 200 }}>
-                      {canWrite ? (
-                        <input
-                          type="number"
-                          min={0}
-                          className="input"
-                          value={limitDrafts[r.id] ?? String(r.approval_limit ?? 0)}
-                          onChange={(e) => setLimitDrafts({ ...limitDrafts, [r.id]: e.target.value })}
-                        />
-                      ) : (
-                        <strong className="tabular">{formatINR(r.approval_limit ?? 0)}</strong>
-                      )}
-                    </td>
-                    {canWrite && (
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-secondary"
-                          disabled={savingRoleId === r.id}
-                          onClick={() => handleSaveRoleLimit(r)}
-                        >
-                          {savingRoleId === r.id ? '...' : (trText(lang, 'ui.update'))}
-                        </button>
-                      </td>
-                    )}
+          {/* Desktop table (unchanged) */}
+          <div className="hidden md:block">
+            <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{trText(lang, 'ui.role')}</th>
+                    <th>{trText(lang, 'ui.record_scope')}</th>
+                    <th>{trText(lang, 'ui.approval_limit_2')}</th>
+                    {canWrite && <th>{trText(lang, 'ui.action')}</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {limitConfigurableRoles.map((r) => (
+                    <tr key={r.id}>
+                      <td className="cell-strong">{r.name}</td>
+                      <td>
+                        <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{r.record_scope}</span>
+                      </td>
+                      <td style={{ maxWidth: 200 }}>
+                        {canWrite ? (
+                          <input
+                            type="number"
+                            min={0}
+                            className="input"
+                            value={limitDrafts[r.id] ?? String(r.approval_limit ?? 0)}
+                            onChange={(e) => setLimitDrafts({ ...limitDrafts, [r.id]: e.target.value })}
+                          />
+                        ) : (
+                          <strong className="tabular">{formatINR(r.approval_limit ?? 0)}</strong>
+                        )}
+                      </td>
+                      {canWrite && (
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-secondary"
+                            disabled={savingRoleId === r.id}
+                            onClick={() => handleSaveRoleLimit(r)}
+                          >
+                            {savingRoleId === r.id ? '...' : (trText(lang, 'ui.update'))}
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Mobile stacked cards (<768px) */}
+          <div className="md:hidden space-y-3">
+            {limitConfigurableRoles.map((r) => (
+              <div
+                key={`mobile-limit-${r.id}`}
+                className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3 dark:border-slate-700/80 dark:bg-slate-800/40"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-slate-900 truncate dark:text-slate-100">
+                    {r.name}
+                  </span>
+                  <span className="pill-meta shrink-0" style={{ textTransform: 'uppercase' }}>
+                    {r.record_scope}
+                  </span>
+                </div>
+                <div>
+                  <label
+                    htmlFor={`role-limit-mobile-${r.id}`}
+                    className="block text-xs font-medium text-slate-500 mb-1.5 dark:text-slate-400"
+                  >
+                    {trText(lang, 'ui.approval_limit_2')}
+                  </label>
+                  {canWrite ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        id={`role-limit-mobile-${r.id}`}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        className="input flex-1 min-w-0 w-auto tabular [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        value={limitDrafts[r.id] ?? String(r.approval_limit ?? 0)}
+                        onChange={(e) => setLimitDrafts({ ...limitDrafts, [r.id]: e.target.value })}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-secondary shrink-0"
+                        disabled={savingRoleId === r.id}
+                        onClick={() => handleSaveRoleLimit(r)}
+                      >
+                        {savingRoleId === r.id ? '...' : (trText(lang, 'ui.update'))}
+                      </button>
+                    </div>
+                  ) : (
+                    <strong className="tabular text-sm">{formatINR(r.approval_limit ?? 0)}</strong>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

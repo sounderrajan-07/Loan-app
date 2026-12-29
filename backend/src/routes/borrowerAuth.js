@@ -29,11 +29,12 @@ function sanitizeBorrower(row) {
   return {
     id: row.id,
     full_name: row.full_name,
-    email: row.email,
+    email: row.email ?? null,
     phone: row.phone,
     city: row.city ?? null,
     area: row.area ?? null,
     pincode: row.pincode ?? null,
+    must_change_password: Boolean(row.must_change_password),
   };
 }
 
@@ -66,6 +67,18 @@ router.post('/register', authLimiter, async (req, res) => {
     const cleanPincode = typeof pincode === 'string' && pincode.trim() ? pincode.trim() : null;
 
     const passwordHash = await bcrypt.hash(password, 10);
+
+    // Explicitly enforce non-null email uniqueness so partial index behavior is
+    // consistent in both PostgreSQL and pg-mem test environments.
+    if (normalizedEmail) {
+      const dupEmail = await query(
+        `SELECT id FROM customer_accounts WHERE email = $1 LIMIT 1`,
+        [normalizedEmail]
+      );
+      if (dupEmail.rows[0]) {
+        return res.status(409).json({ error: 'An account with this email or mobile number already exists' });
+      }
+    }
 
     const { rows } = await query(
       `INSERT INTO customer_accounts (full_name, email, phone, password_hash, city, area, pincode)
@@ -119,7 +132,7 @@ router.post('/login', authLimiter, async (req, res) => {
     }
 
     const { rows } = await query(
-      `SELECT id, full_name, email, phone, password_hash, city, area, pincode, is_active
+      `SELECT id, full_name, email, phone, password_hash, city, area, pincode, is_active, must_change_password
        FROM customer_accounts
        WHERE ${lookupColumn} = $1`,
       [lookupValue]
@@ -134,17 +147,60 @@ router.post('/login', authLimiter, async (req, res) => {
       return res.status(401).json({ error: 'Invalid email, mobile number, or password.' });
     }
 
+    await query(
+      `UPDATE customer_accounts SET last_login_at = CURRENT_TIMESTAMP WHERE id = $1`,
+      [account.id]
+    ).catch(() => {});
+
     const borrower = sanitizeBorrower(account);
     const token = signGlobalCustomerToken(borrower);
-    return res.json({ token, borrower });
+    return res.json({
+      token,
+      mustChangePassword: Boolean(account.must_change_password),
+      borrower,
+    });
   } catch (err) {
     return sendServerError(res, err, 'borrowerAuth.login');
   }
 });
 
+// POST /api/borrower-auth/change-password
+router.post('/change-password', requireGlobalCustomerAuth, async (req, res) => {
+  try {
+    const { newPassword } = req.body || {};
+    if (typeof newPassword !== 'string' || newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters' });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    const { rows } = await query(
+      `UPDATE customer_accounts
+       SET password_hash = $1,
+           must_change_password = FALSE,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2 AND is_active = true
+       RETURNING id, full_name, email, phone, city, area, pincode, must_change_password`,
+      [passwordHash, req.borrowerAccount.id]
+    );
+    const updated = rows[0];
+    if (!updated) {
+      return res.status(404).json({ error: 'Borrower account not found or inactive' });
+    }
+
+    const borrower = sanitizeBorrower(updated);
+    const token = signGlobalCustomerToken(borrower);
+    return res.json({ token, mustChangePassword: false, borrower });
+  } catch (err) {
+    return sendServerError(res, err, 'borrowerAuth.changePassword');
+  }
+});
+
 // GET /api/borrower-auth/me
 router.get('/me', requireGlobalCustomerAuth, (req, res) => {
-  return res.json({ borrower: req.borrowerAccount });
+  return res.json({
+    borrower: req.borrowerAccount,
+    mustChangePassword: Boolean(req.borrowerAccount?.must_change_password),
+  });
 });
 
 export default router;

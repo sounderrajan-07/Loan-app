@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { Capacitor } from '@capacitor/core';
 import { AnimatePresence, motion } from 'motion/react';
 import { SPRING, TWEEN, motionTransition, useReducedMotion } from './lib/motion';
 import { Button } from './components/ui/button';
@@ -163,18 +162,10 @@ export default function App() {
     }
   });
   const routePath = usePathRoute();
-  const [customerSession, setCustomerSession] = useState(() => {
-    try {
-      const raw = localStorage.getItem('financepro_customer_session');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
   const [borrowerSession, setBorrowerSession] = useState(() => {
     try {
       const tkn = localStorage.getItem('fp_borrower_token');
-      return tkn ? { token: tkn, borrower: null } : null;
+      return tkn ? { token: tkn, borrower: null, mustChangePassword: false } : null;
     } catch {
       return null;
     }
@@ -343,7 +334,7 @@ export default function App() {
     if (routePath === '/loans' && !user) return; // public products page
     if (user) {
       setActiveTab(tab === 'calculator' ? 'calculator' : tab);
-    } else if (!customerSession?.token) {
+    } else if (!borrowerSession?.token) {
       try {
         sessionStorage.setItem('fp_return_path', routePath);
       } catch {
@@ -379,7 +370,6 @@ export default function App() {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const profileButtonRef = useRef(null);
   const moreButtonRef = useRef(null);
-  const accountCloseRef = useRef(null);
   const mobileSearchTriggerRef = useRef(null);
 
   useEffect(() => {
@@ -398,13 +388,6 @@ export default function App() {
   useEffect(() => {
     if (isSmallMobile && sidebarOpen) setSidebarOpen(false);
   }, [isSmallMobile, sidebarOpen]);
-
-  // Move focus to the back button when the account sheet opens; trapped by Vaul.
-  useEffect(() => {
-    if (!accountSheetOpen) return undefined;
-    const timer = window.setTimeout(() => accountCloseRef.current?.focus(), 60);
-    return () => window.clearTimeout(timer);
-  }, [accountSheetOpen]);
 
   const handleAccountOpenChange = (open) => {
     setAccountSheetOpen(open);
@@ -771,6 +754,7 @@ export default function App() {
   }
 
   const activeNavLabel = navItems.find((n) => n.id === activeTab)?.label || t.nav.dashboard;
+  const mobileTopbarLabel = activeTab === 'settings' ? trText(lang, 'ui.settings_short') : activeNavLabel;
 
   const notifications = useMemo(() => {
     if (!dashboardData) return [];
@@ -895,23 +879,9 @@ export default function App() {
     </div>
   );
 
-  const isNativeApp = useMemo(() => {
-    try {
-      return Boolean(Capacitor?.isNativePlatform?.() || window?.Capacitor?.isNativePlatform?.());
-    } catch {
-      return false;
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isNativeApp || checkingAuth) return;
-    if (routePath === '/' && !user && !customerSession?.token && !borrowerSession?.token) {
-      navigate('/customer/login', { replace: true });
-    }
-  }, [isNativeApp, checkingAuth, routePath, user, customerSession?.token, borrowerSession?.token]);
+  const isNativeApp = Boolean(typeof window !== 'undefined' && window?.Capacitor?.isNativePlatform?.());
 
   if (checkingAuth) {
-    if (isNativeApp && routePath === '/') return null;
     return renderBootShell(<DashboardView data={null} lang={lang} />, true, true);
   }
 
@@ -960,8 +930,7 @@ export default function App() {
   if (routePath === '/contact') {
     return <><PublicLayout lang={lang} setLang={setLang}><ContactPage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
-  if (routePath === '/' && !user && !customerSession?.token && !borrowerSession?.token) {
-    if (isNativeApp) return null;
+  if (routePath === '/' && !isNativeApp && !user && !borrowerSession?.token) {
     return <><PublicLayout lang={lang} setLang={setLang}><HomePage lang={lang} /></PublicLayout><FinanceProChatbot role="public" lang={lang} /></>;
   }
   if (routePath === '/calculator' && !user) {
@@ -982,6 +951,14 @@ export default function App() {
           borrowerSession={borrowerSession}
           lang={lang}
           setLang={setLang}
+          onUpdateBorrowerSession={(next) => {
+            setBorrowerSession(next);
+            try {
+              if (next?.token) localStorage.setItem('fp_borrower_token', next.token);
+            } catch {
+              // ignore
+            }
+          }}
           onSignOut={() => {
             setBorrowerSession(null);
             try {
@@ -997,32 +974,6 @@ export default function App() {
           lang={lang}
           authToken={borrowerSession.token}
           userName={borrowerSession?.borrower?.full_name || borrowerSession?.user?.full_name || ''}
-        />
-      </>
-    );
-  }
-
-  if (customerSession?.token) {
-    return (
-      <>
-        <CustomerPortalView
-          session={customerSession}
-          lang={lang}
-          setLang={setLang}
-          onUpdateSession={(next) => {
-            setCustomerSession(next);
-            localStorage.setItem('financepro_customer_session', JSON.stringify(next));
-          }}
-          onSignOut={() => {
-            setCustomerSession(null);
-            localStorage.removeItem('financepro_customer_session');
-          }}
-        />
-        <FinanceProChatbot
-          role="customer"
-          lang={lang}
-          authToken={customerSession.token}
-          userName={customerSession?.customer?.full_name || customerSession?.user?.full_name || ''}
         />
       </>
     );
@@ -1048,12 +999,12 @@ export default function App() {
             // Ignore storage errors
           }
         }}
-        onCustomerAuthenticated={(data) => {
-          setCustomerSession(data);
-          localStorage.setItem('financepro_customer_session', JSON.stringify(data));
-        }}
         onBorrowerAuthenticated={(data) => {
-          setBorrowerSession({ token: data.token, borrower: data.borrower });
+          setBorrowerSession({
+            token: data.token,
+            borrower: data.borrower,
+            mustChangePassword: Boolean(data.mustChangePassword ?? data.borrower?.must_change_password),
+          });
         }}
       />
     );
@@ -1208,7 +1159,7 @@ export default function App() {
                 >
                   <ChevronLeftIcon size={24} />
                 </button>
-                <span className="mobile-topbar-title mobile-topbar-title--centered tamil-text">{activeNavLabel}</span>
+                <span className="mobile-topbar-title mobile-topbar-title--centered tamil-text">{mobileTopbarLabel}</span>
                 <div className="mobile-topbar-actions">
                   <AiHeaderButton lang={lang} />
                   {mobileBellMenu}
@@ -1227,7 +1178,7 @@ export default function App() {
                     <FinanceProLogo variant="full" size={32} />
                   </button>
                 ) : (
-                  <span className="mobile-topbar-title tamil-text">{activeNavLabel}</span>
+                  <span className="mobile-topbar-title tamil-text">{mobileTopbarLabel}</span>
                 )}
                 <div className="mobile-topbar-actions">
                   <AiHeaderButton lang={lang} />
@@ -1243,6 +1194,7 @@ export default function App() {
                   lang={lang}
                   canLoans={can('loans', 'view')}
                   canCustomers={can('customers', 'view')}
+                  canPayments={can('payments', 'view')}
                   resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
                   mobileTriggerRefProp={mobileSearchTriggerRef}
                   onSelectCustomer={(c) => {
@@ -1286,6 +1238,7 @@ export default function App() {
               lang={lang}
               canLoans={can('loans', 'view')}
               canCustomers={can('customers', 'view')}
+              canPayments={can('payments', 'view')}
               resetKey={`${user?.id || ''}:${activeManagedOrg?.id || ''}`}
               onSelectCustomer={(c) => {
                 skipSearchResetRef.current = true;
@@ -1937,9 +1890,11 @@ export default function App() {
                 ? 'ui.nav_customers_short'
                 : item.id === 'loans'
                   ? 'ui.nav_loans_short'
-                  : item.id === 'payments'
-                    ? 'ui.nav_payments_short'
-                    : null;
+                  : item.id === 'loan_requests'
+                    ? 'ui.nav_loan_requests_short'
+                    : item.id === 'payments'
+                      ? 'ui.nav_payments_short'
+                      : null;
             const shortLabel = shortKey ? trText(lang, shortKey) : item.label;
             const badgeText = formatBadgeCount(item.badge);
             return (
@@ -2028,36 +1983,19 @@ export default function App() {
           title={trText(lang, 'ui.account')}
         >
           <div className="mobile-account-panel">
-            <div className="more-sheet-header" style={{ justifyContent: 'flex-start', gap: 12 }}>
-              <button
-                type="button"
-                ref={accountCloseRef}
-                className="btn btn-secondary btn-sm btn-icon"
-                onClick={() => handleAccountOpenChange(false)}
-                aria-label={trText(lang, 'ui.back')}
-              >
-                <ArrowLeft size={16} aria-hidden="true" />
-              </button>
+            <div className="more-sheet-header" style={{ justifyContent: 'flex-start' }}>
               <div className="mobile-account-user">
                 <span className="font-semibold text-md tamil-text">{user.name}</span>
                 <span className="text-sm tamil-text" style={{ color: 'var(--text-muted)' }}>
-                  {roleSubtitle}{user.email ? ` · ${user.email}` : ''}
+                  {roleSubtitle}
+                  {operatingMode !== 'solo' && user.branch_name ? ` · ${user.branch_name}` : ''}
                 </span>
+                {user.email && (
+                  <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    {user.email}
+                  </span>
+                )}
               </div>
-            </div>
-            <div className="mobile-account-row">
-              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.role')}</span>
-              <span className="pill-meta pill-meta-primary">{user.role}</span>
-            </div>
-            {operatingMode !== 'solo' && user.branch_name && (
-              <div className="mobile-account-row">
-                <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.branch')}</span>
-                <span className="pill-meta">{user.branch_name}</span>
-              </div>
-            )}
-            <div className="mobile-account-row">
-              <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.scope')}</span>
-              <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{recordScope}</span>
             </div>
             <div className="mobile-account-row">
               <span className="text-sm" style={{ color: 'var(--text-muted)' }}>{trText(lang, 'ui.language')}</span>

@@ -6,7 +6,7 @@ process.env.DB_MODE = 'memory';
 
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
-import { signToken, signCustomerToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken } from '../src/middleware/auth.js';
 import { createRateLimiter } from '../src/middleware/rateLimit.js';
 
 let server;
@@ -184,7 +184,7 @@ describe('Global Borrower Email+Password Auth & 3-Way JWT Isolation', () => {
     assert.ok(orgA.orgId > 0);
   });
 
-  it('enforces strict 3-way JWT tokenType isolation across staff, legacy customer, and global_customer routes', async () => {
+  it('enforces strict JWT tokenType isolation across staff and global_customer routes', async () => {
     const orgA = await createOrgWithStaffAndCustomer('Isolation Lender', '9876503333');
 
     const reg = await api('/api/borrower-auth/register', {
@@ -194,26 +194,13 @@ describe('Global Borrower Email+Password Auth & 3-Way JWT Isolation', () => {
     assert.equal(reg.status, 201);
     const globalToken = reg.data.token;
 
-    const legacyCustomerToken = signCustomerToken({
-      id: 999,
-      customer_id: orgA.customer.id,
-      organization_id: orgA.orgId,
-      must_change_password: false,
-    });
-
-    // global_customer gets 403 on staff & legacy portal endpoints
+    // global_customer gets 403 on staff endpoints
     assert.equal((await api('/api/loans', { token: globalToken })).status, 403);
     assert.equal((await api('/api/customers', { token: globalToken })).status, 403);
-    assert.equal((await api('/api/portal/me', { token: globalToken })).status, 403);
 
     // staff token gets 403 on global borrower endpoints & directory search
     assert.equal((await api('/api/borrower-auth/me', { token: orgA.token })).status, 403);
     assert.equal((await api('/api/lender-directory/search', { token: orgA.token })).status, 403);
-
-    // legacy customer token gets 403 on global borrower & staff endpoints
-    assert.equal((await api('/api/borrower-auth/me', { token: legacyCustomerToken })).status, 403);
-    assert.equal((await api('/api/lender-directory/search', { token: legacyCustomerToken })).status, 403);
-    assert.equal((await api('/api/loans', { token: legacyCustomerToken })).status, 403);
   });
 
   it('rate limiter blocks excess requests with 429', () => {

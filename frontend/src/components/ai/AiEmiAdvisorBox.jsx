@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
 import { formatINR, cleanAiText } from './aiFormat';
+import { useVoiceRecorder, VoiceMicButton } from '../VoiceInput';
 
 export default function AiEmiAdvisorBox({ lang = 'en', onApplyOption = null }) {
   const isTa = String(lang || '').toLowerCase().startsWith('ta');
@@ -9,11 +10,13 @@ export default function AiEmiAdvisorBox({ lang = 'en', onApplyOption = null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const loadingRef = useRef(false);
 
-  async function handleAsk(e) {
-    e.preventDefault();
-    const trimmed = goalText.trim();
-    if (!trimmed || loading) return;
+  loadingRef.current = loading;
+
+  async function submitGoal(textOverride = null) {
+    const trimmed = String(textOverride ?? goalText).trim();
+    if (!trimmed || loadingRef.current) return;
     setLoading(true);
     setError('');
     try {
@@ -26,38 +29,88 @@ export default function AiEmiAdvisorBox({ lang = 'en', onApplyOption = null }) {
     }
   }
 
+  const voice = useVoiceRecorder({
+    lang,
+    mode: 'auto',
+    onTranscript: (text) => {
+      if (text) setGoalText(text);
+    },
+  });
+
+  function handleAsk(e) {
+    e.preventDefault();
+    const target = (voice.listening ? voice.consumeTranscript() || goalText : goalText).trim();
+    if (!target) return;
+    if (voice.paused) voice.consumeTranscript();
+    setGoalText(target);
+    submitGoal(target);
+  }
+
+  function handleClearVoiceAndInput() {
+    voice.clear();
+    setGoalText('');
+  }
+
+  const hasText = Boolean(goalText.trim());
+
   return (
     <div className="fp-ai-card" style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <Sparkles size={16} style={{ color: 'var(--ai-accent)' }} />
         <strong style={{ fontSize: 14 }}>
-          {isTa ? 'AI EMI இலக்கு ஆலோசகர்' : 'AI EMI Goal Advisor'}
+          {isTa ? 'ஸ்மார்ட் EMI திட்டமிடுபவர்' : 'Smart EMI Planner'}
         </strong>
       </div>
-      <form onSubmit={handleAsk} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <input
-          type="text"
-          className="fp-ai-input"
-          value={goalText}
-          onChange={(e) => setGoalText(e.target.value)}
-          maxLength={600}
-          aria-label={isTa ? 'உங்கள் கடன் இலக்கு' : 'Describe your loan goal and monthly budget'}
-          placeholder={
-            isTa
-              ? 'எ.கா: ₹3 லட்சம் கடன் வேண்டும், மாதம் ₹15,000 செலுத்த முடியும்'
-              : 'e.g. I need ₹3,00,000 at 18% and can pay ₹15,000/month'
-          }
-        />
+      <form onSubmit={handleAsk} className="flex flex-col sm:flex-row sm:items-center gap-2">
+        <div className="fp-ai-input-pill">
+          <input
+            type="text"
+            className="fp-ai-input min-w-0 flex-1"
+            value={goalText}
+            onChange={(e) => setGoalText(e.target.value)}
+            maxLength={600}
+            aria-label={isTa ? 'உங்கள் கடன் இலக்கு' : 'Describe your loan goal and monthly budget'}
+            placeholder={
+              voice.listening
+                ? (isTa ? 'கேட்கிறேன்… பேசுங்கள்' : 'Listening… speak now')
+                : voice.paused
+                  ? (isTa ? 'இடைநிறுத்தப்பட்டது — தொடர மைக்கைத் தட்டவும்' : 'Paused — tap mic to resume or edit')
+                  : isTa
+                    ? 'தட்டச்சு அல்லது பேசுங்கள்: எ.கா. ₹3,00,000, 18%, மாதம் ₹15,000'
+                    : 'Type or speak: e.g. ₹3,00,000 at 18%, ₹15,000/month'
+            }
+          />
+          <VoiceMicButton
+            voiceState={voice.voiceState}
+            listening={voice.listening}
+            elapsedText={voice.elapsedText}
+            showClear={hasText}
+            onClear={handleClearVoiceAndInput}
+            disabled={loading}
+            lang={lang}
+            onClick={() => voice.toggle(goalText)}
+          />
+        </div>
         <button
           type="submit"
-          className="fp-ai-badge-btn"
-          disabled={loading || !goalText.trim()}
-          style={{ padding: '8px 14px', backgroundColor: 'var(--ai-accent)', color: '#ffffff' }}
+          className="fp-ai-badge-btn fp-ai-badge-btn--full-mobile shrink-0"
+          disabled={loading || !hasText}
+          style={{ padding: '8px 16px', backgroundColor: 'var(--ai-accent)', color: '#ffffff', height: 44 }}
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-          <span>{isTa ? 'பரிந்துரை பெறு' : 'Find Best Tenure'}</span>
+          <span>{isTa ? 'திட்டம் பரிந்துரை' : 'Suggest Plan'}</span>
         </button>
       </form>
+
+      {voice.notice && (
+        <div
+          aria-live="polite"
+          className="text-xs text-amber-700 dark:text-amber-300 tamil-text"
+          style={{ marginTop: 6 }}
+        >
+          {voice.notice}
+        </div>
+      )}
 
       {error && (
         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--danger, #b91c1c)' }}>{error}</div>

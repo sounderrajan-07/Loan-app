@@ -668,6 +668,48 @@
   box-shadow: 0 0 0 3px var(--ai-ring);
 }
 
+/* Concentric flex pill wrapper for inline voice controls (44px tall, 32px circle -> 5px inner inset) */
+.fp-ai-input-pill {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 5px 0 15px;
+  border-radius: 9999px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dark .fp-ai-input-pill {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.fp-ai-input-pill:focus-within {
+  border-color: #0052cc;
+  box-shadow: 0 0 0 3px var(--ai-ring);
+}
+
+.fp-ai-input-pill .fp-ai-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.fp-ai-input-pill .fp-ai-input:focus {
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
 textarea.fp-ai-input {
   border-radius: 12px;
 }
@@ -832,6 +874,98 @@ textarea.fp-ai-input {
     height: auto;
     max-height: calc(100dvh - 144px);
     border-radius: 16px;
+  }
+}
+
+/* Strictly mobile (<768px): 100% full-screen, keyboard-safe chat drawer */
+@media (max-width: 767px) {
+  .fp-ai-drawer {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+    z-index: 120;
+    overflow: hidden;
+  }
+
+  .dark .fp-ai-drawer {
+    background-color: #0f172a;
+  }
+
+  .fp-ai-drawer-head {
+    flex-shrink: 0;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-left: calc(14px + env(safe-area-inset-left, 0px));
+    padding-right: calc(14px + env(safe-area-inset-right, 0px));
+    padding-bottom: 12px;
+  }
+
+  .fp-ai-drawer-body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .fp-ai-drawer-foot {
+    flex-shrink: 0;
+    padding-top: 10px;
+    padding-left: calc(14px + env(safe-area-inset-left, 0px));
+    padding-right: calc(14px + env(safe-area-inset-right, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .fp-ai-input {
+    font-size: 16px;
+  }
+
+  /* Clean borderless mobile back icon in AI drawer & AI modals (no circular border/ring) */
+  .fp-ai-drawer-head .fp-ai-icon-action {
+    width: 40px;
+    height: 40px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 9999px;
+  }
+
+  .fp-ai-drawer-head .fp-ai-icon-action:active {
+    background-color: #f1f5f9;
+  }
+
+  .dark .fp-ai-drawer-head .fp-ai-icon-action:active {
+    background-color: #1e293b;
+  }
+
+  .fp-ai-modal .fp-ai-badge-btn--icon {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ai-text);
+    border-radius: 9999px;
+  }
+
+  .fp-ai-modal .fp-ai-badge-btn--icon:active {
+    background-color: #f1f5f9;
+  }
+
+  .dark .fp-ai-modal .fp-ai-badge-btn--icon:active {
+    background-color: #1e293b;
   }
 }
 

@@ -8576,13 +8576,13 @@ html, body {
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
-  min-height: 40px;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   background: var(--bg-card);
   color: var(--text-primary);
   cursor: pointer;
@@ -9523,7 +9523,7 @@ html[lang='ta'] .loan-detail-actions .btn {
   }
   .more-sheet-item { min-height: 48px; }
   .mobile-account-panel { display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom, 0px); }
-  .mobile-account-panel .more-sheet-header { margin-bottom: 4px; }
+  .mobile-account-panel .more-sheet-header { margin-bottom: 4px; padding: 4px 12px 10px; border-bottom: 1px solid var(--border); }
   .mobile-account-user { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .mobile-account-row {
     display: flex;
@@ -9532,6 +9532,27 @@ html[lang='ta'] .loan-detail-actions .btn {
     gap: 12px;
     min-height: 48px;
     padding: 6px 12px;
+  }
+  .mobile-account-panel .lang-toggle {
+    margin: 0;
+  }
+  .mobile-account-panel .lang-toggle .fp-pill-rail-item {
+    min-height: 30px;
+    height: 30px;
+    padding: 4px 12px;
+    font-size: 12.5px;
+  }
+  .mobile-account-panel .theme-segmented {
+    margin: 0;
+    padding: 3px;
+    gap: 3px;
+  }
+  .mobile-account-panel .theme-seg-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    gap: 4px;
   }
   .mobile-account-settings, .mobile-account-logout { min-height: 48px; }
 }
@@ -10091,5 +10112,261 @@ html[lang='ta'] .loan-detail-actions .btn {
   }
   .borrower-portal-shell .page-header .page-actions {
     display: none;
+  }
+}
+
+/* ============================================================================
+   Mobile (<768px) Loan List Cards & Loan Detail Screen Polish
+   Desktop / tablet (>=768px) rules remain 100% untouched.
+   ============================================================================ */
+@media (max-width: 767px) {
+  /* Task 2: Uniform crisp loan cards on mobile — no desktop selected blue border/ring */
+  .loan-card.selected:not(.loan-list-card) {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .loan-list-card,
+  .loan-list-card.selected {
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+    background: var(--bg-card);
+  }
+
+  .dark .loan-list-card,
+  .dark .loan-list-card.selected,
+  [data-theme="dark"] .loan-list-card,
+  [data-theme="dark"] .loan-list-card.selected {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .loan-list-card-row4 {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(226, 232, 240, 0.7);
+  }
+
+  .dark .loan-list-card-row4,
+  [data-theme="dark"] .loan-list-card-row4 {
+    border-top-color: var(--border-inner, var(--border));
+  }
+
+  /* Uniform solid blue pill Collect button on all mobile loan cards */
+  .loan-list-card-collect.is-filled,
+  .loan-list-card-collect.is-outlined {
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    color: var(--on-primary);
+    border-radius: 9999px;
+    font-weight: 500;
+    padding: 0 20px;
+  }
+
+  .loan-list-card-collect.is-filled:hover,
+  .loan-list-card-collect.is-outlined:hover {
+    background: var(--primary-hover, var(--primary));
+    border-color: var(--primary-hover, var(--primary));
+    color: var(--on-primary);
+  }
+
+  /* Task 3: Consistent 16px outer padding, card framing, and 16px vertical rhythm on Loan Detail */
+  .split-detail.split-detail-mobile-fullscreen {
+    padding: calc(var(--fp-topbar-height, 56px) + env(safe-area-inset-top, 0px) + 16px) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .mobile-detail-back {
+    margin-bottom: 16px;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .loan-detail-sticky {
+    position: static;
+    top: auto;
+    z-index: auto;
+    margin: 0;
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  }
+
+  .dark .split-detail.split-detail-mobile-fullscreen .loan-detail-sticky,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .loan-detail-sticky {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .loan-stats {
+    margin-top: 0;
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  }
+
+  .dark .split-detail.split-detail-mobile-fullscreen .loan-stats,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .loan-stats {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .loan-stat {
+    padding: 16px;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .loan-schedule-mobile {
+    border-radius: 16px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  }
+
+  .dark .split-detail.split-detail-mobile-fullscreen .loan-schedule-mobile,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .loan-schedule-mobile {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .loan-schedule-card {
+    padding: 16px;
+  }
+
+  /* Rule A: Clean borderless back buttons on mobile search & detail headers */
+  .fp-mobile-search-header .fp-mobile-search-back,
+  .fp-mobile-search-header .icon-btn {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    margin-left: -8px;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    box-shadow: none;
+    color: #334155;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .fp-mobile-search-header .fp-mobile-search-back:active,
+  .fp-mobile-search-header .icon-btn:active {
+    background: #f1f5f9;
+  }
+
+  .dark .fp-mobile-search-header .fp-mobile-search-back,
+  .dark .fp-mobile-search-header .icon-btn,
+  [data-theme="dark"] .fp-mobile-search-header .fp-mobile-search-back,
+  [data-theme="dark"] .fp-mobile-search-header .icon-btn {
+    color: var(--text-primary);
+  }
+
+  .dark .fp-mobile-search-header .fp-mobile-search-back:active,
+  .dark .fp-mobile-search-header .icon-btn:active,
+  [data-theme="dark"] .fp-mobile-search-header .fp-mobile-search-back:active,
+  [data-theme="dark"] .fp-mobile-search-header .icon-btn:active {
+    background: var(--bg-elevated);
+  }
+
+  /* Clean input pill contrast & concentric right inset on mobile Global Search header */
+  .fp-mobile-search-input-wrap,
+  .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap {
+    padding-right: 6px;
+    background: #f1f5f9;
+    border: none;
+    box-shadow: none;
+  }
+
+  .dark .fp-mobile-search-input-wrap,
+  .dark .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap,
+  [data-theme="dark"] .fp-mobile-search-input-wrap,
+  [data-theme="dark"] .app-shell:not(.portal-shell) .fp-mobile-search-input-wrap {
+    background: var(--bg-elevated);
+    border: none;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .mobile-detail-back {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    margin-left: -8px;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background: transparent;
+    box-shadow: none;
+    color: #334155;
+  }
+
+  .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:hover,
+  .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:active {
+    background: #f1f5f9;
+    border: none;
+    box-shadow: none;
+  }
+
+  .dark .split-detail.split-detail-mobile-fullscreen .mobile-detail-back,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .mobile-detail-back {
+    color: var(--text-primary);
+  }
+
+  .dark .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:hover,
+  .dark .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:active,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:hover,
+  [data-theme="dark"] .split-detail.split-detail-mobile-fullscreen .mobile-detail-back:active {
+    background: var(--bg-elevated);
+  }
+
+  /* Rule B: Hide redundant circular back buttons in mobile modals/bottom sheets */
+  .modal-header > button.btn-icon,
+  .modal-header > .row > button.btn-icon {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   PRINT STYLES — Customer Loan Detail Summary
+--------------------------------------------------------------------------- */
+@media print {
+  html,
+  body,
+  .app-shell,
+  .main-area,
+  .workspace {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .topbar,
+  .sidebar,
+  .sidebar-overlay,
+  .mobile-bottom-nav,
+  .fp-ai-mobile-fab,
+  .fp-ai-drawer,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  .fp-loan-detail-print-root {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .fp-loan-detail-print-root section {
+    break-inside: avoid;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
   }
 }

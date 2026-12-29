@@ -273,9 +273,11 @@ async function loadCustomer360(req, res) {
         [id, orgId]
       ),
       query(
-        `SELECT id, login_phone, is_active, must_change_password, last_login_at, disabled_reason, created_at
-         FROM customer_portal_accounts
-         WHERE customer_id = $1 AND organization_id = $2`,
+        `SELECT ca.id, ca.phone AS login_phone, ca.phone, ca.email,
+                ca.is_active, ca.must_change_password, ca.last_login_at, ca.created_at
+         FROM customer_org_links col
+         JOIN customer_accounts ca ON ca.id = col.customer_account_id
+         WHERE col.customer_id = $1 AND col.organization_id = $2`,
         [id, orgId]
       ),
     ]);
@@ -949,37 +951,63 @@ router.post('/:id/portal-access', authenticateToken, requirePermission('customer
     const tempPassword = generateReadableTempPassword(8);
     const passwordHash = await bcrypt.hash(tempPassword, 10);
 
-    const existingRes = await query(
-      `SELECT id FROM customer_portal_accounts WHERE customer_id = $1 AND organization_id = $2`,
+    const existingLinkRes = await query(
+      `SELECT col.customer_account_id AS account_id
+       FROM customer_org_links col
+       WHERE col.customer_id = $1 AND col.organization_id = $2`,
       [customerId, req.auth.organizationId]
     );
 
-    if (existingRes.rows[0]) {
+    const existingPhoneRes = !existingLinkRes.rows[0]
+      ? await query(`SELECT id FROM customer_accounts WHERE phone = $1`, [normalizedPhone])
+      : { rows: [] };
+
+    const targetAccountId = existingLinkRes.rows[0]?.account_id || existingPhoneRes.rows[0]?.id || null;
+    const isReset = Boolean(existingLinkRes.rows[0]);
+
+    if (targetAccountId) {
       await query(
-        `UPDATE customer_portal_accounts
-         SET login_phone = $1,
+        `UPDATE customer_accounts
+         SET phone = $1,
              password_hash = $2,
              must_change_password = TRUE,
              is_active = TRUE,
-             disabled_reason = NULL,
-             provisioned_by = $3,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $4`,
-        [normalizedPhone, passwordHash, req.auth.userId, existingRes.rows[0].id]
+         WHERE id = $3`,
+        [normalizedPhone, passwordHash, targetAccountId]
       );
+      if (!existingLinkRes.rows[0]) {
+        await query(
+          `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+           VALUES ($1, $2, $3)
+           ON CONFLICT DO NOTHING`,
+          [targetAccountId, req.auth.organizationId, customerId]
+        );
+      }
     } else {
+      const cleanEmail =
+        typeof customer.email === 'string' && customer.email.trim()
+          ? customer.email.trim().toLowerCase()
+          : null;
+      const inserted = await query(
+        `INSERT INTO customer_accounts
+         (full_name, email, phone, password_hash, city, must_change_password, is_active)
+         VALUES ($1, $2, $3, $4, $5, TRUE, TRUE)
+         RETURNING id`,
+        [customer.full_name, cleanEmail, normalizedPhone, passwordHash, customer.city || null]
+      );
       await query(
-        `INSERT INTO customer_portal_accounts
-         (organization_id, customer_id, login_phone, password_hash, must_change_password, is_active, provisioned_by)
-         VALUES ($1, $2, $3, $4, TRUE, TRUE, $5)`,
-        [req.auth.organizationId, customerId, normalizedPhone, passwordHash, req.auth.userId]
+        `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+         VALUES ($1, $2, $3)
+         ON CONFLICT DO NOTHING`,
+        [inserted.rows[0].id, req.auth.organizationId, customerId]
       );
     }
 
     await writeAuditLog(null, {
       organizationId: req.auth.organizationId,
       actorUserId: req.auth.userId,
-      action: existingRes.rows[0] ? 'customer_portal.password_reset' : 'customer_portal.provisioned',
+      action: isReset ? 'customer_portal.password_reset' : 'customer_portal.provisioned',
       resourceType: 'customer_portal',
       resourceId: customerId,
       afterState: { login_phone: normalizedPhone, must_change_password: true, is_active: true },
@@ -1032,7 +1060,10 @@ router.patch('/:id/portal-access/status', authenticateToken, requirePermission('
     if (!custRes.rows[0]) return res.status(404).json({ error: 'Customer not found' });
 
     const beforeRes = await query(
-      `SELECT id, is_active FROM customer_portal_accounts WHERE customer_id = $1 AND organization_id = $2`,
+      `SELECT ca.id, ca.is_active
+       FROM customer_org_links col
+       JOIN customer_accounts ca ON ca.id = col.customer_account_id
+       WHERE col.customer_id = $1 AND col.organization_id = $2`,
       [customerId, req.auth.organizationId]
     );
     if (!beforeRes.rows[0]) {
@@ -1040,13 +1071,12 @@ router.patch('/:id/portal-access/status', authenticateToken, requirePermission('
     }
 
     const { rows } = await query(
-      `UPDATE customer_portal_accounts
+      `UPDATE customer_accounts
        SET is_active = $1,
-           disabled_reason = $2,
            updated_at = CURRENT_TIMESTAMP
-       WHERE id = $3
-       RETURNING id, login_phone, is_active, must_change_password, last_login_at, disabled_reason`,
-      [is_active, is_active ? null : validReason, beforeRes.rows[0].id]
+       WHERE id = $2
+       RETURNING id, phone AS login_phone, phone, is_active, must_change_password, last_login_at`,
+      [is_active, beforeRes.rows[0].id]
     );
 
     await writeAuditLog(null, {

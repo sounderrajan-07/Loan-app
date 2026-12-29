@@ -13,6 +13,7 @@ import { useDebouncedValue } from '../lib/useDebouncedValue';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, SkeletonLoadingLabel, EmptyState, ProgressBar, Money, Avatar } from './ui/primitives';
 import ReasonModal from './ReasonModal';
+import VoiceInputBar from './VoiceInput';
 
 export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, searchQuery, onSearchQueryChange }) {
   const { can, user, isReadOnlyMode } = useWorkspace();
@@ -762,6 +763,19 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
                     className="input"
                     value={editForm.notes}
                     onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}
+                  />
+                  <VoiceInputBar
+                    lang={lang}
+                    mode="confirm"
+                    enableAudioPlayback
+                    compact
+                    className="mt-2"
+                    onConfirm={(text) =>
+                      setEditForm((prev) => ({
+                        ...prev,
+                        notes: prev.notes ? `${prev.notes.trim()} ${text}` : text,
+                      }))
+                    }
                   />
                 </div>
               </div>

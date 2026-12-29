@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   ChevronDown,
+  ChevronRight,
   FileDown,
   Image as ImageIcon,
   List as ListIcon,
@@ -46,12 +47,12 @@ import { calculatePublicEmi } from '../lib/emi';
 import { downloadHandoverReceiptPdf } from '../lib/handoverReceiptPdf';
 import FinanceProLogo from './FinanceProLogo';
 import LenderMapView from './LenderMapView';
+import CustomerLoanDetailView from './CustomerLoanDetailView';
 import { Avatar, Money, EmptyState, Skeleton, SegmentedControl } from './ui/primitives';
 import { DonutChart } from './ui/charts';
 import { useModalA11y } from './ModalA11y';
-import AiAssistBadge from './ai/AiAssistBadge';
-import ReceiptExplainDrawer from './ai/ReceiptExplainDrawer';
 import { AiHeaderButton } from './ai/FinanceProChatbot';
+import AiEmiAdvisorBox from './ai/AiEmiAdvisorBox';
 
 function toTitleCase(value) {
   const raw = String(value || '').trim();
@@ -68,6 +69,13 @@ function getTabFromUrl() {
   if (typeof window === 'undefined') return 'overview';
   const raw = new URLSearchParams(window.location.search).get('tab');
   return raw && VALID_PORTAL_TABS.has(raw) ? raw : 'overview';
+}
+
+function getLoanIdFromUrl() {
+  if (typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('loanId');
+  const num = Number(raw);
+  return Number.isInteger(num) && num > 0 ? num : null;
 }
 
 function formatDueDate(value) {
@@ -184,6 +192,20 @@ function PortalEmiCalculator({ lang }) {
     <div className="grid-12">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{trText(lang, 'nav.calculator')}</h1>
+      </div>
+      <div className="col-12">
+        <AiEmiAdvisorBox
+          lang={lang}
+          onApplyOption={(extracted, opt) => {
+            if (extracted?.principal) setPrincipal(extracted.principal);
+            if (extracted?.annualRate !== undefined) {
+              setRate(extracted.annualRate);
+              setRatePeriod('annual');
+            }
+            if (extracted?.interestMethod) setInterestType(extracted.interestMethod);
+            if (opt?.tenureMonths) setTenure(opt.tenureMonths);
+          }}
+        />
       </div>
       <div className="col-5 card">
         <div className="card-header">
@@ -316,33 +338,74 @@ function PortalEmiCalculator({ lang }) {
   );
 }
 
-function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut }) {
+function GlobalBorrowerPortalView({ borrowerSession, onUpdateBorrowerSession, lang, setLang, onSignOut }) {
   const t = translations[lang] || translations.en;
   const [tab, setTab] = useState(getTabFromUrl); // 'overview' | 'loans' | 'lenders' | 'requests' | 'calculator' | 'profile'
+  const [selectedLoanId, setSelectedLoanId] = useState(() => (getTabFromUrl() === 'loans' ? getLoanIdFromUrl() : null));
   const tabRef = useRef(tab);
   tabRef.current = tab;
 
   const handleTabChange = useCallback((nextTab) => {
     const safeTab = VALID_PORTAL_TABS.has(nextTab) ? nextTab : 'overview';
-    if (tabRef.current !== safeTab) {
-      window.history.pushState({ portalTab: safeTab }, '', `${window.location.pathname}?tab=${safeTab}`);
+    if (tabRef.current !== safeTab || (safeTab === 'loans' && getLoanIdFromUrl() !== null)) {
+      window.history.pushState({ portalTab: safeTab, portalLoanId: null }, '', `${window.location.pathname}?tab=${safeTab}`);
       tabRef.current = safeTab;
       setTab(safeTab);
     }
+    setSelectedLoanId(null);
     setSidebarOpen(false);
+  }, []);
+
+  const openLoanDetail = useCallback((loanId) => {
+    const safeId = Number(loanId);
+    if (!Number.isInteger(safeId) || safeId <= 0) return;
+    window.history.pushState(
+      { portalTab: 'loans', portalLoanId: safeId },
+      '',
+      `${window.location.pathname}?tab=loans&loanId=${safeId}`
+    );
+    tabRef.current = 'loans';
+    setTab('loans');
+    setSelectedLoanId(safeId);
+    setSidebarOpen(false);
+    if (workspaceRef.current && typeof workspaceRef.current.scrollTo === 'function') {
+      workspaceRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, []);
+
+  const closeLoanDetail = useCallback(() => {
+    window.history.pushState({ portalTab: 'loans', portalLoanId: null }, '', `${window.location.pathname}?tab=loans`);
+    tabRef.current = 'loans';
+    setTab('loans');
+    setSelectedLoanId(null);
   }, []);
 
   useEffect(() => {
     const initialTab = getTabFromUrl();
+    const initialLoanId = initialTab === 'loans' ? getLoanIdFromUrl() : null;
     tabRef.current = initialTab;
     setTab(initialTab);
-    window.history.replaceState({ portalTab: initialTab }, '', `${window.location.pathname}?tab=${initialTab}`);
+    setSelectedLoanId(initialLoanId);
+    const initialUrl = initialLoanId
+      ? `${window.location.pathname}?tab=loans&loanId=${initialLoanId}`
+      : `${window.location.pathname}?tab=${initialTab}`;
+    window.history.replaceState({ portalTab: initialTab, portalLoanId: initialLoanId }, '', initialUrl);
 
     const handlePopState = (event) => {
       const stateTab = event.state?.portalTab;
       const nextTab = stateTab && VALID_PORTAL_TABS.has(stateTab) ? stateTab : getTabFromUrl();
+      const rawLoanId = event.state && 'portalLoanId' in event.state
+        ? event.state.portalLoanId
+        : getLoanIdFromUrl();
+      const nextLoanId = nextTab === 'loans' && Number.isInteger(Number(rawLoanId)) && Number(rawLoanId) > 0
+        ? Number(rawLoanId)
+        : null;
       tabRef.current = nextTab;
       setTab(nextTab);
+      setSelectedLoanId(nextLoanId);
       setSidebarOpen(false);
     };
     window.addEventListener('popstate', handlePopState);
@@ -368,6 +431,13 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   useModalA11y(lang);
 
   const [borrower, setBorrower] = useState(borrowerSession?.borrower || null);
+  const [mustChangePassword, setMustChangePassword] = useState(() =>
+    Boolean(borrowerSession?.mustChangePassword ?? borrowerSession?.borrower?.must_change_password)
+  );
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwError, setPwError] = useState('');
+  const [savingPw, setSavingPw] = useState(false);
   const [overview, setOverview] = useState({
     lender_count: 0,
     total_loans_count: 0,
@@ -499,13 +569,56 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   );
 
   useEffect(() => {
-    if (borrower) return undefined;
     const ac = new AbortController();
     borrowerFetch('/borrower-auth/me', { signal: ac.signal })
-      .then((d) => setBorrower(d.borrower))
+      .then((d) => {
+        if (d?.borrower) setBorrower(d.borrower);
+        const flagged = Boolean(d?.mustChangePassword ?? d?.borrower?.must_change_password);
+        setMustChangePassword(flagged);
+      })
       .catch(() => {});
     return () => ac.abort();
-  }, [borrower, borrowerFetch]);
+  }, [borrowerFetch]);
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setPwError('');
+    if (!newPassword || newPassword.length < 8) {
+      setPwError(trText(lang, 'ui.new_password_must_be_at_least_8_characters'));
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError(trText(lang, 'ui.passwords_do_not_match'));
+      return;
+    }
+    setSavingPw(true);
+    try {
+      const data = await borrowerFetch('/borrower-auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ newPassword }),
+      });
+      setNewPassword('');
+      setConfirmPassword('');
+      setMustChangePassword(false);
+      if (data?.borrower) setBorrower(data.borrower);
+      if (data?.token) {
+        try {
+          localStorage.setItem('fp_borrower_token', data.token);
+        } catch {
+          // ignore
+        }
+      }
+      onUpdateBorrowerSession?.({
+        token: data?.token || borrowerSession?.token,
+        borrower: data?.borrower || borrower,
+        mustChangePassword: false,
+      });
+    } catch (err) {
+      setPwError(err.message);
+    } finally {
+      setSavingPw(false);
+    }
+  }
 
   const loadOverview = useCallback(
     async (signal) => {
@@ -546,11 +659,12 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   );
 
   useEffect(() => {
+    if (mustChangePassword) return undefined;
     const ac = new AbortController();
     loadOverview(ac.signal);
     loadRequests(ac.signal);
     return () => ac.abort();
-  }, [loadOverview, loadRequests]);
+  }, [loadOverview, loadRequests, mustChangePassword]);
 
   const searchLenders = useCallback(
     async (qVal, coords, radius) => {
@@ -847,6 +961,75 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
   function renderRequestBadge(r) {
     const cls = r.status === 'approved' ? 'badge-active' : r.status === 'rejected' ? 'badge-overdue' : 'badge-pending';
     return <span className={`badge badge-dot ${cls} tamil-text`}>{formatRequestStatus(r.status, lang)}</span>;
+  }
+
+  if (mustChangePassword) {
+    return (
+      <div style={{ minHeight: '100dvh', background: 'var(--bg-main)', padding: '24px 16px' }}>
+        <div style={{ maxWidth: 420, margin: '48px auto' }}>
+          <Card className="shadow-none card">
+            <div className="row row-between" style={{ marginBottom: 14 }}>
+              <div className="row row-gap-2">
+                <FinanceProLogo variant="badge" size={30} />
+                <strong className="text-md">{trText(lang, 'ui.customer_portal')}</strong>
+              </div>
+              <Button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
+                <LogOut size={13} />
+                {trText(lang, 'ui.sign_out')}
+              </Button>
+            </div>
+            <div className="row row-gap-2" style={{ marginBottom: 10 }}>
+              <Lock size={19} style={{ color: 'var(--primary)' }} />
+              <h1 className="page-title tamil-text" style={{ fontSize: 19 }}>
+                {trText(lang, 'ui.set_your_new_password')}
+              </h1>
+            </div>
+            <p className="text-sm muted tamil-text mb-4">
+              {trText(lang, 'ui.please_replace_your_one_time_temporary_password')}
+            </p>
+            {pwError && (
+              <div className="alert alert-danger mb-3" role="alert">
+                <AlertTriangle size={16} />
+                <span>{pwError}</span>
+              </div>
+            )}
+            <form onSubmit={handleChangePassword} className="stack stack-gap-3">
+              <div className="form-group">
+                <label className="form-label" htmlFor="cp-new-password">
+                  {trText(lang, 'ui.new_password_min_8_characters')}
+                </label>
+                <input
+                  id="cp-new-password"
+                  type="password"
+                  className="input"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="cp-confirm-password">
+                  {trText(lang, 'ui.confirm_new_password')}
+                </label>
+                <input
+                  id="cp-confirm-password"
+                  type="password"
+                  className="input"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </div>
+              <Button type="submit" className="btn btn-primary w-full" disabled={savingPw}>
+                {savingPw ? trText(lang, 'ui.saving') : trText(lang, 'ui.save_password_continue')}
+              </Button>
+            </form>
+          </Card>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -1431,6 +1614,14 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
 
           {/* TAB 2: MY LOANS */}
           {tab === 'loans' && (
+            selectedLoanId ? (
+              <CustomerLoanDetailView
+                loanId={selectedLoanId}
+                borrowerFetch={borrowerFetch}
+                lang={lang}
+                onBack={closeLoanDetail}
+              />
+            ) : (
             <div className="stack stack-gap-4">
               {overviewError && <div className="alert alert-danger" role="alert">{overviewError}</div>}
 
@@ -1462,44 +1653,56 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
                         <strong className="tamil-text">{group.lender_name}</strong>
                       </div>
                       <span className="fp-header-badge tabular">
-                        {trFormat(lang, 'ui.borrower_loans_count_badge', { count: group.loans.length })}
+                        {group.loans.length === 1
+                          ? trText(lang, 'ui.borrower_loan_count_singular')
+                          : trFormat(lang, 'ui.borrower_loans_count_badge', { count: group.loans.length })}
                       </span>
                     </div>
                     <div className="stack stack-gap-2">
                       {group.loans.map((loan) => (
-                        <Card key={`${group.organization_id}-${loan.id}`} className="shadow-none card">
-                          <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
+                        <button
+                          key={`${group.organization_id}-${loan.id}`}
+                          type="button"
+                          onClick={() => openLoanDetail(loan.id)}
+                          className="group w-full text-left rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 transition-all duration-150 hover:border-blue-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:border-slate-700/80 dark:bg-slate-900 dark:hover:border-blue-500/60 cursor-pointer"
+                        >
+                          <div className="flex items-start justify-between gap-3 mb-3">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{loan.loan_number}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 tamil-text">{formatLoanType(loan.loan_type, lang)}</div>
+                            </div>
+                            <span className={`badge badge-dot badge-${loan.status} tamil-text shrink-0`}>{t.status[loan.status] || loan.status}</span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                             <div>
-                              <div className="font-semibold tabular">{loan.loan_number}</div>
-                              <div className="text-xs muted tamil-text">{formatLoanType(loan.loan_type, lang)}</div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 tamil-text">{trText(lang, 'ui.principal')}</div>
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(loan.principal_amount)}</div>
                             </div>
-                            <span className={`badge badge-dot badge-${loan.status} tamil-text`}>{t.status[loan.status] || loan.status}</span>
-                          </div>
-                          <div className="grid-12" style={{ gap: 10 }}>
-                            <div className="col-3">
-                              <div className="text-xs muted">{trText(lang, 'ui.principal')}</div>
-                              <div className="font-semibold tabular">{formatINR(loan.principal_amount)}</div>
+                            <div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 tamil-text">{trText(lang, 'ui.borrower_outstanding')}</div>
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(loan.total_outstanding)}</div>
                             </div>
-                            <div className="col-3">
-                              <div className="text-xs muted">{trText(lang, 'ui.borrower_outstanding')}</div>
-                              <div className="font-semibold tabular">{formatINR(loan.total_outstanding)}</div>
+                            <div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 tamil-text">{trText(lang, 'ui.borrower_emi_label')}</div>
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatINR(loan.emi_amount)}</div>
                             </div>
-                            <div className="col-3">
-                              <div className="text-xs muted">{trText(lang, 'ui.borrower_emi_label')}</div>
-                              <div className="font-semibold tabular">{formatINR(loan.emi_amount)}</div>
-                            </div>
-                            <div className="col-3">
-                              <div className="text-xs muted">{trText(lang, 'ui.borrower_next_due')}</div>
-                              <div className="font-semibold tabular">{formatDueDate(loan.next_due_date)}</div>
+                            <div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 tamil-text">{trText(lang, 'ui.borrower_next_due')}</div>
+                              <div className="font-semibold text-slate-900 dark:text-slate-100 tabular-nums">{formatDueDate(loan.next_due_date)}</div>
                             </div>
                           </div>
-                        </Card>
+                          <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-1 text-xs font-medium text-blue-600 dark:text-blue-400 tamil-text">
+                            <span>{trText(lang, 'ui.borrower_view_details')}</span>
+                            <ChevronRight size={15} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true" />
+                          </div>
+                        </button>
                       ))}
                     </div>
                   </section>
                 ))
               )}
             </div>
+            )
           )}
 
           {/* TAB 3: FIND LENDERS */}
@@ -2062,623 +2265,19 @@ function GlobalBorrowerPortalView({ borrowerSession, lang, setLang, onSignOut })
 }
 
 export default function CustomerPortalView({
-  session,
   borrowerSession,
+  onUpdateBorrowerSession,
   lang,
   setLang,
-  onUpdateSession,
   onSignOut,
 }) {
-  if (borrowerSession?.token && !session?.token) {
-    return (
-      <GlobalBorrowerPortalView
-        borrowerSession={borrowerSession}
-        lang={lang}
-        setLang={setLang}
-        onSignOut={onSignOut}
-      />
-    );
-  }
-
-  const t = translations[lang] || translations.en;
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [pwError, setPwError] = useState('');
-  const [savingPw, setSavingPw] = useState(false);
-
-  const [portalData, setPortalData] = useState(null);
-  const [loading, setLoading] = useState(!session?.mustChangePassword);
-  const [error, setError] = useState('');
-  const [tab, setTab] = useState('loans'); // 'loans' | 'payments' | 'profile'
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [aiExplainTarget, setAiExplainTarget] = useState(null);
-  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 768px)').matches : false));
-  useModalA11y(lang);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
-    const mqTablet = window.matchMedia('(max-width: 899px)');
-    const mqSmall = window.matchMedia('(max-width: 767px)');
-    const onTabletChange = (e) => setIsMobile(e.matches);
-    const onSmallChange = (e) => setIsSmallMobile(e.matches);
-    setIsMobile(mqTablet.matches);
-    setIsSmallMobile(mqSmall.matches);
-    if (mqTablet.addEventListener) mqTablet.addEventListener('change', onTabletChange);
-    else mqTablet.addListener(onTabletChange);
-    if (mqSmall.addEventListener) mqSmall.addEventListener('change', onSmallChange);
-    else mqSmall.addListener(onSmallChange);
-    return () => {
-      if (mqTablet.removeEventListener) mqTablet.removeEventListener('change', onTabletChange);
-      else mqTablet.removeListener(onTabletChange);
-      if (mqSmall.removeEventListener) mqSmall.removeEventListener('change', onSmallChange);
-      else mqSmall.removeListener(onSmallChange);
-    };
-  }, []);
-
-  function toggleSidebarCollapsed() {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('fp_borrower_sidebar_collapsed', next ? '1' : '0');
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  }
-
-  useEffect(() => {
-    if (!sidebarOpen) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setSidebarOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = prev;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [sidebarOpen]);
-
-  async function fetchPortalData(token = session?.token) {
-    if (!token) return;
-    setLoading(true);
-    setError('');
-    try {
-      const res = await fetchWithTimeout(buildApiUrl('/portal/me'), {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.code === 'PASSWORD_CHANGE_REQUIRED') {
-          onUpdateSession({ ...session, mustChangePassword: true });
-          return;
-        }
-        throw new Error(data.error || trText(lang, 'ui.failed_to_load_portal'));
-      }
-      setPortalData(data);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    if (session?.token && !session?.mustChangePassword) {
-      fetchPortalData(session.token);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.token, session?.mustChangePassword]);
-
-  useEffect(() => {
-    document.documentElement.lang = isTamil(lang) ? 'ta' : 'en';
-  }, [lang]);
-
-  async function handleChangePassword(e) {
-    e.preventDefault();
-    setPwError('');
-    if (newPassword.length < 8) {
-      setPwError(
-        trText(lang, 'ui.new_password_must_be_at_least_8_characters')
-      );
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPwError(trText(lang, 'ui.passwords_do_not_match'));
-      return;
-    }
-    setSavingPw(true);
-    try {
-      const res = await fetchWithTimeout(buildApiUrl('/customer-auth/change-password'), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${session.token}`,
-        },
-        body: JSON.stringify({ newPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || trText(lang, 'ui.failed_to_update_password'));
-      const nextSession = { ...session, token: data.token, mustChangePassword: false };
-      onUpdateSession(nextSession);
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (err) {
-      setPwError(err.message);
-    } finally {
-      setSavingPw(false);
-    }
-  }
-
-  const orgName = portalData?.organization?.name || session?.organization?.name || trText(lang, 'ui.customer_portal');
-  const cust = portalData?.customer || session?.customer;
-  const summary = portalData?.summary || {
-    principal_outstanding: 0,
-    interest_outstanding: 0,
-    total_outstanding: 0,
-    active_loans: 0,
-  };
-  const kycStatus = cust?.kyc_status || 'pending';
-
-  if (session?.mustChangePassword) {
-    return (
-      <div style={{ minHeight: '100dvh', background: 'var(--bg-main)', padding: '24px 16px' }}>
-        <div style={{ maxWidth: 420, margin: '48px auto' }}>
-          <Card className="shadow-none card">
-            <div className="row row-between" style={{ marginBottom: 14 }}>
-              <div className="row row-gap-2">
-                <FinanceProLogo variant="badge" size={30} />
-                <strong className="text-md">{orgName}</strong>
-              </div>
-              <Button type="button" className="btn btn-xs btn-secondary" onClick={onSignOut}>
-                <LogOut size={13} />
-                {trText(lang, 'ui.sign_out')}
-              </Button>
-            </div>
-            <div className="row row-gap-2" style={{ marginBottom: 10 }}>
-              <Lock size={19} style={{ color: 'var(--primary)' }} />
-              <h1 className="page-title tamil-text" style={{ fontSize: 19 }}>
-                {trText(lang, 'ui.set_your_new_password')}
-              </h1>
-            </div>
-            <p className="text-sm muted tamil-text mb-4">
-              {trText(lang, 'ui.please_replace_your_one_time_temporary_password')}
-            </p>
-            {pwError && (
-              <div className="alert alert-danger mb-3" role="alert">
-                <AlertTriangle size={16} />
-                <span>{pwError}</span>
-              </div>
-            )}
-            <form onSubmit={handleChangePassword} className="stack stack-gap-3">
-              <div className="form-group">
-                <label className="form-label" htmlFor="cp-new-password">
-                  {trText(lang, 'ui.new_password_min_8_characters')}
-                </label>
-                <input
-                  id="cp-new-password"
-                  type="password"
-                  className="input"
-                  required
-                  minLength={8}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="cp-confirm-password">{trText(lang, 'ui.confirm_new_password')}</label>
-                <input
-                  id="cp-confirm-password"
-                  type="password"
-                  className="input"
-                  required
-                  minLength={8}
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                />
-              </div>
-              <Button type="submit" className="btn btn-primary btn-block" disabled={savingPw}>
-                {savingPw
-                  ? (trText(lang, 'ui.updating'))
-                  : (trText(lang, 'ui.save_password_continue'))}
-              </Button>
-            </form>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  const portalNavItems = [
-    { id: 'loans', label: trText(lang, 'ui.my_loans'), icon: FileSpreadsheet },
-    { id: 'payments', label: trText(lang, 'ui.payment_history_receipts'), icon: Receipt },
-    { id: 'profile', label: trText(lang, 'ui.my_profile_kyc'), icon: User },
-  ];
-
-  const activeNavLabel = portalNavItems.find((n) => n.id === tab)?.label || portalNavItems[0]?.label || '';
-
   return (
-    <div className="app-shell portal-shell">
-      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label={trText(lang, 'ui.close')} onClick={() => setSidebarOpen(false)} />}
-
-      {/* Customer Portal Sidebar */}
-      <aside id="portal-sidebar" className={`sidebar ${sidebarOpen ? 'open' : ''}`} inert={isMobile && !sidebarOpen ? '' : undefined} aria-hidden={isMobile && !sidebarOpen ? 'true' : undefined}>
-        <div className="sidebar-brand">
-          <div className="brand-lockup">
-            <div className="brand-mark">
-              <FinanceProLogo variant="full" size={32} />
-            </div>
-            <div className="brand-text">
-              <div className="brand-sub tamil-text">{orgName}</div>
-            </div>
-          </div>
-        </div>
-
-        <nav className="sidebar-nav" aria-label={trText(lang, 'ui.customer_portal')}>
-          <div className="nav-group-label">
-            {trText(lang, 'ui.portal_menu')}
-          </div>
-          {portalNavItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                className={`nav-item ${tab === item.id ? 'active' : ''}`}
-                onClick={() => {
-                  setTab(item.id);
-                  setSidebarOpen(false);
-                }}
-              >
-                <span className="nav-item-left">
-                  <Icon size={16} strokeWidth={1.7} />
-                  <span className="tamil-text">{item.label}</span>
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="sidebar-user-name">{cust?.full_name || trText(lang, 'ui.customer_fallback')}</div>
-          <div className="sidebar-user-meta">
-            {cust?.full_name} • {cust?.phone}
-          </div>
-          <Button type="button" className="btn btn-sm btn-secondary btn-block" onClick={onSignOut}>
-            <LogOut size={14} />
-            {trText(lang, 'ui.sign_out')}
-          </Button>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', marginTop: 2 }}>
-            {trText(lang, 'ui.powered_by_atriowings_technologies')}
-          </div>
-        </div>
-      </aside>
-
-      {/* Main Content */}
-      <div className="main-area">
-        <header className="topbar">
-          <div className="topbar-left">
-            <button
-              type="button"
-              className="mobile-menu-btn"
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              aria-label={trText(lang, 'ui.toggle_navigation')}
-              aria-expanded={sidebarOpen}
-              aria-controls="portal-sidebar"
-            >
-              <Menu size={19} strokeWidth={1.8} />
-            </button>
-            <FinanceProLogo variant="full" size={28} className="mobile-header-logo portal-logo-full" />
-            <FinanceProLogo variant="badge" size={30} className="mobile-header-logo portal-logo-badge" />
-            <div className="topbar-title tamil-text">{activeNavLabel}</div>
-          </div>
-          <div className="topbar-right">
-            <div className="topbar-utility-group">
-              <AiHeaderButton lang={lang} />
-              <ThemeToggle lang={lang} />
-              <div className="fp-pill-rail fp-pill-rail--sm lang-toggle topbar-lang">
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn ${lang === 'en' ? 'active' : ''}`}
-                  onClick={() => setLang('en')}
-                  aria-label={trText(lang, 'ui.switch_to_english')}
-                  aria-pressed={lang === 'en'}
-                >
-                  EN
-                </button>
-                <button
-                  type="button"
-                  className={`fp-pill-rail-item lang-btn tamil-text ${isTamil(lang) ? 'active' : ''}`}
-                  onClick={() => setLang('ta')}
-                  aria-label={trText(lang, 'ui.switch_to_tamil')}
-                  aria-pressed={isTamil(lang)}
-                >
-                  த
-                </button>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        <main className="workspace stack stack-gap-4">
-          {error && (
-            <div className="alert alert-danger row row-between row-gap-2" role="alert">
-              <div className="row row-gap-2">
-                <AlertTriangle size={16} />
-                <span>{error}</span>
-              </div>
-              <Button type="button" className="btn btn-xs btn-secondary" onClick={() => fetchPortalData(session?.token)}>
-                {trText(lang, 'ui.retry')}
-              </Button>
-            </div>
-          )}
-
-          {loading ? (
-            <div className="stack stack-gap-3" aria-busy="true">
-              <Skeleton height={90} radius={16} />
-              <Skeleton height={220} radius={16} />
-            </div>
-          ) : (
-            <>
-              {/* Summary KPI Tiles */}
-              <div className="grid-12">
-                <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{trText(lang, 'ui.total_outstanding')}</span>
-                  <Money amount={summary.total_outstanding} tone="outstanding" className="stat-tile-value" />
-                </div>
-                <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{trText(lang, 'ui.principal_outstanding')}</span>
-                  <Money amount={summary.principal_outstanding} tone="outstanding" className="stat-tile-value" />
-                </div>
-                <div className="col-4 stat-tile">
-                  <span className="stat-tile-label">{trText(lang, 'ui.active_loans')}</span>
-                  <span className="stat-tile-value">{summary.active_loans}</span>
-                </div>
-              </div>
-
-              {tab === 'loans' && (
-                <div className="stack stack-gap-4">
-                  {(() => {
-                    const nextLoan = [...(portalData?.loans || [])]
-                      .filter((l) => l.next_due_date)
-                      .sort((a, b) => String(a.next_due_date).localeCompare(String(b.next_due_date)))[0];
-                    if (!nextLoan) return null;
-                    const days = daysUntil(nextLoan.next_due_date);
-                    return (
-                      <Card className="shadow-none card portal-next-emi">
-                        <div className="row row-between row-wrap row-gap-2">
-                          <div>
-                            <div className="text-sm text-muted tamil-text">{trText(lang, 'ui.next_emi')}</div>
-                            <div className="portal-next-emi-amount tabular">{formatINR(nextLoan.emi_amount)}</div>
-                            <div className="text-sm tamil-text" style={{ marginTop: 4 }}>
-                              {formatDueDate(nextLoan.next_due_date)}
-                              {days !== null && days >= 0 ? ` • ${trFormat(lang, 'ui.days_left', { days })}` : ''}
-                            </div>
-                          </div>
-                          <span className={`badge badge-dot badge-${nextLoan.status}`}>{t.status[nextLoan.status] || nextLoan.status}</span>
-                        </div>
-                        <button type="button" className="btn btn-primary btn-block tamil-text" style={{ marginTop: 12 }} onClick={() => navigate('/contact')}>
-                          {trText(lang, 'ui.pay_at_branch')}
-                        </button>
-                      </Card>
-                    );
-                  })()}
-                  {(portalData?.loans || []).length === 0 ? (
-                    <Card className="shadow-none card">
-                      <EmptyState icon={FileSpreadsheet} title={trText(lang, 'ui.no_loans_found')} />
-                    </Card>
-                  ) : (
-                    portalData.loans.map((l) => (
-                      <Card key={l.id} className="shadow-none card">
-                        <div className="row row-between row-wrap row-gap-2" style={{ marginBottom: 10 }}>
-                          <div>
-                            <div className="cell-strong text-md">{l.loan_number}</div>
-                            <div className="cell-sub">{formatLoanType(l.loan_type, lang)} • {l.interest_rate}%</div>
-                          </div>
-                          <span className={`badge badge-dot badge-${l.status}`}>{t.status[l.status] || l.status}</span>
-                        </div>
-                        <div style={{ marginBottom: 10 }}>
-                          <AiAssistBadge
-                            label={isTamil(lang) ? 'விளக்கம் / முன்பணம்' : 'Explain / Prepay Coach'}
-                            onClick={() => setAiExplainTarget({ loanId: l.id })}
-                            className="fp-ai-badge-btn--full-mobile"
-                          />
-                        </div>
-                        <div className="grid-12">
-                          <div className="col-4">
-                            <div className="text-xs muted">{trText(lang, 'ui.principal_2')}</div>
-                            <div className="font-semibold tabular">{formatINR(l.principal_amount)}</div>
-                          </div>
-                          <div className="col-4">
-                            <div className="text-xs muted">{trText(lang, 'ui.emi_amount')}</div>
-                            <div className="font-semibold tabular">{formatINR(l.emi_amount)}</div>
-                          </div>
-                          <div className="col-4">
-                            <div className="text-xs muted">{trText(lang, 'ui.next_due_date')}</div>
-                            <div className="font-semibold tabular row portal-due-row">
-                              <CalendarClock size={13} />
-                              <span>{l.next_due_date ? formatDueDate(l.next_due_date) : '—'}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </Card>
-                    ))
-                  )}
-
-                  {(portalData?.schedule || []).length > 0 && (
-                    <Card className="shadow-none card card-flush">
-                      <div className="card-header" style={{ padding: '14px 18px', marginBottom: 0 }}>
-                        <h3 className="card-title">{trText(lang, 'ui.repayment_schedule')}</h3>
-                      </div>
-                      <div className="table-wrap" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
-                        <table className="table">
-                          <thead>
-                            <tr>
-                              <th>{trText(lang, 'ui.loan_number_short')}</th>
-                              <th>#</th>
-                              <th>{trText(lang, 'ui.due_date')}</th>
-                              <th className="num-right">{trText(lang, 'ui.total_due')}</th>
-                              <th>{trText(lang, 'ui.status')}</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {portalData.schedule.map((row) => (
-                              <tr key={row.id}>
-                                <td className="cell-strong">{row.loan_number}</td>
-                                <td className="tabular">{row.installment_no}</td>
-                                <td className="tabular">{formatDueDate(row.due_date)}</td>
-                                <td className="num-right font-semibold">{formatINR(row.total_due)}</td>
-                                <td><span className={`badge badge-dot badge-${row.status}`}>{t.status[row.status] || row.status}</span></td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </Card>
-                  )}
-                </div>
-              )}
-
-              {tab === 'payments' && (
-                <Card className="shadow-none card card-flush">
-                  <div className="table-wrap desktop-only" tabIndex={0} role="region" aria-label={trText(lang, 'ui.table_scroll_region')}>
-                    {(portalData?.payments || []).length === 0 ? (
-                      <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
-                    ) : (
-                      <table className="table">
-                        <thead>
-                          <tr>
-                            <th>{trText(lang, 'ui.receipt')}</th>
-                            <th>{trText(lang, 'ui.loan_number_short')}</th>
-                            <th>{trText(lang, 'ui.date')}</th>
-                            <th>{trText(lang, 'ui.mode')}</th>
-                            <th className="num-right">{trText(lang, 'ui.amount')}</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {portalData.payments.map((p) => (
-                            <tr key={p.id}>
-                              <td className="cell-strong">{p.receipt_number}</td>
-                              <td>{p.loan_number}</td>
-                              <td className="tabular">{String(p.payment_date).slice(0, 10)}</td>
-                              <td><span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span></td>
-                              <td className="num-right">
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                  <Money amount={p.amount} tone="received" className="font-semibold" />
-                                  <AiAssistBadge
-                                    iconOnly
-                                    title={isTamil(lang) ? 'ரசீதை விளக்கு' : 'Explain receipt'}
-                                    onClick={() => setAiExplainTarget({ receiptId: p.id, loanId: p.loan_id })}
-                                  />
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-
-                  {/* Mobile payment cards */}
-                  <div className="card-list">
-                    {(portalData?.payments || []).length === 0 ? (
-                      <EmptyState icon={Receipt} title={trText(lang, 'ui.no_payment_receipts_yet')} />
-                    ) : (
-                      portalData.payments.map((p) => (
-                        <div key={p.id} className="audit-mobile-card">
-                          <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
-                            <span className="cell-strong tabular">{p.receipt_number}</span>
-                            <Money amount={p.amount} tone="received" decimals className="cell-strong" />
-                          </div>
-                          <div className="cell-sub tabular">{p.loan_number} • {String(p.payment_date).slice(0, 10)}</div>
-                          <div style={{ marginTop: 6 }}>
-                            <span className="chip">{formatPaymentMode(p.payment_mode, lang)}</span>
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </Card>
-              )}
-
-              {tab === 'profile' && (
-                <Card className="shadow-none card">
-                  <div className="row row-between row-wrap row-gap-3 mb-4">
-                    <div>
-                      <h2 className="card-title tamil-text">{cust?.full_name}</h2>
-                      <div className="text-sm muted tamil-text">
-                        {cust?.tamil_name ? `${cust.tamil_name} • ` : ''}
-                        {cust?.customer_code}
-                      </div>
-                    </div>
-                    {kycStatus === 'verified' ? (
-                      <Badge className="badge badge-paid">
-                        <ShieldCheck size={13} /> {trText(lang, 'ui.kyc_verified')}
-                      </Badge>
-                    ) : kycStatus === 'rejected' ? (
-                      <Badge className="badge badge-overdue">
-                        <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_rejected')}
-                      </Badge>
-                    ) : (
-                      <Badge className="badge badge-warning">
-                        <ShieldAlert size={13} /> {trText(lang, 'ui.kyc_pending')}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="grid-12 gap-3">
-                    <div className="col-6">
-                      <div className="text-xs muted">{trText(lang, 'ui.mobile_number')}</div>
-                      <div className="font-semibold tabular">{cust?.phone}</div>
-                    </div>
-                    <div className="col-6">
-                      <div className="text-xs muted">{trText(lang, 'ui.city')}</div>
-                      <div className="font-semibold">{cust?.city || '—'}</div>
-                    </div>
-                    <div className="col-6">
-                      <div className="text-xs muted">{trText(lang, 'ui.kyc_document')}</div>
-                      <div className="font-semibold">{cust?.kyc_type || '—'}</div>
-                    </div>
-                    <div className="col-6">
-                      <div className="text-xs muted">{trText(lang, 'ui.address')}</div>
-                      <div className="font-semibold">{cust?.address || '—'}</div>
-                    </div>
-                  </div>
-                </Card>
-              )}
-            </>
-          )}
-        </main>
-      </div>
-
-      {/* Mobile bottom nav — the sidebar drawer has no visible trigger on small screens */}
-      <nav className="mobile-bottom-nav portal-bottom-nav" aria-label={trText(lang, 'ui.customer_portal')}>
-        {portalNavItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={`mobile-bottom-nav-item ${tab === item.id ? 'active' : ''}`}
-              onClick={() => setTab(item.id)}
-              aria-current={tab === item.id ? 'page' : undefined}
-            >
-              <Icon size={20} strokeWidth={1.7} />
-              <span className="tamil-text">{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-      {aiExplainTarget && (
-        <ReceiptExplainDrawer
-          receiptId={aiExplainTarget.receiptId}
-          loanId={aiExplainTarget.loanId}
-          lang={lang}
-          authToken={session?.token}
-          onClose={() => setAiExplainTarget(null)}
-        />
-      )}
-    </div>
+    <GlobalBorrowerPortalView
+      borrowerSession={borrowerSession}
+      onUpdateBorrowerSession={onUpdateBorrowerSession}
+      lang={lang}
+      setLang={setLang}
+      onSignOut={onSignOut}
+    />
   );
 }

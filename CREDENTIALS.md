@@ -20,7 +20,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | **Kaveri Finance Pvt Ltd** | `MEDIUMowner@kaveri.in` | Chennai Main (`CHN-01`), Cuddalore (`CUD-01`) | Arjun Kumar | `owner@kaveri.in` | `Password@123` |
 | 2 | **Vaigai Microfinance** | `SMALL` | Madurai Main (`MDU-01`) | Meenakshi Sundaram | `owner@vaigai.in` | `Password@123` |
-| 3 | **Kongu Capital Services** | `ENTERPRISE` | Coimbatore HQ (`CBE-01`), Salem (`SLM-01`), Erode (`ERD-01`) | Senthil Nathan | `owner@kongucapital.in` | `Password@123` |
+| 3 | **Kongu Capital Services** | `ENTERPRISE` | Coimbatore HQ (`CBE-01`), Salem (`SLM-01`), Erode (`ERD-01`) | Senthil Nathan | `owner@kongucapital.in` | `Password@123` |owner@kongucapital.in
 | 4 | **Nellai Quick Lend** | `SOLO` | Tirunelveli Main (`TEN-01`) | Muthu Vel | `owner@nellailend.in` | `Password@123` |
 | 5 | **Chola Agri & Gold Finance** | `MEDIUM` | Thanjavur (`TNJ-01`), Trichy (`TRY-01`) | Rajeshwari Devi | `owner@cholafinance.in` | `Password@123` |
 

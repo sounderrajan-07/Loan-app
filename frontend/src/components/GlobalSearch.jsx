@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiFetch, isAbortError } from '../api/client';
-import { ArrowLeft, Search, Sparkles, X } from 'lucide-react';
+import { ChevronLeft, FileText, Receipt, Search, Sparkles, Users, X } from 'lucide-react';
 import { isTamil, trText } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { aiApi } from '../services/aiApi';
+import { useVoiceRecorder, VoiceMicButton } from './VoiceInput';
 
 function formatInr(amount) {
   const num = Number(amount);
@@ -39,6 +40,7 @@ export default function GlobalSearch({
   lang = 'en',
   canLoans = true,
   canCustomers = true,
+  canPayments = false,
   resetKey = '',
   onSelectCustomer,
   onSelectLoan,
@@ -50,15 +52,16 @@ export default function GlobalSearch({
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileFilter, setMobileFilter] = useState('all');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [results, setResults] = useState({ customers: [], customersMore: false, loans: [], loansMore: false });
+  const [results, setResults] = useState({ customers: [], customersMore: false, loans: [], loansMore: false, receipts: [] });
   const [activeIndex, setActiveIndex] = useState(-1);
   const [aiMode, setAiMode] = useState(false);
   const [aiLabel, setAiLabel] = useState('');
 
-  async function runAiSearch() {
-    const q = query.trim();
+  async function runAiSearch(textOverride = null) {
+    const q = String(textOverride ?? query).trim();
     if (!q) return;
     setOpen(true);
     setLoading(true);
@@ -93,6 +96,9 @@ export default function GlobalSearch({
   const mobileTriggerRef = useRef(null);
   const abortRef = useRef(null);
   const seqRef = useRef(0);
+  const voiceRef = useRef(null);
+  const aiModeRef = useRef(false);
+  aiModeRef.current = aiMode;
 
   const clearSearch = useCallback(() => {
     if (abortRef.current) {
@@ -104,7 +110,7 @@ export default function GlobalSearch({
     setOpen(false);
     setLoading(false);
     setError(false);
-    setResults({ customers: [], customersMore: false, loans: [], loansMore: false });
+    setResults({ customers: [], customersMore: false, loans: [], loansMore: false, receipts: [] });
     setActiveIndex(-1);
   }, []);
 
@@ -112,6 +118,7 @@ export default function GlobalSearch({
   useEffect(() => {
     clearSearch();
     setMobileOpen(false);
+    setMobileFilter('all');
   }, [resetKey, clearSearch]);
 
   const runSearch = useCallback(async (rawQuery) => {
@@ -123,7 +130,7 @@ export default function GlobalSearch({
       }
       setLoading(false);
       setError(false);
-      setResults({ customers: [], customersMore: false, loans: [], loansMore: false });
+      setResults({ customers: [], customersMore: false, loans: [], loansMore: false, receipts: [] });
       setActiveIndex(-1);
       return;
     }
@@ -138,9 +145,32 @@ export default function GlobalSearch({
 
     try {
       const enc = encodeURIComponent(q);
+      const activeMobileFilter = mobileOpen ? mobileFilter : 'all';
+      if (activeMobileFilter === 'receipts' && canPayments) {
+        const payRes = await apiFetch('/payments?limit=50', { signal: controller.signal });
+        if (controller.signal.aborted || seq !== seqRef.current) return;
+        const qLower = q.toLowerCase();
+        const payArr = (Array.isArray(payRes) ? payRes : []).filter((p) =>
+          `${p.receipt_number || ''} ${p.loan_number || ''} ${p.customer_name || ''} ${p.phone || ''}`
+            .toLowerCase()
+            .includes(qLower)
+        );
+        setResults({
+          customers: [],
+          customersMore: false,
+          loans: [],
+          loansMore: false,
+          receipts: payArr.slice(0, 10),
+        });
+        setActiveIndex(-1);
+        setLoading(false);
+        return;
+      }
+      const fetchCustomers = canCustomers && (activeMobileFilter === 'all' || activeMobileFilter === 'customers');
+      const fetchLoans = canLoans && (activeMobileFilter === 'all' || activeMobileFilter === 'loans');
       const [custRes, loanRes] = await Promise.all([
-        canCustomers ? apiFetch(`/customers?search=${enc}&limit=6`, { signal: controller.signal }) : Promise.resolve([]),
-        canLoans ? apiFetch(`/loans?search=${enc}&limit=6`, { signal: controller.signal }) : Promise.resolve([]),
+        fetchCustomers ? apiFetch(`/customers?search=${enc}&limit=6`, { signal: controller.signal }) : Promise.resolve([]),
+        fetchLoans ? apiFetch(`/loans?search=${enc}&limit=6`, { signal: controller.signal }) : Promise.resolve([]),
       ]);
       if (controller.signal.aborted || seq !== seqRef.current) return;
       const custArr = Array.isArray(custRes) ? custRes : [];
@@ -150,6 +180,7 @@ export default function GlobalSearch({
         customersMore: custArr.length > 5,
         loans: loanArr.slice(0, 5),
         loansMore: loanArr.length > 5,
+        receipts: [],
       });
       setActiveIndex(-1);
       setLoading(false);
@@ -157,9 +188,9 @@ export default function GlobalSearch({
       if (isAbortError(err) || controller.signal.aborted || seq !== seqRef.current) return;
       setLoading(false);
       setError(true);
-      setResults({ customers: [], customersMore: false, loans: [], loansMore: false });
+      setResults({ customers: [], customersMore: false, loans: [], loansMore: false, receipts: [] });
     }
-  }, [canCustomers, canLoans]);
+  }, [canCustomers, canLoans, canPayments, mobileOpen, mobileFilter]);
 
   useEffect(() => {
     const q = query.trim();
@@ -170,7 +201,7 @@ export default function GlobalSearch({
       }
       setLoading(false);
       setError(false);
-      setResults({ customers: [], customersMore: false, loans: [], loansMore: false });
+      setResults({ customers: [], customersMore: false, loans: [], loansMore: false, receipts: [] });
       setActiveIndex(-1);
       return undefined;
     }
@@ -236,10 +267,24 @@ export default function GlobalSearch({
   }, [mobileOpen]);
 
   const closeMobile = useCallback(() => {
+    voiceRef.current?.cancel?.();
     setMobileOpen(false);
+    setMobileFilter('all');
     clearSearch();
     requestAnimationFrame(() => mobileTriggerRef.current?.focus());
   }, [clearSearch]);
+
+  const voice = useVoiceRecorder({
+    lang,
+    mode: 'auto',
+    onTranscript: (text) => {
+      if (text) {
+        setQuery(text);
+        if (!mobileOpen) setOpen(true);
+      }
+    },
+  });
+  voiceRef.current = voice;
 
   const flatItems = useMemo(() => {
     const items = [];
@@ -289,6 +334,18 @@ export default function GlobalSearch({
         },
       });
     }
+    (results.receipts || []).forEach((p) => {
+      items.push({
+        key: `rcp-${p.id}`,
+        type: 'receipt',
+        data: p,
+        onSelect: () => {
+          if (p.loan_id) onSelectLoan?.({ id: p.loan_id, loan_number: p.loan_number });
+          setOpen(false);
+          setMobileOpen(false);
+        },
+      });
+    });
     return items;
   }, [results, query, onSelectCustomer, onSelectLoan, onSeeAllCustomers, onSeeAllLoans]);
 
@@ -323,7 +380,37 @@ export default function GlobalSearch({
 
   const trimmed = query.trim();
   const showPanel = (open || mobileOpen) && trimmed.length >= 2;
-  const totalCount = results.customers.length + results.loans.length;
+  const totalCount = results.customers.length + results.loans.length + (results.receipts?.length || 0);
+  const mobileQuickFilters = useMemo(() => {
+    const ta = isTamil(lang);
+    const items = [];
+    if (canCustomers) {
+      items.push({
+        id: 'customers',
+        label: trText(lang, 'ui.customers'),
+        placeholder: ta ? 'வாடிக்கையாளர்களைத் தேடு…' : 'Search customers…',
+        icon: Users,
+      });
+    }
+    if (canLoans) {
+      items.push({
+        id: 'loans',
+        label: trText(lang, 'ui.loans'),
+        placeholder: ta ? 'கடன்களைத் தேடு…' : 'Search loans…',
+        icon: FileText,
+      });
+    }
+    if (canPayments) {
+      items.push({
+        id: 'receipts',
+        label: ta ? 'ரசீதுகள்' : 'Receipts',
+        placeholder: ta ? 'ரசீது எண் அல்லது வாடிக்கையாளரைத் தேடு…' : 'Search receipts…',
+        icon: Receipt,
+      });
+    }
+    return items;
+  }, [lang, canCustomers, canLoans, canPayments]);
+  const activeMobileFilterObj = mobileQuickFilters.find((f) => f.id === mobileFilter) || null;
   const seeAllText = isTamil(lang) ? 'அனைத்தையும் காண்க' : 'See all results';
   const noResultsText = isTamil(lang)
     ? `"${trimmed}" க்கு முடிவுகள் இல்லை`
@@ -497,6 +584,43 @@ export default function GlobalSearch({
             })()}
           </div>
         )}
+        {results.receipts?.length > 0 && (
+          <div className="fp-search-group">
+            <div className="fp-search-group-label tamil-text">{isTamil(lang) ? 'ரசீதுகள்' : 'Receipts'}</div>
+            {results.receipts.map((p) => {
+              optionCursor += 1;
+              const idx = optionCursor;
+              const active = idx === activeIndex;
+              const amt = formatInr(p.amount ?? p.amount_paid);
+              return (
+                <button
+                  key={`rcp-${p.id}`}
+                  id={`${listboxId}-opt-${idx}`}
+                  type="button"
+                  role="option"
+                  aria-selected={active}
+                  className={`fp-search-option${active ? ' is-active' : ''}`}
+                  onMouseEnter={() => setActiveIndex(idx)}
+                  onClick={() => {
+                    if (p.loan_id) onSelectLoan?.({ id: p.loan_id, loan_number: p.loan_number });
+                    setOpen(false);
+                    setMobileOpen(false);
+                  }}
+                >
+                  <div className="fp-search-option-main">
+                    <span className="fp-search-option-title tabular">
+                      <HighlightMatch text={p.receipt_number || p.loan_number} query={trimmed} />
+                    </span>
+                    <span className="fp-search-option-sub tamil-text tabular">
+                      {[p.customer_name, amt].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                  {p.payment_mode && <span className="pill-meta fp-search-status">{p.payment_mode}</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </>
     );
   };
@@ -538,6 +662,20 @@ export default function GlobalSearch({
             aria-controls={listboxId}
             aria-autocomplete="list"
             aria-activedescendant={activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
+          />
+          <VoiceMicButton
+            voiceState={voice.voiceState}
+            listening={voice.listening}
+            elapsedText={voice.elapsedText}
+            showClear={voice.voiceState !== 'idle'}
+            onClear={() => {
+              voice.clear();
+              clearSearch();
+              desktopInputRef.current?.focus();
+            }}
+            lang={lang}
+            size="sm"
+            onClick={() => voice.toggle(query)}
           />
           <button
             type="button"
@@ -601,11 +739,11 @@ export default function GlobalSearch({
           <div className="fp-mobile-search-header">
             <button
               type="button"
-              className="icon-btn"
+              className="fp-mobile-search-back h-10 w-10 flex items-center justify-center rounded-full border-0 bg-transparent text-slate-700 active:bg-slate-100 shrink-0 dark:text-slate-200 dark:active:bg-slate-800"
               onClick={closeMobile}
               aria-label={trText(lang, 'ui.back')}
             >
-              <ArrowLeft size={20} />
+              <ChevronLeft size={24} strokeWidth={2} aria-hidden="true" />
             </button>
             <div className="fp-mobile-search-input-wrap">
               <Search size={16} className="topbar-search-icon" aria-hidden="true" />
@@ -618,18 +756,70 @@ export default function GlobalSearch({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handleInputKeyDown}
-                placeholder={trText(lang, isSmallMobile ? 'ui.search_placeholder_mobile' : 'ui.search_placeholder')}
+                placeholder={
+                  voice.listening
+                    ? (isTamil(lang) ? 'கேட்கிறேன்… பேசுங்கள்' : 'Listening… speak now')
+                    : activeMobileFilterObj
+                      ? activeMobileFilterObj.placeholder
+                      : trText(lang, isSmallMobile ? 'ui.search_placeholder_mobile' : 'ui.search_placeholder')
+                }
                 aria-label={trText(lang, 'ui.search')}
                 aria-expanded={showPanel}
                 aria-controls={`${listboxId}-mobile`}
                 aria-autocomplete="list"
                 aria-activedescendant={activeIndex >= 0 ? `${listboxId}-opt-${activeIndex}` : undefined}
               />
+              <VoiceMicButton
+                voiceState={voice.voiceState}
+                listening={voice.listening}
+                elapsedText={voice.elapsedText}
+                showClear={Boolean(query.trim())}
+                onClear={() => {
+                  voice.clear();
+                  clearSearch();
+                  mobileInputRef.current?.focus();
+                }}
+                lang={lang}
+                size="sm"
+                onClick={() => voice.toggle(query)}
+                className="shrink-0"
+              />
             </div>
           </div>
+          {voice.notice && (
+            <div className="px-4 py-2 text-xs text-amber-700 bg-amber-50/70 border-b border-amber-200/70 dark:bg-amber-950/30 dark:border-amber-800/60 dark:text-amber-300 tamil-text" aria-live="polite">
+              {voice.notice}
+            </div>
+          )}
           <div className="fp-mobile-search-body" id={`${listboxId}-mobile`} role="listbox" aria-label={trText(lang, 'ui.search')}>
             {trimmed.length < 2 ? (
-              <div className="fp-search-state tamil-text">{trText(lang, 'ui.search_placeholder')}</div>
+              mobileQuickFilters.length > 0 ? (
+                <div className="flex flex-wrap gap-2 py-1" role="group" aria-label={isTamil(lang) ? 'விரைவு வடிகட்டிகள்' : 'Quick filters'}>
+                  {mobileQuickFilters.map((chip) => {
+                    const Icon = chip.icon;
+                    const active = mobileFilter === chip.id;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setMobileFilter((prev) => (prev === chip.id ? 'all' : chip.id));
+                          requestAnimationFrame(() => mobileInputRef.current?.focus());
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-blue-50 text-blue-700 ring-1 ring-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:ring-blue-800'
+                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
+                        <span className="tamil-text">{chip.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null
             ) : (
               renderPanelContent()
             )}

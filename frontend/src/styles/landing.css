@@ -620,6 +620,7 @@
   .fp-nav-menu { display: inline-flex; }
 }
 @media (max-width: 767px) {
+  .fp-nav-sheet .fp-sheet-head .fp-nav-icon-btn { display: none; }
   .fp-nav-ai { display: none; }
   .fp-nav-controls { gap: 8px; }
 }

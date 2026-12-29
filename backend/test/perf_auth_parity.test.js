@@ -6,7 +6,7 @@ import { resetDatabaseForTests, seedOrganizationRoles } from '../src/db/index.js
 import { seedDatabase } from './helpers/seedDatabase.js';
 import { loadAuthContext } from '../src/middleware/authz.js';
 import { legacyLoadAuthContext } from './helpers/legacyAuthContext.js';
-import { signToken, signCustomerToken, authenticateToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken, authenticateToken } from '../src/middleware/auth.js';
 import { runWithPerfContext, getPerfMetrics } from '../src/utils/perf.js';
 
 function invokeMiddleware(mw, req) {
@@ -98,8 +98,8 @@ test('4.2 Auth Parity: single-query loadAuthContext matches legacyLoadAuthContex
   const missingExpected = await legacyLoadAuthContext(999999);
   assert.equal(missingActual, missingExpected);
 
-  // 2. Customer token rejected at authenticateToken
-  const custToken = signCustomerToken({ id: 1, organization_id: orgId, phone: '9840123456' });
+  // 2. Global customer token rejected at authenticateToken
+  const custToken = signGlobalCustomerToken({ id: 1 });
   const custOut = await invokeMiddleware(authenticateToken, {
     headers: { authorization: `Bearer ${custToken}` },
     method: 'GET',

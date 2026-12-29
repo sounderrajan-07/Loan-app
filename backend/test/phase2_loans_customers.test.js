@@ -811,18 +811,14 @@ describe('Phase 2 — Loan Products, Pipeline & Customer 360', () => {
     assert.ok(prov.data.temporaryPassword && prov.data.temporaryPassword.length >= 8);
     assert.equal(prov.data.mustChangePassword, true);
 
-    // Customer logs in with temp password
-    const custLogin = await api('/api/customer-auth/login', {
+    // Customer logs in with temp password via unified borrower-auth
+    const custLogin = await api('/api/borrower-auth/login', {
       method: 'POST',
       body: { phone: custPhone, password: prov.data.temporaryPassword },
     });
     assert.equal(custLogin.status, 200);
     assert.equal(custLogin.data.mustChangePassword, true);
     const tempToken = custLogin.data.token;
-
-    // /api/portal/me blocked until password is changed (403)
-    const blockedPortal = await api('/api/portal/me', { token: tempToken });
-    assert.equal(blockedPortal.status, 403);
 
     // Customer JWT strictly blocked from ALL staff endpoints (403)
     assert.equal((await api('/api/customers', { token: tempToken })).status, 403);
@@ -831,7 +827,7 @@ describe('Phase 2 — Loan Products, Pipeline & Customer 360', () => {
     assert.equal((await api('/api/audit-logs', { token: tempToken })).status, 403);
 
     // Customer changes password -> receives unlocked token
-    const chgPw = await api('/api/customer-auth/change-password', {
+    const chgPw = await api('/api/borrower-auth/change-password', {
       method: 'POST',
       token: tempToken,
       body: { newPassword: 'NewPortalPass@123' },
@@ -840,15 +836,15 @@ describe('Phase 2 — Loan Products, Pipeline & Customer 360', () => {
     assert.equal(chgPw.data.mustChangePassword, false);
     const activeCustToken = chgPw.data.token;
 
-    // Customer fetches /api/portal/me -> 200
-    const portalMe = await api('/api/portal/me', { token: activeCustToken });
+    // Customer fetches /api/borrower-auth/me -> 200
+    const portalMe = await api('/api/borrower-auth/me', { token: activeCustToken });
     assert.equal(portalMe.status, 200);
-    assert.equal(portalMe.data.customer.id, custId);
+    assert.equal(portalMe.data.mustChangePassword, false);
 
     // Still blocked from staff endpoints even after password change (403)
     assert.equal((await api('/api/customers', { token: activeCustToken })).status, 403);
 
-    // Staff disables portal access with reason -> login & /api/portal/me blocked (403)
+    // Staff disables portal access with reason -> login & /api/borrower-auth/me blocked
     const disableRes = await api(`/api/customers/${custId}/portal-access/status`, {
       method: 'PATCH',
       token: org.owner.token,
@@ -856,12 +852,12 @@ describe('Phase 2 — Loan Products, Pipeline & Customer 360', () => {
     });
     assert.equal(disableRes.status, 200);
 
-    const blockedLogin = await api('/api/customer-auth/login', {
+    const blockedLogin = await api('/api/borrower-auth/login', {
       method: 'POST',
       body: { phone: custPhone, password: 'NewPortalPass@123' },
     });
-    assert.equal(blockedLogin.status, 403);
-    assert.equal((await api('/api/portal/me', { token: activeCustToken })).status, 403);
+    assert.equal(blockedLogin.status, 401);
+    assert.equal((await api('/api/borrower-auth/me', { token: activeCustToken })).status, 401);
   });
 
   it('allows super_admin to manage any org via X-Organization-Id while ignoring it for non-super-admins', async () => {

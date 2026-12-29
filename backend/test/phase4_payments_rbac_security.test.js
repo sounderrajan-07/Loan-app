@@ -10,7 +10,7 @@ process.env.DB_MODE = 'memory';
 import app from '../src/index.js';
 import { resetDatabaseForTests, getPool, seedOrganizationRoles, seedDefaultLoanProducts } from '../src/db/index.js';
 import { seedDatabase } from './helpers/seedDatabase.js';
-import { signToken, signCustomerToken } from '../src/middleware/auth.js';
+import { signToken, signGlobalCustomerToken } from '../src/middleware/auth.js';
 import { sendServerError } from '../src/utils/httpErrors.js';
 import { buildAllowedOrigins, buildCorsOptions } from '../src/middleware/corsConfig.js';
 
@@ -132,14 +132,20 @@ async function createLoan(pool, { orgId, branchId, createdBy, assignedTo, dueDat
 }
 
 async function createCustomerToken(pool, orgId, customer) {
-  const account = (
+  const existing = await pool.query(`SELECT * FROM customer_accounts WHERE phone = $1`, [customer.phone]);
+  const account = existing.rows[0] || (
     await pool.query(
-      `INSERT INTO customer_portal_accounts (organization_id, customer_id, login_phone, password_hash)
-       VALUES ($1, $2, $3, 'hash') RETURNING *`,
-      [orgId, customer.id, customer.phone]
+      `INSERT INTO customer_accounts (full_name, phone, password_hash, is_active)
+       VALUES ($1, $2, 'hash', TRUE) RETURNING *`,
+      [customer.full_name || 'Test Customer', customer.phone]
     )
   ).rows[0];
-  return signCustomerToken(account);
+  await pool.query(
+    `INSERT INTO customer_org_links (customer_account_id, organization_id, customer_id)
+     VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+    [account.id, orgId, customer.id]
+  );
+  return signGlobalCustomerToken(account);
 }
 
 async function addSupportSession(token, orgId, scope) {
