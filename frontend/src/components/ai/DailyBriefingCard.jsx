@@ -3,7 +3,7 @@ import { Sparkles, RefreshCw, Loader2, Route, ChevronDown } from 'lucide-react';
 import { aiApi } from '../../services/aiApi';
 import { formatINR, cleanAiText } from './aiFormat';
 
-export default function DailyBriefingCard({ lang = 'en', previewText = '' }) {
+export default function DailyBriefingCard({ lang = 'en', previewText = '', icon: IconComponent = Sparkles, iconClassName = '' }) {
   const isTa = String(lang || '').toLowerCase().startsWith('ta');
   const [expanded, setExpanded] = useState(false);
   const [data, setData] = useState(null);
@@ -64,7 +64,7 @@ export default function DailyBriefingCard({ lang = 'en', previewText = '' }) {
         aria-expanded={expanded}
       >
         <span className="fp-ai-accordion-left">
-          <Sparkles size={15} className="fp-ai-accordion-icon" aria-hidden="true" />
+          <IconComponent size={15} className={iconClassName || 'fp-ai-accordion-icon'} aria-hidden="true" />
           <span className="fp-ai-accordion-title">{isTa ? 'தினசரி சுருக்கம்' : 'Daily Briefing'}</span>
           {previewText && <span className="fp-ai-accordion-preview tabular">{previewText}</span>}
         </span>

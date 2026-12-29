@@ -427,7 +427,7 @@ export function ProgressBar({ value = 0, max = 100, color = 'var(--primary)', he
   return (
     <ShadcnProgress
       value={pct}
-      className="kpi-bar-track bg-elevated [&_[data-slot=progress-indicator]]:bg-[var(--fp-progress-color)]"
+      className="kpi-bar-track bg-elevated [&_[data-slot=progress-indicator]]:bg-[var(--fp-progress-color)] [&_[data-slot=progress-indicator]]:fp-anim-bar-x"
       style={{ height, '--fp-progress-color': color }}
     />
   );

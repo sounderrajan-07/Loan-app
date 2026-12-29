@@ -6,7 +6,8 @@
     <title>FinancePro — Enterprise Loan Management</title>
     <meta name="description" content="FinancePro — loans, EMI calculator and support in Tamil and English." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#F4F6FA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/pwa-192x192.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -62,6 +63,27 @@
         background: var(--boot-bg); color: var(--boot-text);
       }
       .boot-shell { display: none; }
+      .boot-splash {
+        position: fixed; inset: 0; z-index: 100;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        height: 100dvh; width: 100%; background: var(--boot-bg); color: var(--boot-text);
+      }
+      html.boot-show .boot-splash { display: none; }
+      .boot-splash-lockup { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+      .boot-splash-name { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; color: #0f172a; }
+      .dark .boot-splash-name { color: #f8fafc; }
+      .boot-splash-track { width: 112px; height: 2px; border-radius: 999px; background: rgba(148,163,184,.35); overflow: hidden; margin-top: 4px; }
+      .dark .boot-splash-track { background: #1e293b; }
+      .boot-splash-fill { width: 50%; height: 100%; border-radius: 999px; background: #2563eb; }
+      .dark .boot-splash-fill { background: #60a5fa; }
+      @media print { .boot-splash { display: none !important; } }
+      @media (prefers-reduced-motion: no-preference) {
+        .boot-splash-fill { animation: boot-splash-slide 1.15s cubic-bezier(.4,0,.2,1) infinite; }
+        @keyframes boot-splash-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(210%); } }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-fill { width: 100%; opacity: .75; }
+      }
       html.boot-show .boot-shell {
         display: grid; height: 100dvh; min-height: 100dvh; overflow: hidden;
         grid-template-rows: 60px minmax(0, 1fr);
@@ -132,6 +154,31 @@
   </head>
   <body>
     <div id="root">
+      <div class="boot-splash" role="status" aria-live="polite" aria-label="Loading FinancePro">
+        <div class="boot-splash-lockup">
+          <svg width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="bsp-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0E2A5C" />
+                <stop offset="65%" stop-color="#1D4ED8" />
+                <stop offset="100%" stop-color="#2563EB" />
+              </linearGradient>
+              <linearGradient id="bsp-bar" x1="0" y1="54" x2="0" y2="30" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38BDF8" />
+                <stop offset="100%" stop-color="#60A5FA" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bsp-bg)" />
+            <path d="M15 53V20C15 13.4 20.4 8 27 8H50L43 17H27C25.3 17 24 18.3 24 20V26H39L34 34H24V53H15Z" fill="#FFFFFF" />
+            <rect x="29" y="44" width="6" height="10" rx="1.5" fill="url(#bsp-bar)" />
+            <rect x="38" y="38" width="6" height="16" rx="1.5" fill="url(#bsp-bar)" />
+            <rect x="47" y="31" width="6" height="23" rx="1.5" fill="url(#bsp-bar)" />
+            <path d="M10 50C17 37 31 28 48 23L44 19L57 20.5L51 31.5L49 27C35 31 23 39 15 52.5C13 53 10.5 52 10 50Z" fill="url(#bsp-bar)" />
+          </svg>
+          <span class="boot-splash-name">FinancePro</span>
+          <span class="boot-splash-track" aria-hidden="true"><span class="boot-splash-fill" style="display:block"></span></span>
+        </div>
+      </div>
       <div class="boot-shell" aria-hidden="true">
         <header class="boot-topbar">
           <div class="boot-topbar-left">

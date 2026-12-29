@@ -167,6 +167,7 @@ export default function FinanceProChatbot({
   authToken = null,
   userName = '',
   hasPrimaryFab = false,
+  hideMobileFab = false,
 }) {
   const userInitials = (() => {
     const parts = String(userName || '').trim().split(/\s+/).filter(Boolean);
@@ -348,6 +349,9 @@ export default function FinanceProChatbot({
   }
 
   if (!open) {
+    if (hideMobileFab && isMobile) {
+      return null;
+    }
     return (
       <button
         type="button"

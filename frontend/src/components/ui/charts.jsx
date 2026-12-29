@@ -258,10 +258,10 @@ export function BarChart({
                 fill={d.color || color}
                 opacity={active !== null && active !== i ? 0.45 : 1}
                 style={{ transformBox: 'fill-box', transformOrigin: '50% 100%', cursor: 'pointer' }}
-                initial={reduced ? false : { opacity: 0 }}
-                whileInView={{ opacity: active !== null && active !== i ? 0.45 : 1 }}
-                viewport={{ once: true, amount: 0.3 }}
-                transition={reduced ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
+                initial={reduced ? undefined : { scaleY: 0 }}
+                whileInView={{ scaleY: 1 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={reduced ? { duration: 0 } : { duration: DUR.chart, ease: EASE.calm, delay: i * 0.045 }}
                 tabIndex={0}
                 aria-label={`${d.label} · ${formatValue(d.value)}`}
                 onPointerEnter={() => setActive(i)}
@@ -335,9 +335,9 @@ export function DonutChart({ data = [], size = 160, thickness = 14, centerLabel,
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   onClick={() => setActive(i)}
-                  initial={reduced ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={reduced ? { duration: 0 } : { duration: 0.15, ease: EASE.out }}
+                  initial={reduced ? { strokeDashoffset: -offset } : { strokeDashoffset: -offset + len, opacity: 0.45 }}
+                  animate={{ strokeDashoffset: -offset, opacity: active !== null && active !== i ? 0.45 : 1 }}
+                  transition={reduced ? { duration: 0 } : { duration: DUR.chart, ease: EASE.calm, delay: i * 0.06 }}
                 />
               );
               offset += len;

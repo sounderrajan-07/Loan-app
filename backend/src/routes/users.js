@@ -30,7 +30,19 @@ router.get('/', authenticateToken, requirePermission('employees', 'view'), async
          LEFT JOIN user_roles ur ON ur.user_id = u.id AND ur.organization_id = u.organization_id
          LEFT JOIN roles r ON r.id = ur.role_id AND r.organization_id = u.organization_id
          WHERE u.organization_id = $1
-         ORDER BY u.id DESC`,
+           AND u.role NOT IN ('super_admin', 'platform_super_admin')
+           AND COALESCE(r.slug, '') NOT IN ('super_admin', 'platform_super_admin')
+         ORDER BY
+           CASE
+             WHEN u.role = 'business_owner' OR r.slug = 'business_owner' THEN 1
+             WHEN u.role = 'branch_manager' OR r.slug = 'branch_manager' THEN 2
+             WHEN u.role = 'loan_officer' OR r.slug = 'loan_officer' THEN 3
+             WHEN u.role = 'auditor' OR r.slug = 'auditor' THEN 4
+             WHEN u.role = 'collection_agent' OR r.slug = 'collection_agent' THEN 5
+             ELSE 99
+           END ASC,
+           LOWER(u.name) ASC,
+           u.id ASC`,
         [orgId]
       ),
       query(

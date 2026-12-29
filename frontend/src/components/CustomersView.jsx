@@ -255,11 +255,6 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <div className="fp-title-row">
           <h1 className="tamil-text">{t.nav.customers}</h1>
-          {!loading && (
-            <span className="fp-header-badge tabular">
-              {customers.length} {trText(lang, 'ui.customers')}
-            </span>
-          )}
         </div>
         <div className="page-head-actions hide-mobile">
           {can('customers', 'create') && (
@@ -292,10 +287,11 @@ export default function CustomersView({ lang, refreshKey, onOpenAddCustomer, sea
           <EmptyState icon={Inbox} title={trText(lang, 'ui.no_customers_found')} />
         </Card>
       ) : (
-        customers.map((c) => (
+        customers.map((c, idx) => (
           <Card
             key={c.id}
-            className="shadow-none col-4 card card-interactive card-eq"
+            className="shadow-none col-4 card card-interactive card-eq fp-anim-fade-up active:scale-[0.985] md:active:scale-100 motion-reduce:active:scale-100"
+            style={{ animationDelay: `${Math.min(idx, 6) * 75}ms` }}
             role="button"
             tabIndex={0}
             onClick={() => openDetail(c.id)}

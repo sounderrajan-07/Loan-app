@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { FpDialog } from './ui/fp-dialog';
 import {
   Settings,
@@ -18,12 +18,102 @@ import {
   Building2,
   Plus,
 } from './icons';
-import { MapPin, ShieldCheck as LucideShieldCheck } from 'lucide-react';
+import { MapPin, ShieldCheck as LucideShieldCheck, Info as LucideInfo } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, isAbortError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useMediaQuery } from '../lib/useMediaQuery';
-import { formatINR, trText, trFormat } from '../i18n/translations';
+import { formatINR, isTamil, trText, trFormat } from '../i18n/translations';
+import { SUPER_ADMIN_ROLES, getCanonicalRoleSlug, getRoleLabel, sortStaffUsers } from '../lib/roleLabels';
+
+function formatScopeLabel(scope, lang) {
+  const key = String(scope || '').trim().toLowerCase();
+  const ta = isTamil(lang);
+  if (key === 'org' || key === 'organization' || key === 'all') return ta ? 'நிறுவனம்' : 'Organization';
+  if (key === 'branch' || key === 'all_branches') return ta ? 'கிளை' : 'Branch';
+  if (key === 'assigned' || key === 'self') return ta ? 'ஒதுக்கப்பட்டவை' : 'Assigned';
+  return key ? key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+}
+
+function formatScopeSentence(scope, lang) {
+  const key = String(scope || '').trim().toLowerCase();
+  const ta = isTamil(lang);
+  if (key === 'org' || key === 'organization' || key === 'all') {
+    return ta ? 'முழு நிறுவனத்திற்கும் அணுகல்' : 'Access scoped to entire organization';
+  }
+  if (key === 'branch' || key === 'all_branches') {
+    return ta ? 'ஒதுக்கப்பட்ட கிளைக்கு அணுகல்' : 'Access scoped to assigned branch';
+  }
+  if (key === 'assigned' || key === 'self') {
+    return ta ? 'ஒதுக்கப்பட்ட பதிவுகளுக்கு மட்டுமே அணுகல்' : 'Access scoped to assigned records';
+  }
+  return ta ? 'வரையறுக்கப்பட்ட அணுகல்' : 'Access scoped by role';
+}
+
+const MODULE_ORDER = [
+  'dashboard',
+  'customers',
+  'loans',
+  'payments',
+  'loan_requests',
+  'cashbook',
+  'communications',
+  'loan_products',
+  'reports',
+  'branches',
+  'employees',
+  'audit_logs',
+  'audit',
+  'settings',
+];
+
+function formatOrderedModuleList(modules, lang) {
+  const unique = Array.from(new Set((modules || []).map((m) => String(m || '').trim().toLowerCase()).filter(Boolean)));
+  unique.sort((a, b) => {
+    const ia = MODULE_ORDER.indexOf(a);
+    const ib = MODULE_ORDER.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+  return unique.map((m) => formatModuleLabel(m, lang)).join(', ');
+}
+
+function formatModuleLabel(mod, lang) {
+  const key = String(mod || '').trim().toLowerCase();
+  const mapEn = {
+    dashboard: 'Dashboard',
+    customers: 'Customers',
+    loans: 'Loans',
+    loan_products: 'Loan Products',
+    loan_requests: 'Loan Requests',
+    payments: 'Payments',
+    cashbook: 'Cashbook',
+    reports: 'Reports',
+    communications: 'Communications',
+    branches: 'Branches',
+    employees: 'Staff',
+    audit_logs: 'Audit Logs',
+    audit: 'Audit',
+    settings: 'Settings',
+  };
+  const mapTa = {
+    dashboard: 'முகப்பு',
+    customers: 'வாடிக்கையாளர்கள்',
+    loans: 'கடன்கள்',
+    loan_products: 'கடன் வகைகள்',
+    loan_requests: 'கடன் கோரிக்கைகள்',
+    payments: 'வசூல் பதிவு',
+    cashbook: 'ரொக்கப் புத்தகம்',
+    reports: 'அறிக்கைகள்',
+    communications: 'தொடர்பு மையம்',
+    branches: 'கிளைகள்',
+    employees: 'பணியாளர்கள்',
+    audit_logs: 'தணிக்கை பதிவுகள்',
+    audit: 'தணிக்கை',
+    settings: 'அமைப்புகள்',
+  };
+  if (isTamil(lang)) return mapTa[key] || mapEn[key] || key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  return mapEn[key] || key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
 import ReasonModal from './ReasonModal';
 import { ScreenHeader } from './ScreenHeader';
 
@@ -236,6 +326,26 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
   const [userError, setUserError] = useState(null);
   const [provisionedCreds, setProvisionedCreds] = useState(null);
   const [copiedCreds, setCopiedCreds] = useState(false);
+  const [roleInfoOpen, setRoleInfoOpen] = useState(false);
+  const roleInfoRef = useRef(null);
+
+  useEffect(() => {
+    if (!roleInfoOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (roleInfoRef.current && !roleInfoRef.current.contains(e.target)) {
+        setRoleInfoOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setRoleInfoOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [roleInfoOpen]);
 
   // Staff Edit & Reason Modal
   const [editTargetUser, setEditTargetUser] = useState(null);
@@ -553,15 +663,6 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
             </div>
           </div>
           <div className="row row-gap-3 row-wrap text-sm" style={{ gap: '12px 16px' }}>
-            {!isSmallMobile && (
-              <>
-                <div>
-                  <span className="muted">{trText(lang, 'ui.scope_2')} </span>
-                  <strong style={{ textTransform: 'uppercase' }}>{recordScope}</strong>
-                </div>
-                <span className="muted" aria-hidden="true">•</span>
-              </>
-            )}
             <div>
               <span className="muted">{trText(lang, 'ui.approval_limit')} </span>
               <strong className="tabular">{formatINR(approvalLimit)}</strong>
@@ -586,9 +687,6 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                 <Building2 size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.organizations_business_admins')}
               </h2>
-              <p className="card-subtitle tamil-text">
-                {trText(lang, 'ui.onboard_new_lending_organizations_and_configure')}
-              </p>
             </div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowCreateOrg(true)}>
               <Plus size={15} />
@@ -639,8 +737,8 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                       <div className="cell-sub">{org.slug} • {org.currency}</div>
                     </td>
                     <td>
-                      <span className="pill-meta pill-meta-primary" style={{ textTransform: 'uppercase' }}>
-                        {org.operating_mode}
+                      <span className="pill-meta pill-meta-primary">
+                        {modeLabel(lang, org.operating_mode)}
                       </span>
                     </td>
                     <td className="text-sm">{Array.isArray(org.enabled_modules) ? org.enabled_modules.length : 0} active</td>
@@ -680,9 +778,6 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                 <Settings size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.organization_profile')}
               </h2>
-              <p className="card-subtitle tamil-text">
-                {trText(lang, 'ui.update_company_display_name_contact_phone_addres')}
-              </p>
             </div>
           </div>
           <form onSubmit={handleSaveOrgProfile}>
@@ -777,7 +872,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                   {DIR_LOAN_TYPES.map((lt) => (
                     <label
                       key={lt}
-                      className="inline-flex items-center gap-2.5 py-2 px-3 rounded-xl border border-slate-200 bg-white text-sm cursor-pointer select-none dark:border-slate-700/80 dark:bg-slate-800/40 md:border-0 md:bg-transparent md:dark:bg-transparent md:p-0 md:gap-2"
+                      className="inline-flex items-center gap-2.5 py-2 px-3 rounded-xl border border-slate-200 bg-white text-sm cursor-pointer select-none dark:border-[#3c3d41] dark:bg-[#292a2d] md:border-0 md:bg-transparent md:dark:bg-transparent md:p-0 md:gap-2"
                     >
                       <input
                         type="checkbox"
@@ -791,41 +886,126 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                   ))}
                 </div>
               </div>
-              <div className="col-6 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-min-amt">{trText(lang, 'ui.dir_min_amount')}</label>
-                <input id="dir-min-amt" type="number" min={0} className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.min_amount} onChange={(e) => setDirForm((p) => ({ ...p, min_amount: e.target.value }))} />
+            </div>
+            <div className="space-y-4 mt-4">
+              {/* Row 1: Min Loan Amount | Max Loan Amount (50/50 spine) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label tamil-text" htmlFor="dir-min-amt">{trText(lang, 'ui.dir_min_amount')}</label>
+                  <input
+                    id="dir-min-amt"
+                    type="number"
+                    min={0}
+                    className="input tabular-nums no-spinner !h-[42px] w-full"
+                    style={{ fontSize: 16 }}
+                    disabled={!canWrite}
+                    value={dirForm.min_amount}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    onChange={(e) => setDirForm((p) => ({ ...p, min_amount: e.target.value }))}
+                  />
+                </div>
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label tamil-text" htmlFor="dir-max-amt">{trText(lang, 'ui.dir_max_amount')}</label>
+                  <input
+                    id="dir-max-amt"
+                    type="number"
+                    min={0}
+                    className="input tabular-nums no-spinner !h-[42px] w-full"
+                    style={{ fontSize: 16 }}
+                    disabled={!canWrite}
+                    value={dirForm.max_amount}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    onChange={(e) => setDirForm((p) => ({ ...p, max_amount: e.target.value }))}
+                  />
+                </div>
               </div>
-              <div className="col-6 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-max-amt">{trText(lang, 'ui.dir_max_amount')}</label>
-                <input id="dir-max-amt" type="number" min={0} className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.max_amount} onChange={(e) => setDirForm((p) => ({ ...p, max_amount: e.target.value }))} />
+
+              {/* Row 2: Indicative Rate Note | Working Hours (50/50 spine) */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label tamil-text" htmlFor="dir-rate-note">{trText(lang, 'ui.dir_rate_note')}</label>
+                  <input
+                    id="dir-rate-note"
+                    className="input !h-[42px] w-full"
+                    style={{ fontSize: 16 }}
+                    disabled={!canWrite}
+                    value={dirForm.indicative_rate_note}
+                    onChange={(e) => setDirForm((p) => ({ ...p, indicative_rate_note: e.target.value }))}
+                    placeholder={trText(lang, 'ui.dir_rate_note_placeholder')}
+                  />
+                </div>
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label tamil-text" htmlFor="dir-hours">{trText(lang, 'ui.dir_working_hours')}</label>
+                  <input
+                    id="dir-hours"
+                    className="input !h-[42px] w-full"
+                    style={{ fontSize: 16 }}
+                    disabled={!canWrite}
+                    value={dirForm.working_hours}
+                    onChange={(e) => setDirForm((p) => ({ ...p, working_hours: e.target.value }))}
+                    placeholder={trText(lang, 'ui.dir_working_hours_placeholder')}
+                  />
+                </div>
               </div>
-              <div className="col-6 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-rate-note">{trText(lang, 'ui.dir_rate_note')}</label>
-                <input id="dir-rate-note" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.indicative_rate_note} onChange={(e) => setDirForm((p) => ({ ...p, indicative_rate_note: e.target.value }))} placeholder={trText(lang, 'ui.dir_rate_note_placeholder')} />
-              </div>
-              <div className="col-6 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-hours">{trText(lang, 'ui.dir_working_hours')}</label>
-                <input id="dir-hours" className="input" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.working_hours} onChange={(e) => setDirForm((p) => ({ ...p, working_hours: e.target.value }))} placeholder={trText(lang, 'ui.dir_working_hours_placeholder')} />
-              </div>
-              <div className="col-4 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-lat">{trText(lang, 'ui.dir_latitude')}</label>
-                <input id="dir-lat" type="number" step="any" className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.latitude} onChange={(e) => setDirForm((p) => ({ ...p, latitude: e.target.value }))} />
-              </div>
-              <div className="col-4 form-group">
-                <label className="form-label tamil-text" htmlFor="dir-lng">{trText(lang, 'ui.dir_longitude')}</label>
-                <input id="dir-lng" type="number" step="any" className="input tabular" style={{ fontSize: 16 }} disabled={!canWrite} value={dirForm.longitude} onChange={(e) => setDirForm((p) => ({ ...p, longitude: e.target.value }))} />
-              </div>
-              <div className="col-4 form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
-                <button type="button" className="btn btn-secondary btn-sm tamil-text" disabled={!canWrite || dirGpsLoading} onClick={handleDirUseLocation} style={{ borderRadius: 9999, minHeight: 44, width: '100%' }}>
-                  <MapPin size={14} aria-hidden="true" />
-                  {dirGpsLoading ? trText(lang, 'ui.borrower_locating') : trText(lang, 'ui.dir_use_current_location')}
-                </button>
+
+              {/* Row 3: Left 50% (Lat + Lng) | Right 50% (compact Use current location button) */}
+              <div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:items-end">
+                  <div className="grid grid-cols-2 gap-3 min-w-0">
+                    <div className="form-group !mb-0 min-w-0">
+                      <label className="form-label tamil-text" htmlFor="dir-lat">{trText(lang, 'ui.dir_latitude')}</label>
+                      <input
+                        id="dir-lat"
+                        type="number"
+                        step="any"
+                        className="input tabular-nums no-spinner !h-[42px] w-full"
+                        style={{ fontSize: 16 }}
+                        disabled={!canWrite}
+                        value={dirForm.latitude}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        onChange={(e) => setDirForm((p) => ({ ...p, latitude: e.target.value }))}
+                      />
+                    </div>
+                    <div className="form-group !mb-0 min-w-0">
+                      <label className="form-label tamil-text" htmlFor="dir-lng">{trText(lang, 'ui.dir_longitude')}</label>
+                      <input
+                        id="dir-lng"
+                        type="number"
+                        step="any"
+                        className="input tabular-nums no-spinner !h-[42px] w-full"
+                        style={{ fontSize: 16 }}
+                        disabled={!canWrite}
+                        value={dirForm.longitude}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        onChange={(e) => setDirForm((p) => ({ ...p, longitude: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex md:items-end">
+                    <button
+                      type="button"
+                      disabled={!canWrite || dirGpsLoading}
+                      onClick={handleDirUseLocation}
+                      className={`w-full sm:w-fit h-[42px] px-4 rounded-full inline-flex items-center justify-center gap-2 text-sm font-medium whitespace-nowrap bg-white border border-[#2563EB] text-[#2563EB] hover:bg-blue-50 dark:bg-transparent dark:border-blue-500/70 dark:text-blue-400 dark:hover:bg-blue-500/10 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 ${isTamil(lang) ? 'tamil-text' : ''}`}
+                    >
+                      <MapPin size={16} className="shrink-0" aria-hidden="true" />
+                      <span>{dirGpsLoading ? trText(lang, 'ui.borrower_locating') : trText(lang, 'ui.dir_use_current_location')}</span>
+                    </button>
+                  </div>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400 tamil-text">
+                  {trText(lang, 'ui.dir_gps_hint')}
+                </p>
               </div>
             </div>
-            <p className="text-xs muted tamil-text" style={{ marginBottom: 12 }}>{trText(lang, 'ui.dir_gps_hint')}</p>
+
             {canWrite && (
-              <div className="row row-end">
-                <button type="submit" className="btn btn-primary tamil-text" disabled={dirSaving || dirLoading} style={{ borderRadius: 9999 }}>
+              <div className="mt-6 pt-4 border-t border-slate-200 dark:border-[#3c3d41] flex justify-end">
+                <button
+                  type="submit"
+                  disabled={dirSaving || dirLoading}
+                  className={`w-full sm:w-auto h-10 px-5 rounded-full border-0 text-sm font-medium bg-[#2563EB] text-white hover:bg-[#1D4ED8] active:bg-[#1E40AF] cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 whitespace-nowrap ${isTamil(lang) ? 'tamil-text' : ''}`}
+                >
                   {dirSaving ? trText(lang, 'ui.dir_saving') : trText(lang, 'ui.dir_save_btn')}
                 </button>
               </div>
@@ -843,9 +1023,6 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                 <ShieldCheck size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.role_approval_limits')}
               </h2>
-              <p className="card-subtitle tamil-text">
-                {trText(lang, 'ui.configure_maximum_loan_principal_approval_limits')}
-              </p>
             </div>
           </div>
           {/* Desktop table (unchanged) */}
@@ -865,7 +1042,7 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                     <tr key={r.id}>
                       <td className="cell-strong">{r.name}</td>
                       <td>
-                        <span className="pill-meta" style={{ textTransform: 'uppercase' }}>{r.record_scope}</span>
+                        <span className="pill-meta">{formatScopeLabel(r.record_scope, lang)}</span>
                       </td>
                       <td style={{ maxWidth: 200 }}>
                         {canWrite ? (
@@ -904,14 +1081,14 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
             {limitConfigurableRoles.map((r) => (
               <div
                 key={`mobile-limit-${r.id}`}
-                className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3 dark:border-slate-700/80 dark:bg-slate-800/40"
+                className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-3 dark:border-[#3c3d41] dark:bg-[#292a2d]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-slate-900 truncate dark:text-slate-100">
                     {r.name}
                   </span>
-                  <span className="pill-meta shrink-0" style={{ textTransform: 'uppercase' }}>
-                    {r.record_scope}
+                  <span className="pill-meta shrink-0">
+                    {formatScopeLabel(r.record_scope, lang)}
                   </span>
                 </div>
                 <div>
@@ -960,9 +1137,6 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                 <UserPlus size={18} style={{ color: 'var(--primary)' }} />
                 {trText(lang, 'ui.staff_accounts_provisioning')}
               </h2>
-              <p className="card-subtitle tamil-text">
-                {trText(lang, 'ui.create_staff_accounts_assign_branches_and_manage')}
-              </p>
             </div>
           </div>
 
@@ -1041,11 +1215,47 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                     />
                   </div>
                   <div className="col-4 form-group">
-                    <label className="form-label" htmlFor="ws-staff-role">{trText(lang, 'ui.role_2')}</label>
+                    <div className="relative flex items-center gap-1.5" ref={roleInfoRef}>
+                      <label className="form-label !mb-0" htmlFor="ws-staff-role">{trText(lang, 'ui.role_2')}</label>
+                      {selectedRolePreview && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setRoleInfoOpen((o) => !o)}
+                            aria-expanded={roleInfoOpen}
+                            aria-label={isTamil(lang) ? 'பங்கு அணுகல் விவரங்கள்' : 'View role permissions'}
+                            title={isTamil(lang) ? 'பங்கு அணுகல் விவரங்கள்' : 'View role permissions'}
+                            className="h-4 w-4 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 shrink-0"
+                          >
+                            <LucideInfo size={13} strokeWidth={2} aria-hidden="true" />
+                          </button>
+                          {roleInfoOpen && (
+                            <div
+                              role="dialog"
+                              aria-label={selectedRolePreview.name}
+                              className="absolute left-0 top-full mt-1.5 z-50 w-64 max-w-[calc(100vw-2.5rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-lg dark:border-[#3c3d41] dark:bg-[#222326] dark:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] fp-anim-fade-up"
+                              style={{ animationDuration: '190ms' }}
+                            >
+                              <div className={`text-xs font-semibold text-slate-900 dark:text-slate-100 ${isTamil(lang) ? 'tamil-text' : ''}`}>
+                                {selectedRolePreview.name}
+                              </div>
+                              <div className={`text-[11px] font-medium text-blue-600 dark:text-blue-400 mt-0.5 ${isTamil(lang) ? 'tamil-text' : ''}`}>
+                                {formatScopeSentence(selectedRolePreview.record_scope, lang)}
+                              </div>
+                              {(selectedRolePreview.modules || []).length > 0 && (
+                                <p className={`text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-2 mb-0 ${isTamil(lang) ? 'tamil-text' : ''}`}>
+                                  {formatOrderedModuleList(selectedRolePreview.modules, lang)}
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
                     <select id="ws-staff-role" className="select" value={staffRole} onChange={(e) => setStaffRole(e.target.value)}>
                       {roles.map((r) => (
                         <option key={r.slug} value={r.slug}>
-                          {r.name} ({r.record_scope})
+                          {r.name}
                         </option>
                       ))}
                     </select>
@@ -1069,43 +1279,17 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                         id="ws-staff-approval"
                         type="number"
                         min={0}
-                        className="input"
+                        className="input tabular-nums no-spinner"
                         placeholder={String(selectedRolePreview?.approval_limit ?? 0)}
                         value={staffApprovalLimit}
+                        onWheel={(e) => e.currentTarget.blur()}
                         onChange={(e) => setStaffApprovalLimit(e.target.value)}
                       />
                     </div>
                   )}
                 </div>
 
-                {/* Read-only preview of what modules/scope this role can access */}
-                {selectedRolePreview && (
-                  <div
-                    style={{
-                      padding: '10px 12px',
-                      marginBottom: 14,
-                      borderRadius: 'var(--radius)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg-elevated)',
-                    }}
-                  >
-                    <div className="text-xs muted" style={{ marginBottom: 6 }}>
-                      {trText(lang, 'ui.role_access_preview')}{' '}
-                      <strong style={{ color: 'var(--text-primary)', textTransform: 'uppercase' }}>
-                        {selectedRolePreview.record_scope} {trText(lang, 'ui.scope_label')}
-                      </strong>
-                    </div>
-                    <div className="row row-wrap" style={{ gap: 8 }}>
-                      {(selectedRolePreview.modules || []).map((m) => (
-                        <span key={m} className="chip" style={{ fontSize: 11, padding: '2px 8px' }}>
-                          {m}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="row row-end">
+                <div className="row row-end mt-2">
                   <button type="submit" className="btn btn-primary" disabled={creatingUser}>
                     <UserPlus size={15} />
                     {creatingUser
@@ -1117,86 +1301,101 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
             </>
           )}
 
-          {staffUsers.length > 0 && (
-            <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--border-inner)' }}>
-              <div className="row row-between" style={{ marginBottom: 12 }}>
-                <h3 className="text-md font-semibold tamil-text">
-                  {trText(lang, 'ui.staff_accounts')} ({staffUsers.length})
-                </h3>
-              </div>
-              <div className="table-wrap" style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius)' }}>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{trText(lang, 'ui.staff_member')}</th>
-                      <th>{trText(lang, 'ui.role')}</th>
-                      <th>{trText(lang, 'ui.branch')}</th>
-                      <th>{trText(lang, 'ui.status')}</th>
-                      {isOwnerOrSuper && canWrite && <th className="num-right">{trText(lang, 'ui.actions')}</th>}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {staffUsers.map((u) => {
-                      const isSelf = u.id === user?.id;
-                      const isTargetSuperAdmin = ['super_admin', 'platform_super_admin'].includes(u.role_slug || u.role);
-                      const canManageTarget = isSuperAdminUser || !isTargetSuperAdmin;
-                      const active = u.is_active !== false;
-                      return (
-                        <tr key={u.id}>
-                          <td className="table-name-cell">
-                            <div className="cell-strong" title={u.name}>{u.name}</div>
-                            <div className="cell-sub" title={u.email}>{u.email}</div>
-                          </td>
-                          <td className="table-nowrap">
-                            <span className="pill-meta">{u.role_name || u.role}</span>
-                          </td>
-                          <td className="muted table-nowrap">{u.branch_name || '—'}</td>
-                          <td className="table-nowrap">
-                            <span className={`badge badge-dot ${active ? 'badge-active' : 'badge-overdue'}`}>
-                              {active ? (trText(lang, 'ui.active')) : (trText(lang, 'ui.deactivated'))}
+          {staffUsers.length > 0 && (() => {
+            const visibleStaff = sortStaffUsers(
+              staffUsers.filter((u) => !SUPER_ADMIN_ROLES.has(getCanonicalRoleSlug(u)))
+            );
+            if (visibleStaff.length === 0) return null;
+            return (
+              <div className="mt-6 pt-5 pb-24 md:pb-2 border-t border-slate-200/80 dark:border-[#3c3d41]">
+                <div className="row row-between" style={{ marginBottom: 12 }}>
+                  <h3 className="text-md font-semibold text-slate-900 dark:text-slate-100 tamil-text m-0">
+                    {trText(lang, 'ui.staff_accounts')} ({visibleStaff.length})
+                  </h3>
+                </div>
+
+                {/* Mobile (< 768px): Stacked cards — zero horizontal clipping */}
+                <div className="md:hidden space-y-3">
+                  {visibleStaff.map((u, idx) => {
+                    const isSelf = u.id === user?.id;
+                    const roleSlug = getCanonicalRoleSlug(u);
+                    const isTargetSuperAdmin = SUPER_ADMIN_ROLES.has(roleSlug);
+                    const canManageTarget = isSuperAdminUser || !isTargetSuperAdmin;
+                    const active = u.is_active !== false;
+                    return (
+                      <div
+                        key={u.id}
+                        className="rounded-2xl bg-white dark:bg-[#222326] border border-slate-200 dark:border-[#3c3d41] p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)] dark:shadow-none fp-anim-fade-up active:scale-[0.985] motion-reduce:active:scale-100 transition-transform"
+                        style={{ animationDelay: `${Math.min(idx, 6) * 75}ms` }}
+                      >
+                        <div className="flex items-start justify-between gap-2.5 min-w-0">
+                          <div className="min-w-0 flex-1">
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                              {u.name}
+                            </div>
+                            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 break-all">
+                              {u.email}
+                            </div>
+                          </div>
+                          <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-700 dark:bg-[#292a2d] dark:text-zinc-200 px-2.5 py-0.5 text-[11px] font-medium shrink-0 whitespace-nowrap tamil-text">
+                            {getRoleLabel(u, lang)}
+                          </span>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-[#3c3d41] flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs min-w-0">
+                            <span className="text-slate-500 dark:text-zinc-400 truncate max-w-[160px] tamil-text">
+                              {u.branch_name || '—'}
                             </span>
-                          </td>
+                            <span className="text-slate-300 dark:text-zinc-600" aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-200 whitespace-nowrap tamil-text">
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full shrink-0 ${active ? 'bg-emerald-500' : 'bg-red-500'}`}
+                                aria-hidden="true"
+                              />
+                              {active ? trText(lang, 'ui.active') : trText(lang, 'ui.deactivated')}
+                            </span>
+                          </div>
+
                           {isOwnerOrSuper && canWrite && (
-                            <td className="num-right">
+                            <div className="flex items-center gap-1.5 shrink-0">
                               {isSelf ? (
-                                <span className="pill-meta">{trText(lang, 'ui.you')}</span>
+                                <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-600 dark:bg-[#292a2d] dark:text-zinc-300 px-2.5 py-1 text-[11px] font-medium tamil-text">
+                                  {trText(lang, 'ui.you')}
+                                </span>
                               ) : !canManageTarget ? (
-                                <span className="pill-meta">{trText(lang, 'ui.protected')}</span>
+                                <span className="inline-flex items-center rounded-full bg-slate-100 text-slate-600 dark:bg-[#292a2d] dark:text-zinc-300 px-2.5 py-1 text-[11px] font-medium tamil-text">
+                                  {trText(lang, 'ui.protected')}
+                                </span>
                               ) : (
-                                <div className="table-actions">
+                                <>
                                   {canUpdateUsers && (
                                     <button
                                       type="button"
-                                      className="action-icon-btn action-icon-btn--blue"
+                                      className="action-icon-btn action-icon-btn--blue !h-9 !w-9"
                                       disabled={userActionBusy}
                                       title={trText(lang, 'ui.edit')}
-                                      data-tooltip={trText(lang, 'ui.edit')}
                                       aria-label={`${trText(lang, 'ui.edit')} ${u.name}`}
                                       onClick={() => {
                                         setEditTargetUser(u);
                                         setEditForm({
                                           name: u.name || '',
-                                          role_slug: u.role_slug || u.role || 'collection_agent',
+                                          role_slug: roleSlug || 'collection_agent',
                                           branch_id: u.branch_id ? String(u.branch_id) : '',
                                           password: '',
                                         });
                                         setEditUserError(null);
                                       }}
                                     >
-                                      <Pencil size={13} />
+                                      <Pencil size={14} />
                                     </button>
                                   )}
                                   {canUpdateUsers && (
                                     <button
                                       type="button"
-                                      className={`action-icon-btn ${active ? 'action-icon-btn--amber' : 'action-icon-btn--green'}`}
+                                      className={`action-icon-btn !h-9 !w-9 ${active ? 'action-icon-btn--amber' : 'action-icon-btn--green'}`}
                                       disabled={userActionBusy}
-                                      title={
-                                        u.can_hard_delete === false
-                                          ? trText(lang, 'ui.has_operational_history_deactivate_instead_of_de')
-                                          : (active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate'))
-                                      }
-                                      data-tooltip={active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
+                                      title={active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
                                       aria-label={`${active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')} ${u.name}`}
                                       onClick={() => {
                                         setReasonModalState({
@@ -1206,37 +1405,152 @@ export default function WorkspaceSettingsView({ lang = 'en', section = 'all', on
                                         setReasonModalError('');
                                       }}
                                     >
-                                      {active ? <UserX size={13} /> : <UserCheck size={13} />}
+                                      {active ? <UserX size={14} /> : <UserCheck size={14} />}
                                     </button>
                                   )}
                                   {canDeleteUsers && u.can_hard_delete === true && (
                                     <button
                                       type="button"
-                                      className="action-icon-btn action-icon-btn--danger"
+                                      className="action-icon-btn action-icon-btn--danger !h-9 !w-9"
                                       disabled={userActionBusy}
                                       title={trText(lang, 'ui.delete')}
-                                      data-tooltip={trText(lang, 'ui.delete')}
                                       aria-label={`${trText(lang, 'ui.delete')} ${u.name}`}
                                       onClick={() => {
                                         setReasonModalState({ mode: 'delete', user: u });
                                         setReasonModalError('');
                                       }}
                                     >
-                                      <Trash2 size={13} />
+                                      <Trash2 size={14} />
                                     </button>
                                   )}
-                                </div>
+                                </>
                               )}
-                            </td>
+                            </div>
                           )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop (>= 768px): Intact multi-column table inside crisp neutral card */}
+                <div className="hidden md:block rounded-2xl bg-white dark:bg-[#222326] border border-slate-200 dark:border-[#3c3d41] overflow-hidden">
+                  <div className="table-wrap" style={{ border: 'none', borderRadius: 0 }}>
+                    <table className="table">
+                      <thead>
+                        <tr>
+                          <th>{trText(lang, 'ui.staff_member')}</th>
+                          <th>{trText(lang, 'ui.role')}</th>
+                          <th>{trText(lang, 'ui.branch')}</th>
+                          <th>{trText(lang, 'ui.status')}</th>
+                          {isOwnerOrSuper && canWrite && <th className="num-right">{trText(lang, 'ui.actions')}</th>}
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                      </thead>
+                      <tbody>
+                        {visibleStaff.map((u) => {
+                          const isSelf = u.id === user?.id;
+                          const roleSlug = getCanonicalRoleSlug(u);
+                          const isTargetSuperAdmin = SUPER_ADMIN_ROLES.has(roleSlug);
+                          const canManageTarget = isSuperAdminUser || !isTargetSuperAdmin;
+                          const active = u.is_active !== false;
+                          return (
+                            <tr key={u.id}>
+                              <td className="table-name-cell">
+                                <div className="cell-strong" title={u.name}>{u.name}</div>
+                                <div className="cell-sub" title={u.email}>{u.email}</div>
+                              </td>
+                              <td className="table-nowrap">
+                                <span className="pill-meta tamil-text">{getRoleLabel(u, lang)}</span>
+                              </td>
+                              <td className="muted table-nowrap">{u.branch_name || '—'}</td>
+                              <td className="table-nowrap">
+                                <span className={`badge badge-dot ${active ? 'badge-active' : 'badge-overdue'}`}>
+                                  {active ? (trText(lang, 'ui.active')) : (trText(lang, 'ui.deactivated'))}
+                                </span>
+                              </td>
+                              {isOwnerOrSuper && canWrite && (
+                                <td className="num-right">
+                                  {isSelf ? (
+                                    <span className="pill-meta">{trText(lang, 'ui.you')}</span>
+                                  ) : !canManageTarget ? (
+                                    <span className="pill-meta">{trText(lang, 'ui.protected')}</span>
+                                  ) : (
+                                    <div className="table-actions">
+                                      {canUpdateUsers && (
+                                        <button
+                                          type="button"
+                                          className="action-icon-btn action-icon-btn--blue"
+                                          disabled={userActionBusy}
+                                          title={trText(lang, 'ui.edit')}
+                                          data-tooltip={trText(lang, 'ui.edit')}
+                                          aria-label={`${trText(lang, 'ui.edit')} ${u.name}`}
+                                          onClick={() => {
+                                            setEditTargetUser(u);
+                                            setEditForm({
+                                              name: u.name || '',
+                                              role_slug: roleSlug || 'collection_agent',
+                                              branch_id: u.branch_id ? String(u.branch_id) : '',
+                                              password: '',
+                                            });
+                                            setEditUserError(null);
+                                          }}
+                                        >
+                                          <Pencil size={13} />
+                                        </button>
+                                      )}
+                                      {canUpdateUsers && (
+                                        <button
+                                          type="button"
+                                          className={`action-icon-btn ${active ? 'action-icon-btn--amber' : 'action-icon-btn--green'}`}
+                                          disabled={userActionBusy}
+                                          title={
+                                            u.can_hard_delete === false
+                                              ? trText(lang, 'ui.has_operational_history_deactivate_instead_of_de')
+                                              : (active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate'))
+                                          }
+                                          data-tooltip={active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')}
+                                          aria-label={`${active ? trText(lang, 'ui.deactivate') : trText(lang, 'ui.reactivate')} ${u.name}`}
+                                          onClick={() => {
+                                            setReasonModalState({
+                                              mode: active ? 'deactivate' : 'reactivate',
+                                              user: u,
+                                            });
+                                            setReasonModalError('');
+                                          }}
+                                        >
+                                          {active ? <UserX size={13} /> : <UserCheck size={13} />}
+                                        </button>
+                                      )}
+                                      {canDeleteUsers && u.can_hard_delete === true && (
+                                        <button
+                                          type="button"
+                                          className="action-icon-btn action-icon-btn--danger"
+                                          disabled={userActionBusy}
+                                          title={trText(lang, 'ui.delete')}
+                                          data-tooltip={trText(lang, 'ui.delete')}
+                                          aria-label={`${trText(lang, 'ui.delete')} ${u.name}`}
+                                          onClick={() => {
+                                            setReasonModalState({ mode: 'delete', user: u });
+                                            setReasonModalError('');
+                                          }}
+                                        >
+                                          <Trash2 size={13} />
+                                        </button>
+                                      )}
+                                    </div>
+                                  )}
+                                </td>
+                              )}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
 

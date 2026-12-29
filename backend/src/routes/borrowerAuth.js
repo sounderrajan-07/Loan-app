@@ -167,9 +167,30 @@ router.post('/login', authLimiter, async (req, res) => {
 // POST /api/borrower-auth/change-password
 router.post('/change-password', requireGlobalCustomerAuth, async (req, res) => {
   try {
-    const { newPassword } = req.body || {};
+    const { currentPassword, newPassword } = req.body || {};
     if (typeof newPassword !== 'string' || newPassword.length < 8) {
       return res.status(400).json({ error: 'New password must be at least 8 characters' });
+    }
+
+    const existingRes = await query(
+      `SELECT id, password_hash, must_change_password
+       FROM customer_accounts
+       WHERE id = $1 AND is_active = true`,
+      [req.borrowerAccount.id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) {
+      return res.status(404).json({ error: 'Borrower account not found or inactive' });
+    }
+
+    if (!existing.must_change_password) {
+      if (typeof currentPassword !== 'string' || !currentPassword) {
+        return res.status(400).json({ error: 'Current password is required.' });
+      }
+      const match = await bcrypt.compare(currentPassword, existing.password_hash);
+      if (!match) {
+        return res.status(401).json({ error: 'Current password is incorrect.' });
+      }
     }
 
     const passwordHash = await bcrypt.hash(newPassword, 10);
@@ -201,6 +222,119 @@ router.get('/me', requireGlobalCustomerAuth, (req, res) => {
     borrower: req.borrowerAccount,
     mustChangePassword: Boolean(req.borrowerAccount?.must_change_password),
   });
+});
+
+// PATCH /api/borrower-auth/me (strict allow-list; protected login/system fields ignored)
+router.patch('/me', requireGlobalCustomerAuth, async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const hasName = Object.prototype.hasOwnProperty.call(body, 'full_name')
+      || Object.prototype.hasOwnProperty.call(body, 'name');
+    const hasCity = Object.prototype.hasOwnProperty.call(body, 'city');
+    const hasArea = Object.prototype.hasOwnProperty.call(body, 'area');
+    const hasPincode = Object.prototype.hasOwnProperty.call(body, 'pincode');
+
+    if (!hasName && !hasCity && !hasArea && !hasPincode) {
+      return res.status(400).json({ error: 'No editable profile fields provided.' });
+    }
+
+    const fields = {};
+    let nextName = req.borrowerAccount.full_name;
+    let nextCity = req.borrowerAccount.city ?? null;
+    let nextArea = req.borrowerAccount.area ?? null;
+    let nextPincode = req.borrowerAccount.pincode ?? null;
+
+    if (hasName) {
+      const rawName = Object.prototype.hasOwnProperty.call(body, 'full_name')
+        ? body.full_name
+        : body.name;
+      const cleanName = typeof rawName === 'string' ? rawName.trim() : '';
+      if (!cleanName || cleanName.length < 2) {
+        fields.full_name = 'Full name must be at least 2 characters.';
+      } else if (cleanName.length > 120) {
+        fields.full_name = 'Full name must be 120 characters or fewer.';
+      } else {
+        nextName = cleanName;
+      }
+    }
+
+    if (hasCity) {
+      if (body.city === null || body.city === '') {
+        nextCity = null;
+      } else if (typeof body.city !== 'string') {
+        fields.city = 'City must be valid text.';
+      } else {
+        const cleanCity = body.city.trim();
+        if (cleanCity.length > 80) {
+          fields.city = 'City must be 80 characters or fewer.';
+        } else {
+          nextCity = cleanCity || null;
+        }
+      }
+    }
+
+    if (hasArea) {
+      if (body.area === null || body.area === '') {
+        nextArea = null;
+      } else if (typeof body.area !== 'string') {
+        fields.area = 'Area / locality must be valid text.';
+      } else {
+        const cleanArea = body.area.trim();
+        if (cleanArea.length > 120) {
+          fields.area = 'Area / locality must be 120 characters or fewer.';
+        } else {
+          nextArea = cleanArea || null;
+        }
+      }
+    }
+
+    if (hasPincode) {
+      if (body.pincode === null || body.pincode === '') {
+        nextPincode = null;
+      } else if (typeof body.pincode !== 'string' && typeof body.pincode !== 'number') {
+        fields.pincode = 'Enter a valid 6-digit pincode.';
+      } else {
+        const cleanPin = String(body.pincode).trim();
+        if (!cleanPin) {
+          nextPincode = null;
+        } else if (!/^\d{6}$/.test(cleanPin)) {
+          fields.pincode = 'Enter a valid 6-digit pincode.';
+        } else {
+          nextPincode = cleanPin;
+        }
+      }
+    }
+
+    if (Object.keys(fields).length > 0) {
+      const firstMsg = Object.values(fields)[0];
+      return res.status(400).json({ error: firstMsg, fields });
+    }
+
+    // Derive identity strictly from verified JWT (req.borrowerAccount.id).
+    const { rows } = await query(
+      `UPDATE customer_accounts
+       SET full_name = $1,
+           city = $2,
+           area = $3,
+           pincode = $4,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $5 AND is_active = true
+       RETURNING id, full_name, email, phone, city, area, pincode, must_change_password`,
+      [nextName, nextCity, nextArea, nextPincode, req.borrowerAccount.id]
+    );
+    const updated = rows[0];
+    if (!updated) {
+      return res.status(404).json({ error: 'Borrower account not found or inactive' });
+    }
+
+    const borrower = sanitizeBorrower(updated);
+    return res.json({
+      borrower,
+      mustChangePassword: Boolean(updated.must_change_password),
+    });
+  } catch (err) {
+    return sendServerError(res, err, 'borrowerAuth.updateProfile');
+  }
 });
 
 export default router;

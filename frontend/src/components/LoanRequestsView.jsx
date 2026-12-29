@@ -21,6 +21,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { EmptyState, Skeleton } from './ui/primitives';
+import { UnderlineTabs } from './ui/UnderlineTabs';
 import { formatINR, trText, trFormat } from '../i18n/translations';
 import { downloadHandoverReceiptPdf } from '../lib/handoverReceiptPdf';
 
@@ -280,25 +281,18 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
   }
 
   return (
-    <div className="stack stack-gap-4">
+    <div className="stack stack-gap-4 fp-anim-fade-up">
       <div className="page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{trText(lang, 'ui.loan_requests_title')}</h1>
       </div>
 
-      <div className="fp-pill-rail" role="tablist" aria-label={trText(lang, 'ui.loan_requests_title')}>
-        {STATUS_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={status === t.id}
-            className={`fp-pill-rail-item tamil-text ${status === t.id ? 'active' : ''}`}
-            onClick={() => setStatus(t.id)}
-          >
-            {trText(lang, t.labelKey)}
-          </button>
-        ))}
-      </div>
+      <UnderlineTabs
+        items={STATUS_TABS.map((t) => ({ id: t.id, label: trText(lang, t.labelKey) }))}
+        value={status}
+        onChange={setStatus}
+        ariaLabel={trText(lang, 'ui.loan_requests_title')}
+        lang={lang}
+      />
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
 

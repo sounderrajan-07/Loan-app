@@ -299,7 +299,7 @@ export default function LoansView({
   );
 
   return (
-    <div className="stack stack-gap-4 loans-view-shell">
+    <div className="stack stack-gap-4 loans-view-shell fp-anim-fade-up">
       {/* Adaptive header: large collapsing title + sticky status tabs.
           Search stays in the global topbar (no inline pill here). */}
       <ScreenHeader

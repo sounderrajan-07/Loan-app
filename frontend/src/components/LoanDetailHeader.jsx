@@ -150,9 +150,217 @@ export default function LoanDetailHeader({
 
   const copyLabel = trText(lang, 'ui.loan_copy_loan_number');
   const showActions = showRecordPayment || showRemind || editActionLabel;
+  const isClosed = String(loan.status || '').toLowerCase() === 'closed';
+  const isOverdue = String(loan.status || '').toLowerCase() === 'overdue';
+  const isPartiallyPaid = String(loan.status || '').toLowerCase() === 'partially_paid';
+
+  const mobileStatusClasses = isClosed
+    ? { pill: 'bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#292a2d] dark:text-slate-300 dark:border-[#3c3d41]', dot: 'bg-slate-400 dark:bg-slate-500' }
+    : isOverdue
+      ? { pill: 'bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/25', dot: 'bg-red-500' }
+      : isPartiallyPaid
+        ? { pill: 'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25', dot: 'bg-amber-500' }
+        : { pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25', dot: 'bg-emerald-500' };
+
+  const mobileRateShort = loan.interest_rate != null && loan.interest_rate !== ''
+    ? loan.rate_period === 'monthly'
+      ? (isTa ? `${rateLabel(loan.interest_rate)}% / மாதம்` : `${rateLabel(loan.interest_rate)}% p.m.`)
+      : (isTa ? `${rateLabel(loan.interest_rate)}% / ஆண்டு` : `${rateLabel(loan.interest_rate)}% p.a.`)
+    : null;
+
+  const mobileHeroSub = isClosed
+    ? [mobileRateShort, statusLabel].filter(Boolean).join(' · ')
+    : [
+        mobileRateShort,
+        loan.emi_amount != null && Number(loan.emi_amount) > 0
+          ? (isTa ? `EMI ${formatINR(loan.emi_amount)}/மாதம்` : `EMI ${formatINR(loan.emi_amount)}/mo`)
+          : null,
+      ].filter(Boolean).join(' · ');
 
   return (
     <>
+      {/* Mobile (<768px) — Compact Borrower Card + Hierarchical Balance Card */}
+      <div className="md:hidden space-y-3">
+        <div className="rounded-2xl bg-white dark:bg-[#222326] border border-slate-200 dark:border-[#3c3d41] p-4 shadow-xs dark:shadow-none fp-anim-fade-up">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className={`text-lg font-bold text-slate-900 dark:text-slate-100 leading-snug break-words${taCls}`}>
+                {loan.customer_name}
+              </h2>
+              {loan.customer_tamil_name ? (
+                <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tamil-text">
+                  {loan.customer_tamil_name}
+                </div>
+              ) : null}
+              <div className="mt-2">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${mobileStatusClasses.pill}${taCls}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${mobileStatusClasses.dot}`} aria-hidden="true" />
+                  <span>{statusLabel}</span>
+                </span>
+              </div>
+            </div>
+
+            {editActionLabel ? (
+              <div className="shrink-0">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="h-9 w-9 rounded-full inline-flex items-center justify-center border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-300 cursor-pointer transition-all"
+                      aria-label={trText(lang, 'ui.loan_more_actions')}
+                      title={trText(lang, 'ui.loan_more_actions')}
+                    >
+                      <MoreHorizontal size={18} aria-hidden="true" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="dropdown-menu" align="end" sideOffset={6}>
+                    <DropdownMenuItem onSelect={onEdit}>{editActionLabel}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            ) : null}
+          </div>
+
+          <div className={`mt-3 space-y-1.5 text-[13px] text-slate-600 dark:text-slate-400${taCls}`}>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className="font-mono text-xs text-slate-700 dark:text-slate-300">{loan.loan_number}</span>
+              <button
+                type="button"
+                onClick={handleCopyLoanNumber}
+                aria-label={copyLabel}
+                title={copyLabel}
+                className="h-6 w-6 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-[0.96] dark:hover:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-all shrink-0"
+              >
+                {copied ? <Check size={13} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              </button>
+              {loan.loan_type ? (
+                <>
+                  <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                  <span>{formatLoanType(loan.loan_type, lang)}</span>
+                </>
+              ) : null}
+            </div>
+
+            {phoneHref ? (
+              <div className="flex items-center gap-2">
+                <Phone size={13} strokeWidth={1.9} className="text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                <a
+                  href={phoneHref}
+                  className="tabular-nums text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 no-underline active:opacity-75"
+                >
+                  {loan.customer_phone}
+                </a>
+              </div>
+            ) : null}
+
+            {(disbursedText || (termsLocked && !isClosed)) ? (
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                {disbursedText ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar size={13} strokeWidth={1.9} className="text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                    <span>{trFormat(lang, 'ui.loan_disbursed_on_x', { date: disbursedText })}</span>
+                  </span>
+                ) : null}
+                {termsLocked && !isClosed ? (
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                    <Lock size={12} strokeWidth={1.9} className="text-slate-400 dark:text-slate-500 shrink-0" aria-hidden="true" />
+                    <span>{trText(lang, 'ui.loan_terms_locked_short')}</span>
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {dueIsOverdue ? (
+              <p className="text-xs font-semibold text-red-600 dark:text-red-400 pt-0.5">{overdueText}</p>
+            ) : dueIsNext ? (
+              <p className="text-xs text-slate-600 dark:text-slate-400 pt-0.5">
+                <span className="font-medium text-blue-600 dark:text-blue-400">{trText(lang, 'ui.loan_next_emi_label')} </span>
+                <span className="tabular-nums">{nextEmiValueText}</span>
+              </p>
+            ) : null}
+          </div>
+
+          {(showRecordPayment || showRemind) ? (
+            <div className="mt-3.5 pt-3 border-t border-slate-100 dark:border-[#2e3034] flex items-center gap-2">
+              {showRecordPayment ? (
+                <button
+                  type="button"
+                  onClick={onRecordPayment}
+                  className="flex-1 min-h-[40px] px-4 rounded-full border-0 bg-[#2563EB] text-white hover:bg-blue-700 active:scale-[0.98] text-sm font-semibold cursor-pointer transition-all"
+                >
+                  {trText(lang, 'ui.loan_record_payment')}
+                </button>
+              ) : null}
+              {showRemind ? (
+                <button
+                  type="button"
+                  onClick={onRemind}
+                  className="min-h-[40px] px-4 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-200 text-sm font-medium cursor-pointer transition-all shrink-0"
+                >
+                  {trText(lang, 'ui.remind')}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Compact Hierarchical Balance Card */}
+        <div
+          className="rounded-2xl overflow-hidden bg-white dark:bg-[#222326] border border-slate-200 dark:border-[#3c3d41] shadow-xs dark:shadow-none fp-anim-fade-up"
+          style={{ animationDelay: '60ms' }}
+        >
+          <div className="px-4 py-3.5 border-b border-slate-200 dark:border-[#3c3d41]">
+            <div className={`text-xs font-medium text-slate-500 dark:text-slate-400${taCls}`}>
+              {trText(lang, 'ui.total_outstanding')}
+            </div>
+            <div
+              className={`text-2xl font-bold tabular-nums mt-0.5 leading-tight ${
+                isOverdue
+                  ? 'text-red-600 dark:text-red-400'
+                  : isClosed
+                    ? 'text-slate-700 dark:text-slate-200'
+                    : 'text-slate-900 dark:text-slate-100'
+              }`}
+            >
+              {formatINR(loan.total_outstanding)}
+            </div>
+            {mobileHeroSub ? (
+              <div className={`text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums${taCls}`}>
+                {mobileHeroSub}
+              </div>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-2 divide-x divide-slate-200 dark:divide-[#3c3d41]">
+            <div className="px-4 py-3 min-w-0">
+              <div className={`text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate${taCls}`}>
+                {isTa ? 'அசல் மீதி' : 'Principal left'}
+              </div>
+              <div className="text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                {formatINR(loan.principal_outstanding)}
+              </div>
+              <div className={`text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate tabular-nums${taCls}`}>
+                {isTa ? `மொத்தம் ${formatINR(loan.principal_amount)}` : `of ${formatINR(loan.principal_amount)}`}
+              </div>
+            </div>
+            <div className="px-4 py-3 min-w-0">
+              <div className={`text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate${taCls}`}>
+                {isTa ? 'வட்டி மீதி' : 'Interest left'}
+              </div>
+              <div className="text-base font-semibold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5">
+                {formatINR(loan.interest_outstanding)}
+              </div>
+              {mobileRateShort ? (
+                <div className={`text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 truncate tabular-nums${taCls}`}>
+                  {mobileRateShort}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop (>=768px) — Verbatim existing layout */}
+      <div className="hidden md:block">
       <header className="loan-detail-sticky">
         <div className="loan-detail-grid">
           {/* Identity: name + inline status, then the Tamil name in muted text */}
@@ -312,6 +520,7 @@ export default function LoanDetailHeader({
           lang={lang}
         />
       </dl>
+      </div>
     </>
   );
 }

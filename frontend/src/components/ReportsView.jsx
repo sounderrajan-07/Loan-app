@@ -3,14 +3,16 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Download, FileText, FileSpreadsheet, AlertTriangle, Inbox } from './icons';
+import { ArrowRight, Check, Copy, Loader2, RefreshCw, X } from 'lucide-react';
 import { apiFetch, getToken, getActiveManagedOrg, fetchWithTimeout, buildApiUrl, EXPORT_TIMEOUT_MS } from '../api/client';
-import { formatINR, formatPaymentMode, translations, trText } from '../i18n/translations';
+import { formatINR, formatPaymentMode, isTamil, translations, trText } from '../i18n/translations';
+import { pluralize } from '../lib/format';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { EmptyState, Skeleton, SegmentedControl, Money } from './ui/primitives';
+import { EmptyState, Skeleton, Money } from './ui/primitives';
+import { SegmentedFilter } from './ui/SegmentedFilter';
 import { DateField } from './ui/date-field';
 import { DonutChart, BarChart } from './ui/charts';
 import { generateReportPDF } from '../utils/pdfReport';
-import AiAssistBadge from './ai/AiAssistBadge';
 import { aiApi } from '../services/aiApi';
 import { cleanAiText } from './ai/aiFormat';
 
@@ -55,21 +57,43 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   const [aiSummary, setAiSummary] = useState('');
   const [aiSummaryLoading, setAiSummaryLoading] = useState(false);
   const [aiSummaryError, setAiSummaryError] = useState('');
+  const [aiCopied, setAiCopied] = useState(false);
+  const ta = isTamil(lang);
 
   async function handleAiSummary() {
     setAiSummaryLoading(true);
     setAiSummaryError('');
+    setAiCopied(false);
     try {
       const res = await aiApi.reportSummary({
         reportType: tab,
         dateRange: { from: fromDate || null, to: toDate || null },
-        lang: String(lang || '').startsWith('ta') ? 'ta' : 'en',
+        lang: ta ? 'ta' : 'en',
       });
       setAiSummary(res.summaryParagraph || '');
     } catch (err) {
-      setAiSummaryError(err.message || 'AI summary temporarily unavailable.');
+      setAiSummaryError(err.message || (ta ? 'AI சுருக்கம் தற்காலிகமாக கிடைக்கவில்லை.' : 'AI summary temporarily unavailable.'));
     } finally {
       setAiSummaryLoading(false);
+    }
+  }
+
+  function handleTabChange(nextTab) {
+    if (nextTab === tab) return;
+    setTab(nextTab);
+    setAiSummary('');
+    setAiSummaryError('');
+    setAiCopied(false);
+  }
+
+  async function handleCopySummary() {
+    if (!aiSummary) return;
+    try {
+      await navigator.clipboard?.writeText(cleanAiText(aiSummary));
+      setAiCopied(true);
+      setTimeout(() => setAiCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable
     }
   }
 
@@ -320,97 +344,205 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
   }
 
   const tabOptions = [
-    { value: 'collections', label: rt.collectionsTab },
-    { value: 'overdue', label: rt.overdueTab },
-    { value: 'portfolio', label: rt.portfolioTab },
+    { id: 'collections', label: rt.collectionsTab },
+    { id: 'overdue', label: rt.overdueTab },
+    { id: 'portfolio', label: rt.portfolioTab },
   ];
 
+  const activeTabLabel = tabOptions.find((o) => o.id === tab)?.label || rt.collectionsTab;
+  const aiStripSubtitle = ta
+    ? `தற்போதைய ${activeTabLabel} பார்வைக்கு உடனடி சுருக்கத்தை உருவாக்கவும்`
+    : `Generate an instant summary for the current ${activeTabLabel} view`;
+
   return (
-    <div className="grid-12">
+    <div className="grid-12 fp-anim-fade-up">
       <div className="col-12 page-head" style={{ marginBottom: 0 }}>
         <h1 className="tamil-text">{t.nav.reports}</h1>
       </div>
-      {/* Tabs & Export Actions */}
-      <Card className="shadow-none col-12 card">
-        <div className="row row-gap-2 row-wrap justify-between items-center">
-          <SegmentedControl options={tabOptions} value={tab} onChange={setTab} />
-          <div className="row row-wrap row-gap-2 items-center fp-ai-action-wrap-mobile">
-            <AiAssistBadge
-              label={String(lang || '').startsWith('ta') ? 'AI சுருக்கம்' : 'Summarize with AI'}
-              loading={aiSummaryLoading}
-              onClick={handleAiSummary}
-              className="fp-ai-badge-btn--full-mobile"
-            />
+
+      {/* Reports Filter Card — Row 1: Tabs & Exports, Row 2: Filters Grid, Row 3: Option 3 AI Insight Strip */}
+      <div className="col-12 rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-xs dark:bg-[#222326] dark:border-[#3c3d41] dark:shadow-none">
+        <div className="p-4 sm:p-5 space-y-4">
+          {/* Row 1: Option 2 SegmentedFilter Tabs & Equal-Height Export Buttons */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="max-w-full">
+              <SegmentedFilter
+                options={tabOptions}
+                value={tab}
+                onChange={handleTabChange}
+                lang={lang}
+                ariaLabel={t.nav.reports}
+              />
+            </div>
+
             {canExport && (
-              <div className="row row-wrap desktop-only row-gap-3">
-                <Button type="button" className="btn btn-primary" onClick={handleExportXlsx} disabled={exporting || loading}>
-                  <FileSpreadsheet size={16} />
-                  {rt.exportXlsx}
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  type="button"
+                  className="btn btn-primary !h-9 !min-h-[36px] !py-0 !px-3.5 text-xs sm:text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+                  onClick={handleExportXlsx}
+                  disabled={exporting || loading}
+                >
+                  <FileSpreadsheet size={15} className="shrink-0" />
+                  <span className={ta ? 'tamil-text' : ''}>{rt.exportXlsx}</span>
                 </Button>
-                <Button type="button" className="btn btn-secondary" onClick={handleExportPdf} disabled={exporting || loading}>
-                  <FileText size={16} />
-                  {rt.exportPdf}
+                <Button
+                  type="button"
+                  className="btn btn-secondary !h-9 !min-h-[36px] !py-0 !px-3.5 text-xs sm:text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+                  onClick={handleExportPdf}
+                  disabled={exporting || loading}
+                >
+                  <FileText size={15} className="shrink-0" />
+                  <span className={ta ? 'tamil-text' : ''}>{rt.exportPdf}</span>
                 </Button>
-                <Button type="button" className="btn btn-secondary" onClick={handleExportCsv} disabled={exporting || loading}>
-                  <Download size={16} />
-                  {rt.exportCsv}
+                <Button
+                  type="button"
+                  className="btn btn-secondary !h-9 !min-h-[36px] !py-0 !px-3.5 text-xs sm:text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
+                  onClick={handleExportCsv}
+                  disabled={exporting || loading}
+                >
+                  <Download size={15} className="shrink-0" />
+                  <span className={ta ? 'tamil-text' : ''}>{rt.exportCsv}</span>
                 </Button>
               </div>
             )}
           </div>
-        </div>
-        {(aiSummary || aiSummaryError) && (
-          <div className="fp-ai-card" style={{ marginTop: 12, padding: 12 }}>
-            <div style={{ fontSize: 13, lineHeight: 1.55, color: aiSummaryError ? 'var(--danger, #b91c1c)' : 'var(--ai-text)', whiteSpace: 'pre-line' }}>
-              {aiSummaryError || cleanAiText(aiSummary)}
-            </div>
-          </div>
-        )}
 
-        {/* Filters */}
-        {tab !== 'portfolio' && (
-          <div className="row row-gap-2 row-wrap" style={{ marginTop: 14 }}>
-            {tab === 'collections' && (
-              <>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="rep-from">{t.cashbook.fromDate}</label>
-                  <DateField id="rep-from" value={fromDate} onChange={setFromDate} lang={lang} />
+          {/* Row 2: Responsive Filters Grid */}
+          {tab !== 'portfolio' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {tab === 'collections' && (
+                <>
+                  <div className="form-group !mb-0 min-w-0">
+                    <label className="form-label" htmlFor="rep-from">{t.cashbook.fromDate}</label>
+                    <DateField id="rep-from" value={fromDate} onChange={setFromDate} lang={lang} className="w-full" />
+                  </div>
+                  <div className="form-group !mb-0 min-w-0">
+                    <label className="form-label" htmlFor="rep-to">{t.cashbook.toDate}</label>
+                    <DateField id="rep-to" value={toDate} onChange={setToDate} lang={lang} className="w-full" />
+                  </div>
+                  <div className="form-group !mb-0 min-w-0">
+                    <label className="form-label" htmlFor="rep-mode">{t.payments.modeLabel}</label>
+                    <select id="rep-mode" className="select w-full !h-10" value={mode} onChange={(e) => setMode(e.target.value)}>
+                      <option value="all">{rt.allModes}</option>
+                      <option value="cash">{rt.cashMode}</option>
+                      <option value="upi">{rt.upiMode}</option>
+                      <option value="bank">{rt.bankMode}</option>
+                    </select>
+                  </div>
+                </>
+              )}
+              {tab === 'overdue' && (
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label" htmlFor="rep-asof">{rt.asOfDate}</label>
+                  <DateField id="rep-asof" value={asOfDate} onChange={setAsOfDate} lang={lang} className="w-full" />
                 </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="rep-to">{t.cashbook.toDate}</label>
-                  <DateField id="rep-to" value={toDate} onChange={setToDate} lang={lang} />
-                </div>
-                <div className="form-group" style={{ marginBottom: 0 }}>
-                  <label className="form-label" htmlFor="rep-mode">{t.payments.modeLabel}</label>
-                  <select id="rep-mode" className="select" value={mode} onChange={(e) => setMode(e.target.value)}>
-                    <option value="all">{rt.allModes}</option>
-                    <option value="cash">{rt.cashMode}</option>
-                    <option value="upi">{rt.upiMode}</option>
-                    <option value="bank">{rt.bankMode}</option>
+              )}
+              {agents.length > 0 && (
+                <div className="form-group !mb-0 min-w-0">
+                  <label className="form-label" htmlFor="rep-agent">{t.cashbook.agent}</label>
+                  <select id="rep-agent" className="select w-full !h-10" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
+                    <option value="">{t.cashbook.allAgents}</option>
+                    {agents.map((a) => (
+                      <option key={a.id} value={a.id}>{a.name}</option>
+                    ))}
                   </select>
                 </div>
-              </>
-            )}
-            {tab === 'overdue' && (
-              <div className="form-group" style={{ marginBottom: 0 }}>
-                <label className="form-label" htmlFor="rep-asof">{rt.asOfDate}</label>
-                <DateField id="rep-asof" value={asOfDate} onChange={setAsOfDate} lang={lang} />
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Row 3: Option 3 — Dedicated Full-Bleed AI Insight Strip */}
+        <div className="border-t border-slate-200/80 dark:border-[#3c3d41] bg-slate-50/80 dark:bg-[#1c1d20] px-4 py-3.5 sm:px-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="h-9 w-9 rounded-full bg-white border border-slate-200 dark:bg-[#292a2d] dark:border-[#3c3d41] inline-flex items-center justify-center shrink-0">
+                <img
+                  src="/images/financepro-ai-icon.png"
+                  alt=""
+                  aria-hidden="true"
+                  className="h-5 w-5 sm:h-6 sm:w-6 object-contain rounded-full shrink-0 pointer-events-none"
+                />
               </div>
-            )}
-            {agents.length > 0 && (
-              <div className="form-group" style={{ marginBottom: 0, minWidth: 170 }}>
-                <label className="form-label" htmlFor="rep-agent">{t.cashbook.agent}</label>
-                <select id="rep-agent" className="select" value={agentId} onChange={(e) => setAgentId(e.target.value)}>
-                  <option value="">{t.cashbook.allAgents}</option>
-                  {agents.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name}</option>
-                  ))}
-                </select>
+              <div className="min-w-0">
+                <div className={`text-sm font-semibold text-slate-900 dark:text-slate-100 leading-tight ${ta ? 'tamil-text' : ''}`}>
+                  {ta ? 'AI சுருக்கம்' : 'AI Summary'}
+                </div>
+                <div className={`text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-snug ${ta ? 'tamil-text' : ''}`}>
+                  {aiStripSubtitle}
+                </div>
               </div>
-            )}
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+              {(aiSummary || aiSummaryError) && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {aiSummary && (
+                    <button
+                      type="button"
+                      onClick={handleCopySummary}
+                      title={aiCopied ? (ta ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (ta ? 'நகலெடு' : 'Copy summary')}
+                      aria-label={aiCopied ? (ta ? 'நகலெடுக்கப்பட்டது' : 'Copied') : (ta ? 'நகலெடு' : 'Copy summary')}
+                      className="h-9 w-9 rounded-full border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-300 dark:hover:bg-[#323438] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                    >
+                      {aiCopied ? <Check size={14} className="text-emerald-600 dark:text-emerald-400" /> : <Copy size={14} />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setAiSummary(''); setAiSummaryError(''); setAiCopied(false); }}
+                    title={ta ? 'மூடு' : 'Dismiss'}
+                    aria-label={ta ? 'மூடு' : 'Dismiss'}
+                    className="h-9 w-9 rounded-full border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-400 dark:hover:bg-[#323438] inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={handleAiSummary}
+                disabled={aiSummaryLoading}
+                className={`min-h-[38px] px-4 rounded-full inline-flex items-center justify-center gap-1.5 text-sm font-medium shrink-0 flex-1 sm:flex-initial sm:w-auto border-0 cursor-pointer bg-[#2563EB] text-white hover:bg-blue-700 dark:bg-[#2563EB] dark:text-white dark:hover:bg-blue-500 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:focus-visible:ring-blue-400/50 whitespace-nowrap ${ta ? 'tamil-text' : ''}`}
+              >
+                {aiSummaryLoading ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin shrink-0" aria-hidden="true" />
+                    <span>{ta ? 'உருவாக்குகிறது…' : 'Summarizing…'}</span>
+                  </>
+                ) : aiSummary ? (
+                  <>
+                    <RefreshCw size={14} className="shrink-0" aria-hidden="true" />
+                    <span>{ta ? 'மீண்டும் உருவாக்கு' : 'Regenerate'}</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{ta ? 'சுருக்கம்' : 'Summarize'}</span>
+                    <ArrowRight size={15} className="shrink-0" aria-hidden="true" />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
-        )}
-      </Card>
+
+          {(aiSummary || aiSummaryError) && (
+            <div className="mt-3 pt-3 border-t border-slate-200/80 dark:border-[#2e3034]">
+              <div
+                role={aiSummaryError ? 'alert' : undefined}
+                className={`text-[13.5px] leading-relaxed whitespace-pre-line ${
+                  aiSummaryError
+                    ? 'text-red-700 dark:text-red-400'
+                    : 'text-slate-700 dark:text-slate-200'
+                } ${ta ? 'tamil-text' : ''}`}
+              >
+                {aiSummaryError || cleanAiText(aiSummary)}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {error && (
         <Card className="shadow-none col-12 card">
@@ -535,7 +667,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                         </td>
                         <td className="tabular table-nowrap">{r.phone}</td>
                         <td className="table-nowrap">{r.agent_name}</td>
-                        <td className="num-right tabular"><Badge className="badge badge-overdue">{r.days_past_due} {rt.days}</Badge></td>
+                        <td className="num-right tabular"><Badge className="badge badge-overdue">{r.days_past_due} {isTamil(lang) ? rt.days : pluralize(r.days_past_due, 'day', rt.days)}</Badge></td>
                         <td className="num-right cell-strong">
                           <Money amount={r.overdue_amount} tone="overdue" decimals />
                         </td>

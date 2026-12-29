@@ -79,8 +79,8 @@ export function ThemeToggle({ className = '' }) {
       type="button"
       className={`fp-theme-toggle-btn h-9 w-9 rounded-full text-slate-800 dark:text-slate-100 ${className}`.trim()}
       onClick={toggleTheme}
-      title="Switch theme"
-      aria-label="Toggle light and dark theme"
+      title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+      aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
       aria-pressed={isDark}
     >
       <svg
