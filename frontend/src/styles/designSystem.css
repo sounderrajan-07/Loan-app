@@ -5952,6 +5952,11 @@ html, body {
   height: 1px;
   background: var(--border);
 }
+@media (max-width: 767px) {
+  .auth-home-pill {
+    display: none;
+  }
+}
 @media (max-width: 768px) {
   .auth-home-pill {
     top: calc(12px + env(safe-area-inset-top, 0px));
