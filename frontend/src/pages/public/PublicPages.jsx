@@ -802,8 +802,8 @@ export function HomePage({ lang }) {
                 alt={t('ui.lp_hero_mobile_label')}
                 width="780"
                 height="1688"
-                loading="lazy"
-                decoding="async"
+                loading="eager"
+                decoding="sync"
               />
             </motion.figure>
           </div>
@@ -1774,7 +1774,7 @@ export function CalculatorPage({ lang }) {
             <option value="flat">{t('ui.calc_method_flat')}</option>
           </select>
         </div>
-        <button type="submit" className="btn btn-primary">{t('ui.calc_title')}</button>
+        <button type="submit" className="btn btn-primary">{String(lang || '').startsWith('ta') ? 'EMI கணக்கிடு' : 'Calculate EMI'}</button>
       </form>
       {error && !isValidInput && <div className="alert alert-danger" role="alert">{error}</div>}
       {result && (
@@ -1785,7 +1785,7 @@ export function CalculatorPage({ lang }) {
             <div className="card public-result-card"><div className="text-sm text-muted tamil-text">{t('ui.calc_total_payable')}</div><div className="public-result-value tabular">{formatINR(result.total_payable)}</div></div>
           </div>
           <p className="tamil-text text-muted text-sm">{t('ui.calc_note_indicative')}</p>
-          <h2 className="tamil-text">{t('ui.calc_schedule_title')}</h2>
+          <h2 className="tamil-text mt-6 mb-3 text-lg font-semibold">{t('ui.calc_schedule_title')}</h2>
           <div className="table-wrap public-schedule-wrap">
             <table className="table">
               <thead><tr><th>{t('ui.calc_col_instalment')}</th><th>{t('ui.principal')}</th><th>{t('ui.interest')}</th><th>{t('ui.calc_emi')}</th><th>{t('ui.calc_col_balance')}</th></tr></thead>
@@ -2030,8 +2030,10 @@ export function ContactPage({ lang }) {
         </dl>
       )}
       <SupportTriageCard lang={lang} />
-      {companyValue('legalName') && <p className="tamil-text">{companyValue('legalName')}</p>}
-      <p className="tamil-text text-muted text-sm">{t('ui.powered_by_atriowings_technologies')}</p>
+      <div className="mt-6 pt-4 border-t border-slate-200/80 dark:border-[#3c3d41]">
+        {companyValue('legalName') && <p className="tamil-text text-sm font-medium">{companyValue('legalName')}</p>}
+        <p className="tamil-text text-muted text-sm mt-0.5">{t('ui.powered_by_atriowings_technologies')}</p>
+      </div>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { formatINR, formatPaymentMode, isTamil, translations, trText } from '../
 import { pluralize } from '../lib/format';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { EmptyState, Skeleton, Money } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 import { SegmentedFilter } from './ui/SegmentedFilter';
 import { DateField } from './ui/date-field';
 import { DonutChart, BarChart } from './ui/charts';
@@ -505,7 +506,7 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                 type="button"
                 onClick={handleAiSummary}
                 disabled={aiSummaryLoading}
-                className={`min-h-[38px] px-4 rounded-full inline-flex items-center justify-center gap-1.5 text-sm font-medium shrink-0 flex-1 sm:flex-initial sm:w-auto border-0 cursor-pointer bg-[#2563EB] text-white hover:bg-blue-700 dark:bg-[#2563EB] dark:text-white dark:hover:bg-blue-500 transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:focus-visible:ring-blue-400/50 whitespace-nowrap ${ta ? 'tamil-text' : ''}`}
+                className={`min-h-[38px] px-4 rounded-full inline-flex items-center justify-center gap-1.5 text-sm font-medium shrink-0 flex-1 sm:flex-initial sm:w-auto border-0 cursor-pointer bg-[#2563EB] text-white hover:bg-blue-700 dark:bg-[#2563EB] dark:text-white dark:hover:bg-blue-500 transition-[background-color,transform] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40 dark:focus-visible:ring-blue-400/50 whitespace-nowrap ${ta ? 'tamil-text' : ''}`}
               >
                 {aiSummaryLoading ? (
                   <>
@@ -601,9 +602,11 @@ export default function ReportsView({ lang, refreshKey, exportRequest = null }) 
                         </td>
                         <td className="table-nowrap"><Badge className="badge badge-soft">{formatPaymentMode(r.payment_mode, lang)}</Badge></td>
                         <td className="table-nowrap">
-                          <span className={`badge ${r.status === 'reversed' ? 'badge-closed' : 'badge-paid'}`}>
-                            {t.status[r.status] || r.status}
-                          </span>
+                          <StatusBadge
+                            status={r.status === 'reversed' ? 'reversed' : 'completed'}
+                            lang={lang}
+                            label={t.status[r.status] || r.status}
+                          />
                         </td>
                         <td className="table-nowrap">{r.agent_name || t.common.emptyCell}</td>
                         <td className="num-right cell-strong">

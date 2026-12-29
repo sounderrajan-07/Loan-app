@@ -45,6 +45,9 @@ npm run dev
 ```
 
 ### Demo Credentials & Documentation
-- **Default Portfolio Login:** `admin@financepro.in` / `Finance@123`
-- **Multi-Role Demo Accounts (Kaveri Finance & Vaigai Microfinance):** See [DEMO_CREDENTIALS.md](file:///home/spix/FinancePro/DEMO_CREDENTIALS.md)
+- **Default Demo Password (all seeded accounts):** `Demo@2026`
+- **Super Admin:** `superadmin@financepro.demo` / `Demo@2026`
+- **Lender Admin (Kaveri Finance):** `admin.kaveri@financepro.demo` / `Demo@2026`
+- **Hero Customer:** `karthik@demo.financepro.local` / `Demo@2026`
+- **Full multi-role demo account list:** See [CREDENTIALS.md](CREDENTIALS.md)
 - **Product Requirements & Progress Handoff:** See [PRODUCT_REQUIREMENTS.md](file:///home/spix/FinancePro/PRODUCT_REQUIREMENTS.md) and [PROGRESS.md](file:///home/spix/FinancePro/PROGRESS.md)

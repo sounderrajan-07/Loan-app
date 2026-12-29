@@ -21,6 +21,7 @@ import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { EmptyState, Skeleton } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 import { UnderlineTabs } from './ui/UnderlineTabs';
 import { formatINR, trText, trFormat } from '../i18n/translations';
 import { downloadHandoverReceiptPdf } from '../lib/handoverReceiptPdf';
@@ -328,9 +329,18 @@ export default function LoanRequestsView({ lang = 'en', onCreateLoanFromRequest 
                     <span className="tabular">{formatDateTime(r.created_at)}</span>
                   </div>
                 </div>
-                <Badge className={`badge badge-dot ${r.status === 'approved' ? 'badge-active' : r.status === 'rejected' ? 'badge-overdue' : 'badge-pending'}`}>
-                  {r.status}
-                </Badge>
+                <StatusBadge
+                  status={r.status}
+                  variant="tag"
+                  lang={lang}
+                  label={
+                    r.status === 'approved'
+                      ? trText(lang, 'ui.loan_requests_approved')
+                      : r.status === 'rejected'
+                        ? trText(lang, 'ui.loan_requests_rejected')
+                        : trText(lang, 'ui.loan_requests_pending')
+                  }
+                />
               </div>
 
               <div className="grid-12" style={{ gap: 10, marginTop: 12 }}>

@@ -141,10 +141,7 @@ export default function PlatformDashboardView({
               <div className="kpi-value tabular">{totals.staff_count}</div>
             </div>
           </div>
-          <div className="kpi-bar-track">
-            <div className="kpi-bar-fill" style={{ width: totals.staff_count > 0 ? '100%' : '0%', background: 'var(--primary)' }} />
-          </div>
-          <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><UserCheck size={12} aria-hidden="true" /> {trText(lang, 'ui.organizations')}</div>
+          <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><UserCheck size={12} aria-hidden="true" /> {String(lang || '').startsWith('ta') ? 'பணியாளர்கள்' : (totals.staff_count === 1 ? 'staff member' : 'staff members')}</div>
         </Card>
       </div>
 
@@ -155,9 +152,6 @@ export default function PlatformDashboardView({
               <div className="kpi-label tamil-text">{trText(lang, 'ui.total_customers_2')}</div>
               <div className="kpi-value tabular">{totals.customers_count}</div>
             </div>
-          </div>
-          <div className="kpi-bar-track">
-            <div className="kpi-bar-fill" style={{ width: totals.customers_count > 0 ? '100%' : '0%', background: 'var(--money-received)' }} />
           </div>
           <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><Users size={12} aria-hidden="true" /> {trText(lang, 'ui.active')}</div>
         </Card>
@@ -170,9 +164,6 @@ export default function PlatformDashboardView({
               <div className="kpi-label tamil-text">{trText(lang, 'ui.active_loans_2')}</div>
               <div className="kpi-value tabular">{totals.active_loans_count}</div>
             </div>
-          </div>
-          <div className="kpi-bar-track">
-            <div className="kpi-bar-fill" style={{ width: totals.active_loans_count > 0 ? '100%' : '0%', background: 'var(--primary)' }} />
           </div>
           <div className="kpi-foot row row-gap-1" style={{ alignItems: 'center' }}><FileSpreadsheet size={12} aria-hidden="true" /> {trText(lang, 'ui.active_loans_2')}</div>
         </Card>
@@ -197,7 +188,9 @@ export default function PlatformDashboardView({
             <span className="text-sm muted">{trText(lang, 'ui.active_vs_suspended')}</span>
             <div className="row row-gap-2">
               <Badge className="badge badge-dot badge-active">{totals.active_orgs_count} {trText(lang, 'ui.active')}</Badge>
-              <Badge className="badge badge-dot badge-overdue">{totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}</Badge>
+              <Badge className={`badge badge-dot ${totals.suspended_orgs_count > 0 ? 'badge-overdue' : 'badge-closed'}`}>
+                {totals.suspended_orgs_count} {trText(lang, 'ui.suspended')}
+              </Badge>
             </div>
           </div>
           {[

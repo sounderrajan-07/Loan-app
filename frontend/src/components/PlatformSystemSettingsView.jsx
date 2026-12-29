@@ -5,6 +5,9 @@ import { trText, BRAND } from '../i18n/translations';
 export default function PlatformSystemSettingsView({ lang = 'en', dbEngine = 'PostgreSQL' }) {
   return (
     <div className="stack stack-gap-4">
+      <div className="page-head" style={{ marginBottom: 0 }}>
+        <h1 className="tamil-text">{String(lang || '').startsWith('ta') ? 'கணினி அமைப்புகள்' : 'System Settings'}</h1>
+      </div>
       {/* 1. Platform Identity */}
       <div className="card">
         <div className="card-header">

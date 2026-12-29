@@ -2168,8 +2168,8 @@ function GlobalBorrowerPortalView({ borrowerSession, onUpdateBorrowerSession, la
                               <span className="text-slate-700 dark:text-slate-200 tamil-text">{overdueLeadLoan.lender_name}</span>
                               {overdueLeadLoan.next_due_date && (
                                 <>
-                                  <span className="text-slate-400 dark:text-slate-500" aria-hidden="true">·</span>
-                                  <span className="text-slate-600 dark:text-slate-300 tabular-nums">{formatDueDate(overdueLeadLoan.next_due_date)}</span>
+                                  <span className="hidden sm:inline text-slate-400 dark:text-slate-500" aria-hidden="true">·</span>
+                                  <span className="basis-full sm:basis-auto text-slate-600 dark:text-slate-300 tabular-nums">{formatDueDate(overdueLeadLoan.next_due_date)}</span>
                                 </>
                               )}
                             </div>

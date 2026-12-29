@@ -17,6 +17,7 @@ import {
 import { apiFetch, fetchAllPages } from '../api/client';
 import { formatINR, translations, trText, isTamil } from '../i18n/translations';
 import { EmptyState } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 
 export default function CommHubView({ lang, preselectedLoanId, preselectedTone, refreshKey, onDataChanged }) {
   const t = translations[lang];
@@ -143,33 +144,46 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
   const pendingCount = promises.filter((p) => p.status === 'pending').length;
   const ta = isTamil(lang);
 
-  const getPromiseBadgeMeta = (rawStatus) => {
+  const formatOutcomeLabel = (raw) => {
+    const k = String(raw || '').trim().toLowerCase();
+    if (k === 'promised_to_pay' || k === 'promise to pay') return ta ? 'பணம் செலுத்த வாக்குறுதி' : 'Promised to Pay';
+    if (k === 'sent' || k === 'sent_reminder') return ta ? 'நினைவூட்டல் அனுப்பப்பட்டது' : 'Sent Reminder';
+    if (k === 'paid' || k === 'confirmed_paid') return ta ? 'செலுத்தப்பட்டது' : 'Paid';
+    if (k === 'requested_extension') return ta ? 'கால நீட்டிப்பு' : 'Extension Requested';
+    if (k === 'no_answer') return ta ? 'பதில் இல்லை' : 'No Answer';
+    return String(raw || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
+  const resolveOutcomeStatus = (raw) => {
+    const k = String(raw || '').trim().toLowerCase();
+    if (k === 'paid' || k === 'confirmed_paid') return 'paid';
+    if (k === 'promised_to_pay' || k === 'promise to pay') return 'pending';
+    if (k === 'no_answer' || k === 'failed') return 'failed';
+    if (k === 'sent' || k === 'sent_reminder') return 'completed';
+    return 'in_progress';
+  };
+
+  const formatChannelLabel = (raw) => {
+    const k = String(raw || '').trim().toLowerCase();
+    if (k === 'whatsapp') return 'WhatsApp';
+    if (k === 'sms') return 'SMS';
+    if (k === 'call') return ta ? 'அழைப்பு' : 'Call';
+    if (k === 'email') return 'Email';
+    return String(raw || '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  };
+
+  const getPromiseBadgeStatus = (rawStatus) => {
     const key = String(rawStatus || '').trim().toLowerCase();
-    if (key === 'pending') {
-      return {
-        label: ta ? 'நிலுவையில்' : 'Pending',
-        pill: 'bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25',
-        dot: 'bg-amber-500',
-      };
-    }
+    if (key === 'pending') return { status: 'pending', label: ta ? 'நிலுவையில்' : 'Pending' };
     if (key === 'fulfilled' || key === 'paid' || key === 'kept') {
-      return {
-        label: t.status[key] || (ta ? 'நிறைவேற்றப்பட்டது' : 'Fulfilled'),
-        pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25',
-        dot: 'bg-emerald-500',
-      };
+      return { status: 'fulfilled', label: t.status[key] || (ta ? 'நிறைவேற்றப்பட்டது' : 'Fulfilled') };
     }
     if (key === 'broken' || key === 'overdue') {
-      return {
-        label: t.status[key] || (ta ? 'முறிக்கப்பட்டது' : 'Broken'),
-        pill: 'bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/25',
-        dot: 'bg-red-500',
-      };
+      return { status: 'broken', label: t.status[key] || (ta ? 'முறிக்கப்பட்டது' : 'Broken') };
     }
     return {
+      status: 'neutral',
       label: t.status[key] || (key ? key.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : ''),
-      pill: 'bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#292a2d] dark:text-slate-400 dark:border-[#3c3d41]',
-      dot: 'bg-slate-400',
     };
   };
 
@@ -333,17 +347,14 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
             <EmptyState icon={Inbox} title={trText(lang, 'ui.no_promise_to_pay_commitments_recorded')} />
           )}
           {promises.map((p) => {
-            const badgeMeta = getPromiseBadgeMeta(p.status);
+            const badgeMeta = getPromiseBadgeStatus(p.status);
             return (
               <div key={p.id} className={`list-item ${p.status === 'pending' ? 'warning' : ''}`}>
                 <div className="flex items-start justify-between gap-2">
                   <strong className="tamil-text min-w-0 break-words">
                     {isTamil(lang) && p.customer_tamil_name ? p.customer_tamil_name : p.customer_name}
                   </strong>
-                  <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap shrink-0 ${badgeMeta.pill} ${ta ? 'tamil-text' : ''}`}>
-                    <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${badgeMeta.dot}`} aria-hidden="true" />
-                    <span>{badgeMeta.label}</span>
-                  </span>
+                  <StatusBadge status={badgeMeta.status} variant="tag" lang={lang} label={badgeMeta.label} />
                 </div>
                 <div className="tabular text-sm font-semibold mt-1">
                   {p.loan_number} • {formatINR(p.promised_amount)} • {trText(lang, 'ui.due_2')} {String(p.promised_date).slice(0, 10)}
@@ -395,8 +406,8 @@ export default function CommHubView({ lang, preselectedLoanId, preselectedTone, 
                     {cm.customer_tamil_name && <div className="cell-sub tamil-text" title={cm.customer_tamil_name}>{cm.customer_tamil_name}</div>}
                   </td>
                   <td className="font-medium table-nowrap">{cm.loan_number || '—'}</td>
-                  <td className="table-nowrap"><Badge className="badge badge-info">{cm.channel}</Badge></td>
-                  <td className="table-nowrap"><Badge className="badge badge-partially_paid">{cm.outcome}</Badge></td>
+                  <td className="table-nowrap"><Badge className="badge badge-soft">{formatChannelLabel(cm.channel)}</Badge></td>
+                  <td className="table-nowrap"><StatusBadge status={resolveOutcomeStatus(cm.outcome)} lang={lang} label={formatOutcomeLabel(cm.outcome)} /></td>
                   <td className="tamil-text" style={{ maxWidth: 420 }}>{cm.message_text}</td>
                   <td className="muted table-nowrap">{cm.staff_name}</td>
                 </tr>

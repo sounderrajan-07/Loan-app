@@ -69,4 +69,6 @@ export const LEGACY_APP_PATHS = {
   '/branches': 'branches',
   '/communications': 'communications',
   '/calculator-app': 'calculator',
+  '/organizations': 'organizations',
+  '/loan-requests': 'loan_requests',
 };

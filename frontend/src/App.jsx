@@ -72,7 +72,7 @@ import RecordPaymentModal from './components/RecordPaymentModal';
 import AddCustomerModal from './components/AddCustomerModal';
 import { Avatar, Breadcrumb, Skeleton } from './components/ui/primitives';
 import { useModalA11y } from './components/ModalA11y';
-import { usePathRoute, navigate, PUBLIC_ROUTES, LEGACY_APP_PATHS, NOTIFICATION_ROUTES } from './lib/router';
+import { usePathRoute, navigate, currentPath, PUBLIC_ROUTES, LEGACY_APP_PATHS, NOTIFICATION_ROUTES } from './lib/router';
 import { PublicLayout, HomePage, CalculatorPage, ProductsPage, FaqPage, LegalPage, ContactPage, NotFoundPage } from './pages/public/PublicPages';
 import FinanceProChatbot, { AiHeaderButton } from './components/ai/FinanceProChatbot';
 import AccountMenuContent from './components/AccountMenuContent';
@@ -120,6 +120,35 @@ const MODE_LABEL_KEYS = {
   medium: 'ui.mode_medium_business',
   enterprise: 'ui.mode_enterprise_full',
 };
+
+// Canonical URLs for the authenticated staff app. Tabs are still state-based,
+// but the URL tracks the active tab so reload, back/forward, and shared links
+// open the same view.
+const STAFF_TAB_PATHS = {
+  platform_dashboard: '/dashboard',
+  dashboard: '/dashboard',
+  organizations: '/organizations',
+  audit: '/audit',
+  settings: '/settings',
+  customers: '/customers',
+  loans: '/loans',
+  loan_requests: '/loan-requests',
+  payments: '/payments',
+  cashbook: '/cashbook',
+  calculator: '/calculator-app',
+  communications: '/communications',
+  reports: '/reports',
+  branches: '/branches',
+};
+
+// Map a legacy/deep-link path to a staff tab, applying super-admin defaults
+// (the platform dashboard owns /dashboard).
+function resolveLegacyTab(path, navRole) {
+  const tab = LEGACY_APP_PATHS[path];
+  if (!tab) return null;
+  if (tab === 'dashboard' && navRole === 'super_admin') return 'platform_dashboard';
+  return tab === 'calculator' ? 'calculator' : tab;
+}
 
 function toTitleCase(value) {
   const raw = String(value || '').trim();
@@ -200,6 +229,7 @@ export default function App() {
   const [borrowerNotifPageOpen, setBorrowerNotifPageOpen] = useState(false);
   const [loanJumpId, setLoanJumpId] = useState(null);
   const skipSearchResetRef = useRef(false);
+  const urlDrivenTabRef = useRef(false);
   const workspaceRef = useRef(null);
   const sidebarRef = useRef(null);
   const tooltipTimerRef = useRef(null);
@@ -310,51 +340,6 @@ export default function App() {
       // Ignore storage errors
     }
   }, [lang]);
-
-  // Per-route document title (localized), fallback keeps previous static title text localized via ng home key.
-  useEffect(() => {
-    const TITLE_KEYS = {
-      '/': 'ui.page_title_home',
-      '/customer/login': 'ui.page_title_customer_login',
-      '/customer-login': 'ui.page_title_customer_login',
-      '/staff/login': 'ui.page_title_staff_login',
-      '/login': 'ui.page_title_staff_login',
-      '/privacy': 'ui.page_title_privacy',
-      '/terms': 'ui.page_title_terms',
-      '/grievance': 'ui.page_title_grievance',
-      '/contact': 'ui.page_title_contact',
-      '/calculator': 'ui.page_title_calculator',
-      '/faq': 'ui.page_title_faq',
-    };
-    if (routePath === '/loans' && !user) {
-      document.title = trText(lang, 'ui.page_title_products');
-    } else if (TITLE_KEYS[routePath]) {
-      document.title = trText(lang, TITLE_KEYS[routePath]);
-    } else if (!PUBLIC_ROUTES.has(routePath) && !LEGACY_APP_PATHS[routePath] && !NOTIFICATION_ROUTES.has(routePath)) {
-      document.title = trText(lang, 'ui.page_title_not_found');
-    }
-  }, [routePath, lang]);
-
-  // Legacy app URLs: logged-in staff open the matching tab; logged-out
-  // visits redirect to staff login with a path-only return target.
-  useEffect(() => {
-    const tab = LEGACY_APP_PATHS[routePath];
-    if (!tab) return;
-    if (routePath === '/loans' && !user) return; // public products page
-    if (user) {
-      setActiveTab(tab === 'calculator' ? 'calculator' : tab);
-    } else if (!borrowerSession?.token) {
-      try {
-        sessionStorage.setItem('fp_return_path', routePath);
-      } catch {
-        // Ignore storage errors
-      }
-      navigate('/staff/login');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routePath, user?.id]);
-
-
 
   const [dashboardData, setDashboardData] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
@@ -583,13 +568,92 @@ export default function App() {
   // Set role-specific default landing view when user logs in / switches workspace
   useEffect(() => {
     if (!user) return;
-    const legacyTab = LEGACY_APP_PATHS[window.location.pathname];
-    if (legacyTab && navRole !== 'super_admin') {
+    const allowed = ROLE_NAV_ALLOWLIST[navRole] || ROLE_NAV_ALLOWLIST.business_owner;
+    const legacyTab = resolveLegacyTab(currentPath(), navRole);
+    if (legacyTab && allowed.includes(legacyTab)) {
       setActiveTab(legacyTab);
       return;
     }
     setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : 'dashboard');
   }, [user?.id, navRole, activeManagedOrg?.id]);
+
+  // Legacy app URLs: logged-in staff open the matching tab; logged-out
+  // visits redirect to staff login with a path-only return target.
+  useEffect(() => {
+    if (checkingAuth) return;
+    const tab = resolveLegacyTab(routePath, navRole);
+    if (!tab) return;
+    if (routePath === '/loans' && !user) return; // public products page
+    if (user) {
+      const allowed = ROLE_NAV_ALLOWLIST[navRole] || ROLE_NAV_ALLOWLIST.business_owner;
+      if (!allowed.includes(tab)) return;
+      if (tab !== activeTab) {
+        urlDrivenTabRef.current = true;
+        setActiveTab(tab);
+      }
+    } else if (!borrowerSession?.token) {
+      try {
+        sessionStorage.setItem('fp_return_path', routePath);
+      } catch {
+        // Ignore storage errors
+      }
+      navigate('/staff/login');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routePath, user?.id, navRole, checkingAuth]);
+
+  // Keep the URL in sync with the active staff tab (deep links, reload,
+  // back/forward). Auth/public paths are replaced so the login URL leaves history.
+  useEffect(() => {
+    if (!user || borrowerSession?.token) return;
+    if (urlDrivenTabRef.current) {
+      urlDrivenTabRef.current = false;
+      return;
+    }
+    const path = currentPath();
+    const targetPath = STAFF_TAB_PATHS[activeTab];
+    if (!targetPath || path === targetPath) return;
+    if (NOTIFICATION_ROUTES.has(path)) return;
+    navigate(targetPath, { replace: PUBLIC_ROUTES.has(path) || path === '/' });
+  }, [activeTab, user?.id, borrowerSession?.token]);
+
+  // Per-route document title (localized). Staff views use the active tab label;
+  // public/auth/customer routes keep their dedicated titles.
+  useEffect(() => {
+    const TITLE_KEYS = {
+      '/': 'ui.page_title_home',
+      '/customer/login': 'ui.page_title_customer_login',
+      '/customer-login': 'ui.page_title_customer_login',
+      '/staff/login': 'ui.page_title_staff_login',
+      '/login': 'ui.page_title_staff_login',
+      '/privacy': 'ui.page_title_privacy',
+      '/terms': 'ui.page_title_terms',
+      '/grievance': 'ui.page_title_grievance',
+      '/contact': 'ui.page_title_contact',
+      '/calculator': 'ui.page_title_calculator',
+      '/faq': 'ui.page_title_faq',
+    };
+    const PUBLIC_CONTENT_PATHS = new Set(['/privacy', '/terms', '/grievance', '/contact', '/faq']);
+    if (borrowerSession?.token) return; // CustomerPortalView owns its own title
+    if (user) {
+      if (NOTIFICATION_ROUTES.has(routePath)) {
+        document.title = `${t.nav.notifications} — FinancePro`;
+      } else if (PUBLIC_CONTENT_PATHS.has(routePath)) {
+        document.title = trText(lang, TITLE_KEYS[routePath]);
+      } else {
+        const label = navItems.find((n) => n.id === activeTab)?.label || trText(lang, 'ui.dashboard');
+        document.title = `${label} — FinancePro`;
+      }
+      return;
+    }
+    if (routePath === '/loans' && !user) {
+      document.title = trText(lang, 'ui.page_title_products');
+    } else if (TITLE_KEYS[routePath]) {
+      document.title = trText(lang, TITLE_KEYS[routePath]);
+    } else if (!PUBLIC_ROUTES.has(routePath) && !LEGACY_APP_PATHS[routePath] && !NOTIFICATION_ROUTES.has(routePath)) {
+      document.title = trText(lang, 'ui.page_title_not_found');
+    }
+  }, [routePath, lang, user, borrowerSession?.token, activeTab, navItems, t.nav.notifications]);
 
   const groupedNav = useMemo(() => {
     if (navRole === 'super_admin' || navRole === 'auditor') {
@@ -741,9 +805,12 @@ export default function App() {
   // Route Guard: if activeTab is not permitted for the role, redirect to default landing tab
   useEffect(() => {
     if (navItems.length > 0 && !navItems.some((n) => n.id === activeTab)) {
+      const routeTab = resolveLegacyTab(routePath, navRole);
+      const allowed = ROLE_NAV_ALLOWLIST[navRole] || ROLE_NAV_ALLOWLIST.business_owner;
+      if (routeTab && allowed.includes(routeTab)) return;
       setActiveTab(navRole === 'super_admin' ? 'platform_dashboard' : navItems[0].id);
     }
-  }, [navItems, activeTab, navRole]);
+  }, [navItems, activeTab, navRole, routePath]);
 
   function triggerRefresh() {
     setRefreshKey((k) => k + 1);
@@ -764,6 +831,7 @@ export default function App() {
   }
 
   function handleSignOut() {
+    navigate('/staff/login', { replace: true });
     clearWorkspace();
     setDashboardData(null);
   }
@@ -813,14 +881,15 @@ export default function App() {
       window.history.back();
       return;
     }
-    navigate('/', { replace: true });
-    setActiveTab(staffLastTabBeforeNotifRef.current || 'dashboard');
+    const fallbackTab = staffLastTabBeforeNotifRef.current || 'dashboard';
+    navigate(STAFF_TAB_PATHS[fallbackTab] || '/', { replace: true });
+    setActiveTab(fallbackTab);
   };
 
   const closeStaffNotifDrawer = () => {
     setNotifOpen(false);
     if (typeof window !== 'undefined' && NOTIFICATION_ROUTES.has(window.location.pathname)) {
-      navigate('/', { replace: true });
+      navigate(STAFF_TAB_PATHS[activeTab] || '/', { replace: true });
     }
   };
 
@@ -828,7 +897,7 @@ export default function App() {
     setNotifOpen(false);
     setStaffNotifPageOpen(false);
     if (typeof window !== 'undefined' && NOTIFICATION_ROUTES.has(window.location.pathname)) {
-      navigate('/', { replace: true });
+      navigate(STAFF_TAB_PATHS[targetTab] || '/', { replace: true });
     }
     setActiveTab(targetTab);
   };

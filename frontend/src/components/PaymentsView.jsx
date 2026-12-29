@@ -11,6 +11,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { ScreenHeader } from './ScreenHeader';
 import { useWorkspace, canPerformWrite } from '../context/WorkspaceContext';
 import { Pagination, EmptyState, Skeleton, SkeletonLoadingLabel, SegmentedControl, Money } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 import { toast } from 'sonner';
 import { generatePaymentReceiptPDF } from '../utils/pdfReceipt';
 import AiAssistBadge from './ai/AiAssistBadge';
@@ -302,7 +303,7 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
         <>
         {/* Desktop Table */}
         <div className="table-wrap desktop-only">
-          <table className="table">
+          <table className="table payments-table">
             <thead>
               <tr>
                 <th>{t.common.receiptNoCol}</th>
@@ -362,14 +363,11 @@ export default function PaymentsView({ lang, refreshKey, onOpenRecordPayment, on
                       </td>
                       <td className="table-nowrap">
                         {isReversed ? (
-                          <Badge
-                            className="badge badge-closed"
-                            title={p.reversal_reason || ''}
-                          >
-                            {t.status.reversed}
-                          </Badge>
+                          <span title={p.reversal_reason || ''}>
+                            <StatusBadge status="reversed" lang={lang} label={t.status.reversed} />
+                          </span>
                         ) : (
-                          <Badge className="badge badge-paid">{t.status.completed}</Badge>
+                          <StatusBadge status="completed" lang={lang} label={t.status.completed} />
                         )}
                       </td>
                       <td className="num-right font-medium" style={strikeStyle}>

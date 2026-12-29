@@ -465,7 +465,7 @@ export default function AuthScreen({
               : trText(lang, 'ui.need_access_contact_your_administrator')}
             {' '}
             <a href="/contact" onClick={(e) => { e.preventDefault(); navigate('/contact'); }}>{trText(lang, 'ui.need_help')}</a>
-            {supportPhone ? ` · ${COMPANY.phone}` : ''}
+            {supportPhone && <> · <span className="whitespace-nowrap">{COMPANY.phone}</span></>}
           </p>
           <div className="auth-powered">{trText(lang, 'ui.powered_by_atriowings_technologies')}</div>
         </div>

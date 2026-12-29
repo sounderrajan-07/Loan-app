@@ -356,8 +356,10 @@ export default function DashboardView({
             transition={reducedMotion ? { duration: 0 } : { duration: DUR.bar, ease: EASE.calm, delay: 0.08 }}
           />
         </div>
-        <div className="kpi-foot">
-          {kpis.overdue_loans} {trText(lang, 'ui.accounts')} · {kpis.overdue_installments} EMIs
+        <div className="kpi-foot tabular-nums">
+          {isTamil(lang)
+            ? `${kpis.overdue_loans} ${trText(lang, 'ui.accounts')} · ${kpis.overdue_installments} தவணைகள்`
+            : `${kpis.overdue_loans} ${Number(kpis.overdue_loans) === 1 ? 'account' : 'accounts'} · ${kpis.overdue_installments} ${Number(kpis.overdue_installments) === 1 ? 'EMI' : 'EMIs'}`}
         </div>
       </Card>
       </StaggerItem>
@@ -377,17 +379,10 @@ export default function DashboardView({
             <div className="kpi-value"><Money amount={expectedCollections} tone="outstanding" decimals /></div>
           </div>
         </div>
-        <div className="kpi-bar-track">
-          <motion.div
-            className="kpi-bar-fill"
-            style={{ width: '100%', background: 'var(--primary)', transformOrigin: 'left' }}
-            initial={reducedMotion ? false : { scaleX: 0 }}
-            animate={{ scaleX: 1 }}
-            transition={reducedMotion ? { duration: 0 } : { duration: DUR.bar, ease: EASE.calm, delay: 0.16 }}
-          />
-        </div>
-        <div className="kpi-foot">
-          {upcoming_dues.length} {trText(lang, 'ui.dues')} · {kpis.total_customers} {t.kpis.customers}
+        <div className="kpi-foot tabular-nums">
+          {isTamil(lang)
+            ? `${upcoming_dues.length} ${trText(lang, 'ui.dues')} · ${kpis.total_customers} ${t.kpis.customers}`
+            : `${upcoming_dues.length} ${upcoming_dues.length === 1 ? 'due' : 'dues'} · ${kpis.total_customers} ${Number(kpis.total_customers) === 1 ? 'borrower' : 'borrowers'}`}
         </div>
       </Card>
       </StaggerItem>

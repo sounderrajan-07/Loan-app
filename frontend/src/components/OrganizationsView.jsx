@@ -23,6 +23,7 @@ import {
 import { apiFetch } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Skeleton, EmptyState } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 import ReasonModal from './ReasonModal';
 import { trText } from '../i18n/translations';
 import { useMediaQuery } from '../lib/useMediaQuery';
@@ -442,7 +443,7 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
           </div>
         </div>
 
-        <div className="table-wrap">
+        <div>
           {loading ? (
             <div style={{ padding: 24 }}>
               {Array.from({ length: 4 }).map((_, i) => (
@@ -496,9 +497,11 @@ export default function OrganizationsView({ lang = 'en', showSummary = false, on
                         </span>
                       </td>
                       <td className="table-nowrap org-col-status">
-                        <span className={`badge badge-dot ${isSuspended ? 'badge-overdue' : 'badge-active'}`}>
-                          {isSuspended ? (trText(lang, 'ui.suspended')) : (trText(lang, 'ui.active'))}
-                        </span>
+                        <StatusBadge
+                          status={isSuspended ? 'rejected' : 'active'}
+                          lang={lang}
+                          label={isSuspended ? trText(lang, 'ui.suspended') : trText(lang, 'ui.active')}
+                        />
                       </td>
                       <td className="num-right tabular text-sm table-nowrap org-col-counts">
                         {org.branches_count ?? org.branch_count ?? 0} / {org.staff_count ?? org.user_count ?? 0} / {org.customers_count ?? 0}

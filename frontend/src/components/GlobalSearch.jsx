@@ -842,7 +842,7 @@ export default function GlobalSearch({
                           setQuery(s.query);
                           runAiSearch(s.query);
                         }}
-                        className={`rounded-full px-3.5 py-2 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-[0.98] dark:bg-[#222326] dark:border-[#3c3d41] dark:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-all ${ta ? 'tamil-text' : ''}`}
+                        className={`rounded-full px-3.5 py-2 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-[0.98] dark:bg-[#222326] dark:border-[#3c3d41] dark:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-[background-color,border-color,color,transform] ${ta ? 'tamil-text' : ''}`}
                       >
                         {s.label}
                       </button>

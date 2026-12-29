@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 import { Money } from './ui/primitives';
+import { StatusBadge } from './ui/StatusBadge';
 import { formatINR, formatLoanType, trFormat, trText } from '../i18n/translations';
 import { getLoanDueLine, parseLocalDate } from './loanDetailDue';
 
@@ -152,15 +153,6 @@ export default function LoanDetailHeader({
   const showActions = showRecordPayment || showRemind || editActionLabel;
   const isClosed = String(loan.status || '').toLowerCase() === 'closed';
   const isOverdue = String(loan.status || '').toLowerCase() === 'overdue';
-  const isPartiallyPaid = String(loan.status || '').toLowerCase() === 'partially_paid';
-
-  const mobileStatusClasses = isClosed
-    ? { pill: 'bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-[#292a2d] dark:text-slate-300 dark:border-[#3c3d41]', dot: 'bg-slate-400 dark:bg-slate-500' }
-    : isOverdue
-      ? { pill: 'bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/25', dot: 'bg-red-500' }
-      : isPartiallyPaid
-        ? { pill: 'bg-amber-50 text-amber-800 border border-amber-200/80 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/25', dot: 'bg-amber-500' }
-        : { pill: 'bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/25', dot: 'bg-emerald-500' };
 
   const mobileRateShort = loan.interest_rate != null && loan.interest_rate !== ''
     ? loan.rate_period === 'monthly'
@@ -193,10 +185,7 @@ export default function LoanDetailHeader({
                 </div>
               ) : null}
               <div className="mt-2">
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${mobileStatusClasses.pill}${taCls}`}>
-                  <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${mobileStatusClasses.dot}`} aria-hidden="true" />
-                  <span>{statusLabel}</span>
-                </span>
+                <StatusBadge status={loan.status} variant="tag" lang={lang} label={statusLabel} />
               </div>
             </div>
 
@@ -206,7 +195,7 @@ export default function LoanDetailHeader({
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      className="h-9 w-9 rounded-full inline-flex items-center justify-center border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-300 cursor-pointer transition-all"
+                      className="h-9 w-9 rounded-full inline-flex items-center justify-center border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-300 cursor-pointer transition-[background-color,border-color,color,transform]"
                       aria-label={trText(lang, 'ui.loan_more_actions')}
                       title={trText(lang, 'ui.loan_more_actions')}
                     >
@@ -229,7 +218,7 @@ export default function LoanDetailHeader({
                 onClick={handleCopyLoanNumber}
                 aria-label={copyLabel}
                 title={copyLabel}
-                className="h-6 w-6 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-[0.96] dark:hover:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-all shrink-0"
+                className="h-6 w-6 rounded-full inline-flex items-center justify-center border-0 bg-transparent text-slate-400 hover:text-slate-700 hover:bg-slate-100 active:scale-[0.96] dark:hover:text-slate-200 dark:hover:bg-[#292a2d] cursor-pointer transition-[background-color,color,transform] shrink-0"
               >
                 {copied ? <Check size={13} className="text-emerald-600 dark:text-emerald-400" aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
               </button>
@@ -286,7 +275,7 @@ export default function LoanDetailHeader({
                 <button
                   type="button"
                   onClick={onRecordPayment}
-                  className="flex-1 min-h-[40px] px-4 rounded-full border-0 bg-[#2563EB] text-white hover:bg-blue-700 active:scale-[0.98] text-sm font-semibold cursor-pointer transition-all"
+                  className="flex-1 min-h-[40px] px-4 rounded-full border-0 bg-[#2563EB] text-white hover:bg-blue-700 active:scale-[0.98] text-sm font-semibold cursor-pointer transition-[background-color,transform]"
                 >
                   {trText(lang, 'ui.loan_record_payment')}
                 </button>
@@ -295,7 +284,7 @@ export default function LoanDetailHeader({
                 <button
                   type="button"
                   onClick={onRemind}
-                  className="min-h-[40px] px-4 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-200 text-sm font-medium cursor-pointer transition-all shrink-0"
+                  className="min-h-[40px] px-4 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.98] dark:border-[#3c3d41] dark:bg-[#292a2d] dark:text-slate-200 text-sm font-medium cursor-pointer transition-[background-color,border-color,color,transform] shrink-0"
                 >
                   {trText(lang, 'ui.remind')}
                 </button>
